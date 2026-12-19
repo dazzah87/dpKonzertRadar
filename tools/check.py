@@ -1,0 +1,327 @@
+#!/usr/bin/env python3
+"""Prüft die Daten des Konzert-Radars, bevor sie veröffentlicht werden.
+
+Aufruf im Repo-Ordner: python3 tools/check.py
+Nur Standardbibliothek, keine Abhängigkeiten. Liest nur, ändert nichts.
+
+FEHLER  = harte Regel aus CLAUDE.md verletzt. Endet mit Code 1: erst beheben, dann committen.
+WARNUNG = bitte ansehen, blockiert aber nicht (Code 0).
+"""
+import json
+import os
+import re
+import sys
+from datetime import datetime
+from urllib.parse import urlsplit
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+STATUS = {"vvk", "best", "ausv", "versch", "ang", "unb", "ger", "abg"}
+FEST = {"vvk", "best", "ausv", "versch"}
+ISO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+ISOT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")
+ZEIT = re.compile(r"^\d{2}:\d{2}$")
+HEX = re.compile(r"^#[0-9a-fA-F]{3,8}$")
+KEY = re.compile(r"^[a-z0-9_-]+$")
+
+# Gebiet laut CLAUDE.md: Deutschland, EU, Großbritannien, Schweiz (Schreibweise wie auf der Seite)
+GEBIET = {
+    "Deutschland", "Österreich", "Schweiz", "Großbritannien", "Frankreich", "Italien", "Spanien", "Portugal",
+    "Niederlande", "Belgien", "Luxemburg", "Dänemark", "Schweden", "Finnland", "Irland", "Polen", "Tschechien",
+    "Slowakei", "Ungarn", "Rumänien", "Bulgarien", "Griechenland", "Kroatien", "Slowenien", "Estland", "Lettland",
+    "Litauen", "Malta", "Zypern",
+}
+# Wiederverkauf: Tickets von diesen Seiten brauchen "wiederverkauf": true
+WIEDERVERKAUF = ("viagogo.", "stubhub.", "hellotickets.", "eventworld.", "ticketswap.", "seatgeek.", "vividseats.")
+
+fehler, warnungen = [], []
+
+
+def err(wo, text):
+    fehler.append(f"{wo}: {text}")
+
+
+def warn(wo, text):
+    warnungen.append(f"{wo}: {text}")
+
+
+def lade(name):
+    pfad = os.path.join(ROOT, "data", name)
+    try:
+        with open(pfad, encoding="utf-8") as f:
+            daten = json.load(f)
+    except (OSError, ValueError) as e:
+        err(f"data/{name}", f"nicht lesbar oder kein gültiges JSON ({e})")
+        return {}
+    if not isinstance(daten, dict):
+        err(f"data/{name}", "oberste Ebene muss ein Objekt sein")
+        return {}
+    return daten
+
+
+def https(url):
+    return isinstance(url, str) and url.startswith("https://") and " " not in url and "." in urlsplit(url).netloc
+
+
+def host(url):
+    return urlsplit(url).netloc.lower() if isinstance(url, str) else ""
+
+
+def url_pflicht(wo, url):
+    if not https(url):
+        err(wo, f"Adresse fehlt oder beginnt nicht mit https:// ({url!r})")
+
+
+def url_optional(wo, url):
+    if url not in (None, "") and not https(url):
+        err(wo, f"Adresse beginnt nicht mit https:// ({url!r})")
+
+
+def datum(wo, feld, wert, pflicht=False):
+    """Prüft ein Datum JJJJ-MM-TT. Gibt es zurück, wenn es gültig ist."""
+    if wert in (None, ""):
+        if pflicht:
+            err(wo, f"{feld} fehlt")
+        return ""
+    if not isinstance(wert, str) or not ISO.match(wert):
+        err(wo, f"{feld} ist kein Datum JJJJ-MM-TT ({wert!r})")
+        return ""
+    try:
+        datetime.strptime(wert, "%Y-%m-%d")
+    except ValueError:
+        err(wo, f"{feld} ist kein gültiges Datum ({wert!r})")
+        return ""
+    return wert
+
+
+def pruefe_kuenstler(K):
+    A = K.get("kuenstler")
+    if not isinstance(A, dict) or not A:
+        err("data/kuenstler.json", "„kuenstler“ fehlt oder ist leer")
+        return {}
+    for k, x in A.items():
+        wo = f"Künstler {k}"
+        if not KEY.match(k):
+            err(wo, "Schlüssel darf nur a-z, 0-9, _ und - enthalten")
+        if not isinstance(x, dict):
+            err(wo, "Eintrag muss ein Objekt sein")
+            continue
+        if not x.get("name"):
+            err(wo, "name fehlt")
+        if not HEX.match(str(x.get("farbe", ""))):
+            err(wo, f"farbe ist keine #hex-Farbe ({x.get('farbe')!r})")
+        for feld in ("songkick", "bandsintown", "axs"):
+            url_optional(f"{wo}, {feld}", x.get(feld))
+        for i, q in enumerate(x.get("quellen") or [], 1):
+            qwo = f"{wo}, Quelle {i} ({q.get('name', '?')})"
+            if not q.get("name"):
+                err(qwo, "name fehlt")
+            url_pflicht(qwo, q.get("url"))
+            if not q.get("ergebnis"):
+                warn(qwo, "ergebnis fehlt: was hat die Quelle bei der Prüfung gezeigt?")
+        for i, w in enumerate((x.get("vorverkauf") or {}).get("wege") or [], 1):
+            wwo = f"{wo}, Presale-Weg {i}"
+            url_optional(wwo, w.get("url"))
+            url_optional(wwo + " (beleg)", w.get("beleg"))
+            if not (w.get("beleg") or w.get("quelle")):
+                warn(wwo, "ohne Quelle: Presale-Tipps nur mit Beleg")
+        for netz, handle in (x.get("social") or {}).items():
+            if handle and not re.match(r"^[A-Za-z0-9._-]{1,60}$", str(handle)):
+                err(f"{wo}, social.{netz}", f"nur der Handle ohne @ und ohne Adresse ({handle!r})")
+    for i, c in enumerate(K.get("portale") or [], 1):
+        for e in c.get("eintraege") or []:
+            url_pflicht(f"Ticketportale, {c.get('kategorie', i)}, {e.get('name', '?')}", e.get("url"))
+    return A
+
+
+def pruefe_termine(T, A, stand):
+    belege = T.get("belege")
+    if not isinstance(belege, dict):
+        err("data/termine.json", "„belege“ fehlt")
+        belege = {}
+    for k, b in belege.items():
+        wo = f"Beleg {k}"
+        if not isinstance(b, dict) or not b.get("name"):
+            err(wo, "name fehlt")
+            continue
+        url_pflicht(wo, b.get("url"))
+    genutzt = set()
+    termine = T.get("termine")
+    if not isinstance(termine, list):
+        err("data/termine.json", "„termine“ fehlt oder ist keine Liste")
+        return
+    gesehen = set()
+    for i, e in enumerate(termine, 1):
+        wo = f"Termin {i} ({e.get('kuenstler', '?')}, {e.get('stadt', '?')})"
+        if e.get("kuenstler") not in A:
+            err(wo, "Künstler steht nicht in kuenstler.json: der Termin wird ausgeblendet")
+        if not e.get("stadt"):
+            err(wo, "stadt fehlt")
+        land = e.get("land")
+        if not land:
+            err(wo, "land fehlt")
+        elif land not in GEBIET:
+            warn(wo, f"Land „{land}“ liegt außerhalb des Gebiets (Deutschland, EU, Großbritannien, Schweiz) oder ist anders geschrieben")
+        st = e.get("status")
+        if st not in STATUS:
+            err(wo, f"unbekannter Status {st!r}; erlaubt: {', '.join(sorted(STATUS))}")
+
+        # Belege: mindestens einer, jeder Schlüssel muss existieren
+        bl = e.get("belege")
+        if not isinstance(bl, list) or not bl:
+            err(wo, "ohne Beleg: der Termin wird auf der Seite ausgeblendet")
+            bl = []
+        fehlend = [k for k in bl if k not in belege]
+        if fehlend:
+            err(wo, f"Beleg-Schlüssel gibt es nicht: {', '.join(map(str, fehlend))}")
+        gueltig = [k for k in bl if k in belege and https(belege[k].get("url"))]
+        genutzt.update(k for k in bl if k in belege)
+        if bl and not gueltig:
+            err(wo, "kein Beleg mit gültiger https-Adresse: der Termin wird ausgeblendet")
+        if gueltig and all(belege[k].get("schwach") is True for k in gueltig):
+            if st in FEST:
+                err(wo, f"Status „{st}“ nur mit schwachen Quellen: braucht Veranstalter, Halle, Erstverkäufer oder offizielle Seite")
+            elif st == "ang":
+                warn(wo, "„Stadt angekündigt“ nur mit schwachen Quellen: eher „unb“ oder zweite Quelle suchen")
+
+        # Daten
+        d = datum(wo, "datum_iso", e.get("datum_iso"))
+        bis = datum(wo, "datum_bis", e.get("datum_bis"))
+        if bis and not d:
+            err(wo, "datum_bis ohne datum_iso")
+        if d and bis and bis < d:
+            err(wo, "datum_bis liegt vor datum_iso")
+        if not d and not re.search(r"\d{4}", str(e.get("datum", ""))):
+            warn(wo, "ohne datum_iso sollte „datum“ das Jahr nennen (z. B. „2027“)")
+        if e.get("zeit") not in (None, "") and not ZEIT.match(str(e.get("zeit"))):
+            err(wo, f"zeit ist keine Uhrzeit HH:MM ({e.get('zeit')!r})")
+        seit = datum(wo, "seit", e.get("seit"), pflicht=True)
+        gea = datum(wo, "geaendert", e.get("geaendert"))
+        for feld, wert in (("seit", seit), ("geaendert", gea)):
+            if wert and stand and wert > stand:
+                warn(wo, f"{feld} ({wert}) liegt nach dem Stand ({stand}): bleibt sonst dauerhaft „Neu“")
+        datum(wo, "verschoben_von", e.get("verschoben_von"), pflicht=(st == "versch"))
+
+        # Status muss zu den Angaben passen
+        halle = str(e.get("halle") or "")
+        halle_offen = not halle or "noch nicht bekannt" in halle or "vermutet" in halle
+        if st in FEST and (not d or halle_offen):
+            err(wo, f"Status „{st}“ braucht datum_iso und eine bekannte Halle")
+        if st in ("ang", "unb", "ger") and e.get("tickets") and any(not t.get("wiederverkauf") for t in e["tickets"]):
+            warn(wo, f"Erstverkauf-Tickets eingetragen, Status aber „{st}“: läuft der Verkauf wirklich?")
+
+        # Tickets und Verkaufsstarts
+        tickets = e.get("tickets") or []
+        for j, t in enumerate(tickets, 1):
+            two = f"{wo}, Ticket {j} ({t.get('name', '?')})"
+            if not t.get("name"):
+                err(two, "name fehlt")
+            url_pflicht(two, t.get("url"))
+            if any(w in host(t.get("url")) for w in WIEDERVERKAUF) and t.get("wiederverkauf") is not True:
+                err(two, "Wiederverkauf ohne \"wiederverkauf\": true")
+        if st == "vvk" and not any(t.get("wiederverkauf") is not True for t in tickets):
+            err(wo, "Status „vvk“ ohne Ticketlink beim Erstverkäufer")
+        for j, v in enumerate(e.get("verkauf") or [], 1):
+            vwo = f"{wo}, Verkaufsstart {j}"
+            if not ISOT.match(str(v.get("start", ""))):
+                err(vwo, f"start ist kein Zeitpunkt JJJJ-MM-TTTHH:MM ({v.get('start')!r})")
+            url_optional(vwo, v.get("url"))
+
+        # Entfernung nur „ab Berlin“
+        ent = str(e.get("entfernung") or "")
+        if ent and ent != "in Berlin" and not ent.endswith("ab Berlin"):
+            err(wo, f"entfernung nur „in Berlin“ oder „… ab Berlin“ ({ent!r})")
+
+        # Doppelte Einträge
+        sig = (e.get("kuenstler"), e.get("stadt"), e.get("datum_iso") or e.get("datum"), halle)
+        if sig in gesehen:
+            warn(wo, "gleicher Künstler, Ort und Datum wie ein früherer Eintrag")
+        gesehen.add(sig)
+    for k in belege:
+        if k not in genutzt:
+            warn(f"Beleg {k}", "wird von keinem Termin benutzt")
+
+
+def pruefe_aenderungen(L, A):
+    stand = datum("data/aenderungen.json", "stand", L.get("stand"), pflicht=True)
+    erster = datum("data/aenderungen.json", "erster_stand", L.get("erster_stand"), pflicht=True)
+    if stand and erster and erster > stand:
+        err("data/aenderungen.json", "erster_stand liegt nach stand")
+    log = L.get("aenderungen")
+    if not isinstance(log, list):
+        err("data/aenderungen.json", "„aenderungen“ fehlt oder ist keine Liste")
+        return stand
+    vorher = ""
+    for i, c in enumerate(log, 1):
+        wo = f"Änderung {i}"
+        d = datum(wo, "datum", c.get("datum"), pflicht=True)
+        if not c.get("text"):
+            err(wo, "text fehlt")
+        if c.get("kuenstler") and c["kuenstler"] not in A:
+            err(wo, f"Künstler {c['kuenstler']!r} steht nicht in kuenstler.json")
+        url_optional(wo, c.get("url"))
+        if d and stand and d > stand:
+            warn(wo, f"datum ({d}) liegt nach dem Stand ({stand})")
+        if d and vorher and d > vorher:
+            warn(wo, "nicht „neueste zuerst“ sortiert")
+        vorher = d or vorher
+    return stand
+
+
+def pruefe_seite():
+    """Die Seite selbst: kein Inline-Skript, CSP unverändert streng, nichts von fremden Servern."""
+    try:
+        with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
+            html = f.read()
+    except OSError as e:
+        err("index.html", f"nicht lesbar ({e})")
+        return
+    csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]*)"', html)
+    if not csp:
+        err("index.html", "Content-Security-Policy fehlt")
+    else:
+        teile = {t.strip().split(" ")[0]: t.strip() for t in csp.group(1).split(";") if t.strip()}
+        if teile.get("default-src") != "default-src 'none'":
+            err("index.html", "CSP: default-src muss 'none' sein")
+        if teile.get("script-src") != "script-src 'self'":
+            err("index.html", f"CSP: script-src muss genau 'self' sein, ist: {teile.get('script-src')}")
+        if "http" in csp.group(1):
+            err("index.html", "CSP nennt einen fremden Server")
+    for m in re.finditer(r"<script\b([^>]*)>(.*?)</script>", html, re.S):
+        if 'src="app.js"' not in m.group(1) or m.group(2).strip():
+            err("index.html", "Skript im HTML gefunden: JavaScript gehört nach app.js")
+    if re.search(r"\son[a-z]+\s*=\s*[\"']", re.sub(r"<meta[^>]*>", "", html)):
+        err("index.html", "Inline-Ereignis (onclick o. ä.) gefunden: die CSP blockiert das")
+    if re.search(r"""(?:src|href)\s*=\s*["']https?://(?!github\.com/dazzah87/)""", re.sub(r"<a\b[^>]*>", "", html)):
+        err("index.html", "lädt etwas von einem fremden Server")
+    if not os.path.exists(os.path.join(ROOT, "app.js")):
+        err("app.js", "fehlt")
+    try:
+        with open(os.path.join(ROOT, "version.json"), encoding="utf-8") as f:
+            v = json.load(f)
+        if not re.match(r"^\d+\.\d+\.\d+$", str(v.get("version", ""))):
+            err("version.json", f"version muss MAJOR.MINOR.PATCH sein ({v.get('version')!r})")
+        if v.get("commit") not in ("", None) and not re.match(r"^[0-9a-f]{7,40}$", str(v.get("commit"))):
+            err("version.json", "commit ist kein Commit-Hash")
+    except (OSError, ValueError, AttributeError) as e:
+        err("version.json", f"fehlt oder ist kein gültiges JSON ({e})")
+
+
+def main():
+    K, T, L = lade("kuenstler.json"), lade("termine.json"), lade("aenderungen.json")
+    A = pruefe_kuenstler(K) if K else {}
+    stand = pruefe_aenderungen(L, A) if L else ""
+    if T:
+        pruefe_termine(T, A, stand)
+    pruefe_seite()
+    for w in warnungen:
+        print("WARNUNG", w)
+    for f in fehler:
+        print("FEHLER ", f)
+    n = len(T.get("termine") or []) if T else 0
+    print(f"{n} Termine, {len(A)} Künstler geprüft: {len(fehler)} Fehler, {len(warnungen)} Warnungen.")
+    return 1 if fehler else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

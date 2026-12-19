@@ -1,0 +1,58 @@
+# Veröffentlicht die Seite auf GitHub Pages und trägt dabei den Commit in version.json ein.
+# Einstellung im Repo: Settings → Pages → Source: „GitHub Actions“.
+name: Seite veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # actions/checkout v6.0.3, auf den Commit festgenagelt
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - name: Daten und Seite prüfen
+        run: python3 tools/check.py
+      - name: Seite zusammenstellen, Commit eintragen
+        run: |
+          mkdir _site
+          cp -r index.html app.js feed.xml LICENSE .nojekyll data fonts _site/
+          python3 - <<'PY'
+          import json, os
+          with open("version.json", encoding="utf-8") as f:
+              v = json.load(f)
+          v["commit"] = os.environ["GITHUB_SHA"]
+          with open("_site/version.json", "w", encoding="utf-8") as f:
+              json.dump(v, f, ensure_ascii=False)
+          PY
+      # actions/upload-pages-artifact v5.0.1
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # actions/deploy-pages v5.0.1
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

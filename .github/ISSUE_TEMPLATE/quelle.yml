@@ -1,0 +1,33 @@
+name: Quelle vorschlagen
+description: Eine Seite melden, die beim Konzert-Radar fehlt (Ticketportal, Halle, Fan-Account, News). Neue Künstler lassen sich hier nicht vorschlagen.
+title: "Quelle: "
+labels: ["quelle"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: Adresse der Quelle
+      description: Vollständige Adresse mit https://
+      placeholder: https://…
+    validations:
+      required: true
+  - type: dropdown
+    id: kuenstler
+    attributes:
+      label: Künstler
+      options:
+        - allgemein
+        - Maluma
+        - Bad Bunny
+        - Danny Ocean
+        - Guitarricadelafuente
+        - Arijit Singh
+    validations:
+      required: true
+  - type: textarea
+    id: notiz
+    attributes:
+      label: Notiz
+      description: Was gibt es dort? Bitte keine persönlichen Daten eintragen.
+    validations:
+      required: false

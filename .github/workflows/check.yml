@@ -1,0 +1,26 @@
+# Prüft Daten und Seite bei jedem Push und Pull Request mit tools/check.py.
+# Nur Lesezugriff, keine Secrets, keine fremden Pakete (Python ist auf dem Runner vorhanden).
+name: Daten prüfen
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # actions/checkout v6.0.3, auf den Commit festgenagelt
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - name: Daten und Seite prüfen
+        run: python3 tools/check.py
+      - name: JSON und RSS gültig
+        run: |
+          for f in data/*.json; do python3 -m json.tool "$f" > /dev/null; done
+          python3 -c "import xml.dom.minidom as m; m.parse('feed.xml')"

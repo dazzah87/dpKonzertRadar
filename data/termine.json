@@ -1,0 +1,322 @@
+{
+ "belege": {
+  "tn": {
+   "name": "ticketnews",
+   "url": "https://www.ticketnews.com/2026/11/maluma-announces-60-date-world-tour-for-2027/"
+  },
+  "cos": {
+   "name": "Consequence",
+   "url": "https://consequence.net/2026/11/maluma-2027-world-tour/"
+  },
+  "mu": {
+   "name": "The Music Universe",
+   "url": "https://themusicuniverse.com/maluma-announces-loco-x-volver-world-tour-2027/"
+  },
+  "wit": {
+   "name": "whoistouring",
+   "url": "https://whoistouring.com/maluma-2027-tour-dates-cities-venues-tickets/",
+   "schwach": true
+  },
+  "kb": {
+   "name": "karlobag",
+   "url": "https://karlobag.eu/en/music/maluma-s-loco-x-volver-world-tour-2027-madrid-barcelona-and-valencia-among-major-x8skq/",
+   "schwach": true
+  },
+  "lg": {
+   "name": "La Ganzúa",
+   "url": "https://www.laganzua.net/noticias/32880-maluma-vuelve-a-espana-en-2027-para-dar-conciertos-en-madrid-barcelona-y-valencia"
+  },
+  "sk": {
+   "name": "Songkick",
+   "url": "https://www.songkick.com/artists/5824184-maluma/calendar"
+  },
+  "cm": {
+   "name": "catchmovement",
+   "url": "https://catchmovement.com/artists/maluma/2027",
+   "schwach": true
+  },
+  "ew": {
+   "name": "eventworld",
+   "url": "https://www.eventworld.com/maluma-tickets/performer/11009",
+   "schwach": true
+  },
+  "off": {
+   "name": "Offizielle Tourseite",
+   "url": "https://maluma.online/tour/"
+  },
+  "bm": {
+   "name": "basket-mag",
+   "url": "https://www.basket-mag.com/concert-arijit-singh-paris-2027-date-billets-prix/",
+   "schwach": true,
+   "link": false
+  }
+ },
+ "termine": [
+  {
+   "kuenstler": "maluma",
+   "datum": "2027",
+   "datum_info": "Datum offen",
+   "stadt": "Berlin",
+   "land": "Deutschland",
+   "halle": "Halle noch nicht bekannt",
+   "status": "ang",
+   "entfernung": "in Berlin",
+   "hinweis": "Bei der Tour-Ankündigung als Stopp genannt. Vorverkauf, Preise und Presale sind noch nicht angekündigt.",
+   "belege": [
+    "off",
+    "tn",
+    "cos",
+    "mu",
+    "wit"
+   ],
+   "tickets": [],
+   "seit": "2026-12-19",
+   "verkauf": [],
+   "tour": "Loco X Volver World Tour"
+  },
+  {
+   "kuenstler": "maluma",
+   "datum": "2027",
+   "datum_info": "Datum offen",
+   "stadt": "Köln",
+   "land": "Deutschland",
+   "halle": "Halle noch nicht bekannt",
+   "status": "unb",
+   "entfernung": "ca. 570 km ab Berlin",
+   "hinweis": "Nur in einer Quelle als zweiter deutscher Stopp genannt.",
+   "belege": [
+    "kb"
+   ],
+   "tickets": [],
+   "seit": "2026-12-19",
+   "verkauf": [],
+   "tour": "Loco X Volver World Tour"
+  },
+  {
+   "kuenstler": "maluma",
+   "datum": "12.–14. Juli 2027",
+   "datum_info": "3 Abende",
+   "stadt": "Madrid",
+   "land": "Spanien",
+   "halle": "Movistar Arena",
+   "status": "unb",
+   "entfernung": "",
+   "hinweis": "Bei Songkick, La Ganzúa und drei Ticketportalen mit Datum gelistet, aber ohne offiziellen Vorverkaufsstart. Bisher gibt es nur Wiederverkaufstickets ab ca. 104 €. Den Link zu entradas.com nennt La Ganzúa; die Seite ließ sich nicht prüfen. Der Artikeltext von La Ganzúa nennt die Daten noch offen.",
+   "belege": [
+    "sk",
+    "lg",
+    "cm",
+    "ew"
+   ],
+   "tickets": [
+    {
+     "name": "HelloTickets (Wiederverkauf)",
+     "url": "https://www.hellotickets.com/maluma-tickets/p-442",
+     "wiederverkauf": true
+    },
+    {
+     "name": "eventworld, 14.7. (Wiederverkauf)",
+     "url": "https://www.eventworld.com/maluma-madrid-tickets-14-07-2027/event/616861",
+     "wiederverkauf": true
+    },
+    {
+     "name": "entradas.com (Eventim Spanien, Seite nicht prüfbar)",
+     "url": "https://www.entradas.com/event/maluma-loco-x-volver-world-tour-2027-movistar-arena-22401940/"
+    }
+   ],
+   "seit": "2026-12-19",
+   "geaendert": "2026-12-19",
+   "datum_iso": "2027-07-12",
+   "datum_bis": "2027-07-14",
+   "zeit": "20:30",
+   "verkauf": [],
+   "tour": "Loco X Volver World Tour"
+  },
+  {
+   "kuenstler": "maluma",
+   "datum": "2027",
+   "datum_info": "Datum offen",
+   "stadt": "Barcelona",
+   "land": "Spanien",
+   "halle": "Halle noch nicht bekannt",
+   "status": "unb",
+   "entfernung": "",
+   "hinweis": "Nur in Musik-News genannt (La Ganzúa, karlobag), ohne offizielle Ankündigung von Maluma oder Veranstalter. Datum und Halle offen.",
+   "belege": [
+    "lg",
+    "kb"
+   ],
+   "tickets": [],
+   "seit": "2026-12-19",
+   "geaendert": "2026-12-19",
+   "verkauf": [],
+   "tour": "Loco X Volver World Tour"
+  },
+  {
+   "kuenstler": "maluma",
+   "datum": "2027",
+   "datum_info": "Datum offen",
+   "stadt": "Valencia",
+   "land": "Spanien",
+   "halle": "Halle noch nicht bekannt",
+   "status": "unb",
+   "entfernung": "",
+   "hinweis": "Nur in Musik-News genannt (La Ganzúa, karlobag), ohne offizielle Ankündigung von Maluma oder Veranstalter. Datum und Halle offen.",
+   "belege": [
+    "lg",
+    "kb"
+   ],
+   "tickets": [],
+   "seit": "2026-12-19",
+   "geaendert": "2026-12-19",
+   "verkauf": [],
+   "tour": "Loco X Volver World Tour"
+  },
+  {
+   "kuenstler": "maluma",
+   "datum": "2027",
+   "datum_info": "Datum offen",
+   "stadt": "Paris",
+   "land": "Frankreich",
+   "halle": "Halle noch nicht bekannt",
+   "status": "ang",
+   "entfernung": "",
+   "hinweis": "Bei der Tour-Ankündigung genannt.",
+   "belege": [
+    "tn",
+    "cos",
+    "mu"
+   ],
+   "tickets": [],
+   "seit": "2026-12-19",
+   "verkauf": [],
+   "tour": "Loco X Volver World Tour"
+  },
+  {
+   "kuenstler": "maluma",
+   "datum": "2027",
+   "datum_info": "Datum offen",
+   "stadt": "Mailand",
+   "land": "Italien",
+   "halle": "Halle noch nicht bekannt",
+   "status": "ang",
+   "entfernung": "",
+   "hinweis": "Bei der Tour-Ankündigung genannt.",
+   "belege": [
+    "tn",
+    "cos"
+   ],
+   "tickets": [],
+   "seit": "2026-12-19",
+   "verkauf": [],
+   "tour": "Loco X Volver World Tour"
+  },
+  {
+   "kuenstler": "maluma",
+   "datum": "2027",
+   "datum_info": "Datum offen",
+   "stadt": "Wien",
+   "land": "Österreich",
+   "halle": "Halle noch nicht bekannt",
+   "status": "unb",
+   "entfernung": "",
+   "hinweis": "Nur in einer Städteliste genannt.",
+   "belege": [
+    "kb"
+   ],
+   "tickets": [],
+   "seit": "2026-12-19",
+   "verkauf": [],
+   "tour": "Loco X Volver World Tour"
+  },
+  {
+   "kuenstler": "maluma",
+   "datum": "2027",
+   "datum_info": "Datum offen",
+   "stadt": "Lissabon",
+   "land": "Portugal",
+   "halle": "Halle noch nicht bekannt",
+   "status": "unb",
+   "entfernung": "",
+   "hinweis": "Nur in einer Städteliste genannt.",
+   "belege": [
+    "kb"
+   ],
+   "tickets": [],
+   "seit": "2026-12-19",
+   "verkauf": [],
+   "tour": "Loco X Volver World Tour"
+  },
+  {
+   "kuenstler": "maluma",
+   "datum": "2027",
+   "datum_info": "Datum offen",
+   "stadt": "Budapest",
+   "land": "Ungarn",
+   "halle": "Halle noch nicht bekannt",
+   "status": "unb",
+   "entfernung": "",
+   "hinweis": "Nur in einer Städteliste genannt.",
+   "belege": [
+    "kb"
+   ],
+   "tickets": [],
+   "seit": "2026-12-19",
+   "verkauf": [],
+   "tour": "Loco X Volver World Tour"
+  },
+  {
+   "kuenstler": "maluma",
+   "datum": "2027",
+   "datum_info": "Datum offen",
+   "stadt": "Krakau",
+   "land": "Polen",
+   "halle": "Halle noch nicht bekannt",
+   "status": "unb",
+   "entfernung": "",
+   "hinweis": "Nur in einer Städteliste genannt.",
+   "belege": [
+    "kb"
+   ],
+   "tickets": [],
+   "seit": "2026-12-19",
+   "verkauf": [],
+   "tour": "Loco X Volver World Tour"
+  },
+  {
+   "kuenstler": "arijit",
+   "datum": "2027",
+   "datum_info": "Datum offen",
+   "stadt": "Paris",
+   "land": "Frankreich",
+   "halle": "Accor Arena (vermutet)",
+   "status": "ger",
+   "entfernung": "",
+   "hinweis": "Ein Artikel spekuliert über Paris; laut eigenem Text ist in Europa nichts bestätigt. Preise dort sind Schätzungen. Der Artikel ist unter dem Link nicht mehr direkt erreichbar (Weiterleitung).",
+   "belege": [
+    "bm"
+   ],
+   "tickets": [],
+   "seit": "2026-12-19",
+   "verkauf": []
+  },
+  {
+   "kuenstler": "maluma",
+   "datum": "2027",
+   "datum_info": "Datum offen",
+   "stadt": "Zürich",
+   "land": "Schweiz",
+   "halle": "Halle noch nicht bekannt",
+   "status": "unb",
+   "entfernung": "",
+   "hinweis": "Nur in einer Städteliste als Stopp 2027 genannt. Maluma spielte zuletzt am 29.3.2025 im Hallenstadion.",
+   "belege": [
+    "kb"
+   ],
+   "tickets": [],
+   "seit": "2026-12-19",
+   "verkauf": [],
+   "tour": "Loco X Volver World Tour"
+  }
+ ]
+}

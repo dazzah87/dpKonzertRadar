@@ -1,0 +1,860 @@
+{
+ "_hinweis": "Künstlerliste des Konzert-Radars. Künstler hinzufügen oder entfernen: Eintrag kopieren oder löschen. Der Schlüssel (z. B. maluma) muss eindeutig sein und wird in termine.json unter kuenstler verwendet.",
+ "kuenstler": {
+  "maluma": {
+   "name": "Maluma",
+   "farbe": "#e84fbf",
+   "status": "Welttournee 2027 angekündigt",
+   "text": "„Loco X Volver World Tour 2027“ mit rund 60 Terminen. Berlin, Madrid, Paris und Mailand sind genannt. Feste Daten gibt es bisher nur für Lateinamerika; Madrid ist bei mehreren Portalen gelistet, aber nicht offiziell bestätigt.",
+   "suchbegriff": "Maluma",
+   "instagram": "maluma",
+   "songkick": "https://www.songkick.com/artists/5824184-maluma/calendar",
+   "bandsintown": "https://www.bandsintown.com/a/1722556-maluma",
+   "quellen": [
+    {
+     "name": "Offizielle Tourseite",
+     "url": "https://maluma.online/tour/",
+     "ergebnis": "nicht direkt lesbar, von der Presse als Quelle genannt",
+     "treffer": false
+    },
+    {
+     "name": "ticketnews, 06.11.2026",
+     "url": "https://www.ticketnews.com/2026/11/maluma-announces-60-date-world-tour-for-2027/",
+     "ergebnis": "Berlin, Madrid, Paris, Mailand ohne Datum",
+     "treffer": true
+    },
+    {
+     "name": "Consequence",
+     "url": "https://consequence.net/2026/11/maluma-2027-world-tour/",
+     "ergebnis": "Berlin, Madrid, Paris, Mailand ohne Datum",
+     "treffer": true
+    },
+    {
+     "name": "Consequence Concerts",
+     "url": "https://concerts.consequence.net/articles/maluma-world-tour-2027-2028",
+     "ergebnis": "Tour 2027–2028, keine Daten",
+     "treffer": false
+    },
+    {
+     "name": "The Music Universe",
+     "url": "https://themusicuniverse.com/maluma-announces-loco-x-volver-world-tour-2027/",
+     "ergebnis": "Madrid, Paris, Berlin ohne Datum",
+     "treffer": true
+    },
+    {
+     "name": "whoistouring",
+     "url": "https://whoistouring.com/maluma-2027-tour-dates-cities-venues-tickets/",
+     "ergebnis": "Berlin ohne Datum, kein Vorverkauf",
+     "treffer": false
+    },
+    {
+     "name": "mahospitalityclub",
+     "url": "https://mahospitalityclub.com/concertsandfestivals/maluma-tour-2027/",
+     "ergebnis": "Berlin „vorläufig“",
+     "treffer": false
+    },
+    {
+     "name": "karlobag",
+     "url": "https://karlobag.eu/en/music/maluma-s-loco-x-volver-world-tour-2027-madrid-barcelona-and-valencia-among-major-x8skq/",
+     "ergebnis": "Berlin, Köln, Zürich und weitere Städte ohne Datum",
+     "treffer": false
+    },
+    {
+     "name": "La Ganzúa",
+     "url": "https://www.laganzua.net/noticias/32880-maluma-vuelve-a-espana-en-2027-para-dar-conciertos-en-madrid-barcelona-y-valencia",
+     "ergebnis": "Madrid 12.–14.7.2027 gelistet; Barcelona und Valencia ohne offizielle Quelle",
+     "treffer": true
+    },
+    {
+     "name": "entradas.com (Eventim Spanien)",
+     "url": "https://www.entradas.com/event/maluma-loco-x-volver-world-tour-2027-movistar-arena-22401940/",
+     "ergebnis": "für automatischen Abruf gesperrt, nicht prüfbar",
+     "treffer": false
+    },
+    {
+     "name": "Songkick",
+     "url": "https://www.songkick.com/artists/5824184-maluma/calendar",
+     "ergebnis": "Madrid 12.–14.7.2027, nichts in Deutschland",
+     "treffer": true
+    },
+    {
+     "name": "Songkick Berlin, Latin",
+     "url": "https://songkick.com/metro-areas/28443-germany-berlin/genre/latin",
+     "ergebnis": "kein Maluma in Berlin",
+     "treffer": false
+    },
+    {
+     "name": "Bandsintown",
+     "url": "https://www.bandsintown.com/a/1722556-maluma",
+     "ergebnis": "8 Termine, Liste nicht lesbar",
+     "treffer": false
+    },
+    {
+     "name": "Apple Music Konzerte",
+     "url": "https://music.apple.com/us/concerts/ce.c9b84f55-89d9-489c-9880-e215e8464331",
+     "ergebnis": "nur Bogotá",
+     "treffer": false
+    },
+    {
+     "name": "catchmovement",
+     "url": "https://catchmovement.com/artists/maluma/2027",
+     "ergebnis": "Madrid 12.–14.7.2027",
+     "treffer": true
+    },
+    {
+     "name": "HelloTickets (Wiederverkauf)",
+     "url": "https://www.hellotickets.com/maluma-tickets/p-442",
+     "ergebnis": "Madrid 12.–14.7.2027",
+     "treffer": true
+    },
+    {
+     "name": "eventworld (Wiederverkauf)",
+     "url": "https://www.eventworld.com/maluma-tickets/performer/11009",
+     "ergebnis": "Madrid 12.–14.7.2027",
+     "treffer": true
+    },
+    {
+     "name": "Uber Arena Berlin",
+     "url": "https://uber-arena.de/en/events/detail/maluma",
+     "ergebnis": "nur alter Termin von 2018",
+     "treffer": false
+    },
+    {
+     "name": "Songkick, Uber Arena",
+     "url": "https://songkick.com/venues/4551790-uber-arena",
+     "ergebnis": "kein Maluma unter den sichtbaren Terminen",
+     "treffer": false
+    },
+    {
+     "name": "Olympiapark München",
+     "url": "https://www.olympiapark.de/en/events/maluma-n4691",
+     "ergebnis": "27.3.2025, vorbei",
+     "treffer": false
+    },
+    {
+     "name": "muenchen.de",
+     "url": "https://www.muenchen.de/veranstaltungen/konzerte/rock-pop/maluma-tickets-muenchen",
+     "ergebnis": "keine Termine",
+     "treffer": false
+    },
+    {
+     "name": "setlist.fm",
+     "url": "https://www.setlist.fm/stats/concert-map/maluma-3bda28f8.html",
+     "ergebnis": "noch keine Tour 2027 erfasst",
+     "treffer": false
+    },
+    {
+     "name": "LatinoLife (Maluma, The O2 London 2025)",
+     "url": "https://www.latinolife.co.uk/event/maluma",
+     "ergebnis": "18.3.2025, vorbei; nichts für 2027",
+     "treffer": false
+    },
+    {
+     "name": "See Tickets, The O2",
+     "url": "https://purchase.seetickets.com/event/maluma/the-o2-arena/3218705",
+     "ergebnis": "Seite der Show 2025",
+     "treffer": false
+    },
+    {
+     "name": "Blick (Zürich)",
+     "url": "https://www.blick.ch/people-tv/international/naechstes-jahr-im-hallenstadion-maluma-bringt-heisse-rhythmen-nach-zuerich-id20287415.html",
+     "ergebnis": "Hallenstadion 29.3.2025, vorbei",
+     "treffer": false
+    },
+    {
+     "name": "Songkick, Hallenstadion Zürich",
+     "url": "https://www.songkick.com/de/venues/29550-hallenstadion",
+     "ergebnis": "kein Maluma unter den sichtbaren Terminen",
+     "treffer": false
+    },
+    {
+     "name": "AXS, Künstlerseite",
+     "url": "https://www.axs.com/nz/artists/1011716/maluma-tickets",
+     "ergebnis": "Keine Termine für Maluma gelistet",
+     "treffer": false
+    }
+   ],
+   "vorverkauf": {
+    "kurz": "Bei dieser Tour gab es bisher eine Vorregistrierung auf der offiziellen Seite und einen Visa-Presale (Lateinamerika). Für Europa ist noch nichts angekündigt; 2025 lief der Verkauf in Deutschland über Eventim.",
+    "wege": [
+     {
+      "text": "Auf der offiziellen Tourseite registrieren: für Bogotá 2027 war das Pflicht für den Presale.",
+      "url": "https://maluma.online/tour/",
+      "quelle": "Rio Times",
+      "beleg": "https://www.riotimesonline.com/maluma-bancolombia-visa-presale-bogota-2027/",
+      "aktion": "Auf maluma.online für den Presale registrieren"
+     },
+     {
+      "text": "Visa ist Hauptsponsor der Tour; in Kolumbien und Argentinien gab es zwei Tage vor dem freien Verkauf einen Presale für Visa-Karten. Ob es das in Europa gibt, ist offen.",
+      "url": "https://www.riotimesonline.com/maluma-bancolombia-visa-presale-bogota-2027/",
+      "quelle": "Rio Times",
+      "aktion": "Visa-Karte bereithalten, falls es wieder einen Visa-Presale gibt"
+     },
+     {
+      "text": "2025 lief der freie Verkauf für Oberhausen und München über Eventim (8.11.2024, 10 Uhr). Künstler-Alarm bei Eventim setzen.",
+      "url": "https://www.eventim.de/search/?searchterm=Maluma",
+      "quelle": "PinkNews",
+      "beleg": "https://www.thepinknews.com/2024/11/06/maluma-tour-dates-tickets-presale/",
+      "aktion": "Künstler-Alarm bei Eventim setzen"
+     }
+    ]
+   },
+   "social": {
+    "instagram": "maluma",
+    "x": "",
+    "youtube": "",
+    "tiktok": "",
+    "facebook": ""
+   },
+   "axs": "https://www.axs.com/nz/artists/1011716/maluma-tickets"
+  },
+  "bunny": {
+   "name": "Bad Bunny",
+   "farbe": "#2fb38f",
+   "status": "Nichts in Europa geplant",
+   "text": "Die Europa-Etappe der „DeBÍ TiRAR MáS FOToS“-Tour lief im Sommer 2026 (Düsseldorf am 20. und 21. Juni, Ende am 22. Juli in Brüssel). Für 2027 ist nichts angekündigt.",
+   "suchbegriff": "Bad Bunny",
+   "instagram": "badbunnypr",
+   "songkick": "https://www.songkick.com/search?query=bad+bunny",
+   "bandsintown": "https://www.bandsintown.com/search?search_term=bad%20bunny",
+   "quellen": [
+    {
+     "name": "Billboard, Tourliste",
+     "url": "https://www.billboard.com/music/latin/bad-bunny-debi-tirar-mas-fotos-world-tour-dates-1235962570",
+     "ergebnis": "letzter Termin 22.7.2026",
+     "treffer": false
+    },
+    {
+     "name": "giga.de",
+     "url": "https://www.giga.de/entertainment/bad-bunny-2026-spotify-koenig-kommt-fuer-zwei-konzerte-nach-deutschland--01J5QY14C527YPYABJ3NGYH4CQ",
+     "ergebnis": "Düsseldorf Juni 2026, vorbei",
+     "treffer": false
+    },
+    {
+     "name": "festivalsandtours.eu",
+     "url": "https://festivalsandtours.eu/bad-bunny-brings-his-2026-world-tour-to-europe-full-list-of-concert-dates",
+     "ergebnis": "nur 2026",
+     "treffer": false
+    },
+    {
+     "name": "Meininger Blog",
+     "url": "https://www.meininger-hotels.com/blog/en/bad-bunny-europe-tour/",
+     "ergebnis": "nur 2026",
+     "treffer": false
+    },
+    {
+     "name": "Ticketmaster UK Hilfe",
+     "url": "https://help.ticketmaster.co.uk/hc/en-us/articles/34894768505105-Bad-Bunny-DeB%C3%8D-TiRAR-M%C3%A1S-FOToS-World-Tour",
+     "ergebnis": "London Juni 2026, vorbei",
+     "treffer": false
+    },
+    {
+     "name": "Live Nation",
+     "url": "https://www.livenation.com.au/artist-bad-bunny-1124216",
+     "ergebnis": "nichts im Verkauf",
+     "treffer": false
+    },
+    {
+     "name": "visitduesseldorf",
+     "url": "https://www.visitduesseldorf.de/erleben/veranstaltungen/musik/bad-bunny-in-duesseldorf",
+     "ergebnis": "nicht lesbar",
+     "treffer": false
+    },
+    {
+     "name": "basket-mag „Berlin 2027“",
+     "url": "https://www.basket-mag.com/de/konzert-bad-bunny-berlin-2027-tickets-preise/",
+     "ergebnis": "Gerücht; Link leitet inzwischen weiter, Artikel nicht mehr direkt erreichbar. Spekulationsseite, leitet weiter",
+     "treffer": false,
+     "link": false
+    },
+    {
+     "name": "setlist.fm",
+     "url": "https://www.setlist.fm/setlists/bad-bunny-43cfdb63.html",
+     "ergebnis": "letzte Show 23.8.2026, nichts geplant",
+     "treffer": false
+    },
+    {
+     "name": "Ticketmaster UK News",
+     "url": "https://discover.ticketmaster.co.uk/news/bad-bunny-announces-summer-show-at-tottenham-hotspur-stadium-65100/",
+     "ergebnis": "London Juni 2026, vorbei",
+     "treffer": false
+    },
+    {
+     "name": "basket-mag „Zürich 2027“",
+     "url": "https://www.basket-mag.com/de/konzert-bad-bunny-zuerich-2027-tickets-preise/",
+     "ergebnis": "Gerücht; Link leitet inzwischen weiter, Artikel nicht mehr direkt erreichbar. Spekulationsseite",
+     "treffer": false,
+     "link": false
+    },
+    {
+     "name": "AXS, Künstlerseite",
+     "url": "https://www.axs.com/artists/1104593/bad-bunny-tickets",
+     "ergebnis": "Keine Termine für Bad Bunny gelistet",
+     "treffer": false
+    }
+   ],
+   "vorverkauf": {
+    "kurz": "Bei der Tour 2026 gab es in Europa einen Live-Nation-Presale für registrierte Fans, zwei Tage vor dem freien Verkauf. Düsseldorf war danach schnell fast ausverkauft.",
+    "wege": [
+     {
+      "text": "Live-Nation-Konto anlegen und für den Künstler registrieren: in London startete der Presale zwei Tage vor dem freien Verkauf.",
+      "url": "https://www.livenation.de/",
+      "quelle": "Time Out",
+      "beleg": "https://www.timeout.com/london/news/bad-bunnys-massive-2026-world-tour-is-coming-to-londons-tottenham-hotspur-stadium-date-ticket-prices-presale-and-everything-you-need-to-know-050625",
+      "aktion": "Live-Nation-Konto anlegen und für Bad Bunny registrieren"
+     },
+     {
+      "text": "In Deutschland lief der Verkauf über Ticketmaster und Eventim (8. und 9. Mai 2025). Alarm bei beiden setzen.",
+      "url": "https://www.ticketmaster.de/search?q=Bad%20Bunny",
+      "quelle": "giga.de",
+      "beleg": "https://www.giga.de/entertainment/bad-bunny-2026-spotify-koenig-kommt-fuer-zwei-konzerte-nach-deutschland--01J5QY14C527YPYABJ3NGYH4CQ",
+      "aktion": "Alarm bei Ticketmaster und Eventim setzen"
+     }
+    ]
+   },
+   "social": {
+    "instagram": "badbunnypr",
+    "x": "",
+    "youtube": "",
+    "tiktok": "",
+    "facebook": ""
+   },
+   "axs": "https://www.axs.com/artists/1104593/bad-bunny-tickets"
+  },
+  "danny": {
+   "name": "Danny Ocean",
+   "farbe": "#4a86e8",
+   "status": "Nichts in Europa geplant",
+   "text": "Zuletzt EuroTour im Februar 2026, mit Berlin am 8. Februar (Uber Eats Music Hall), danach Festivals bis Juli 2026.",
+   "suchbegriff": "Danny Ocean",
+   "instagram": "dannocean",
+   "songkick": "https://www.songkick.com/artists/9432294-danny-ocean/calendar",
+   "bandsintown": "https://www.bandsintown.com/a/1340650-danny-ocean",
+   "quellen": [
+    {
+     "name": "Songkick",
+     "url": "https://www.songkick.com/artists/9432294-danny-ocean/calendar",
+     "ergebnis": "keine Termine",
+     "treffer": false
+    },
+    {
+     "name": "Bandsintown",
+     "url": "https://www.bandsintown.com/a/1340650-danny-ocean",
+     "ergebnis": "Termine gezählt, Liste nicht lesbar, keine in Berlin",
+     "treffer": false
+    },
+    {
+     "name": "Hypebot (Bandsintown-Daten)",
+     "url": "https://concerts.hypebot.com/artist/d/1340650-danny-ocean",
+     "ergebnis": "„keine Tourdaten 2026–2027“",
+     "treffer": false
+    },
+    {
+     "name": "JamBase",
+     "url": "https://www.jambase.com/band/danny-ocean",
+     "ergebnis": "keine, letzter am 19.7.2026",
+     "treffer": false
+    },
+    {
+     "name": "TourWax",
+     "url": "https://www.tourwax.com/artists/danny-ocean",
+     "ergebnis": "keine, letzter am 4.7.2026",
+     "treffer": false
+    },
+    {
+     "name": "Live Nation UK",
+     "url": "https://www.livenation.co.uk/danny-ocean-tickets-adp1420068",
+     "ergebnis": "nichts im Verkauf",
+     "treffer": false
+    },
+    {
+     "name": "visitBerlin",
+     "url": "https://www.visitberlin.de/en/node/2259273",
+     "ergebnis": "Berlin 8.2.2026, vorbei",
+     "treffer": false
+    },
+    {
+     "name": "rausgegangen",
+     "url": "https://rausgegangen.de/en/events/danny-ocean-0",
+     "ergebnis": "Berlin 8.2.2026, vorbei",
+     "treffer": false
+    },
+    {
+     "name": "setlist.fm",
+     "url": "https://www.setlist.fm/setlists/danny-ocean-23c8e8df.html",
+     "ergebnis": "letzte Show 16.7.2026, nichts geplant",
+     "treffer": false
+    },
+    {
+     "name": "LatinoLife (London)",
+     "url": "https://latinolife.co.uk/event/danny-ocean",
+     "ergebnis": "Shepherd’s Bush Empire 17.2.2026, vorbei",
+     "treffer": false
+    },
+    {
+     "name": "AXS",
+     "url": "https://www.axs.com/de",
+     "ergebnis": "Keine eigene Künstlerseite gefunden; nur vergangene Konzerte in den USA, nichts in Europa",
+     "treffer": false
+    }
+   ],
+   "vorverkauf": {
+    "kurz": "Für Berlin 2026 wurde kein Presale angeboten. Tickets gab es direkt bei der Halle; London war im freien Verkauf ausverkauft.",
+    "wege": [
+     {
+      "text": "Bei der Uber Eats Music Hall den kostenlosen Event-Alarm für Danny Ocean einschalten: er meldet den Verkaufsstart.",
+      "url": "https://www.uber-eats-music-hall.de/en/events/detail/danny-ocean/",
+      "quelle": "Uber Eats Music Hall",
+      "aktion": "Event-Alarm der Uber Eats Music Hall einschalten"
+     },
+     {
+      "text": "Live-Nation-Konto anlegen: Live Nation war Veranstalter der EuroTour 2026.",
+      "url": "https://www.livenation.co.uk/danny-ocean-tickets-adp1420068",
+      "quelle": "Live Nation UK",
+      "aktion": "Live-Nation-Konto anlegen"
+     }
+    ]
+   },
+   "social": {
+    "instagram": "dannocean",
+    "x": "",
+    "youtube": "",
+    "tiktok": "",
+    "facebook": ""
+   }
+  },
+  "guit": {
+   "name": "Guitarricadelafuente",
+   "farbe": "#d98a3d",
+   "status": "Keine neuen Termine",
+   "text": "Die „Spanish Leather“-Tour endete am 2. Oktober 2026 in der Movistar Arena Madrid. Neue Daten sind nicht angekündigt.",
+   "suchbegriff": "Guitarricadelafuente",
+   "instagram": "guitarricadelafuente",
+   "songkick": "https://www.songkick.com/search?query=guitarricadelafuente",
+   "bandsintown": "https://bandsintown.com/es/a/15512336-guitarricadelafuente",
+   "quellen": [
+    {
+     "name": "La Ganzúa",
+     "url": "https://www.laganzua.net/conciertos/entradas-guitarricadelafuente",
+     "ergebnis": "keine Konzerte geplant",
+     "treffer": false
+    },
+    {
+     "name": "Vozpópuli, 20.9.2026",
+     "url": "https://www.vozpopuli.com/altavoz/cultura/guitarricadelafuente-cerrara-en-madrid-su-spanish-leather-tour-el-proximo-2-de-octubre.html",
+     "ergebnis": "Tourende Madrid 2.10.2026",
+     "treffer": false
+    },
+    {
+     "name": "JamBase",
+     "url": "https://www.jambase.com/band/guitarricadelafuente",
+     "ergebnis": "keine kommenden Termine",
+     "treffer": false
+    },
+    {
+     "name": "buenamusica",
+     "url": "https://buenamusica.com/guitarricadelafuente/conciertos",
+     "ergebnis": "keine kommenden Termine",
+     "treffer": false
+    },
+    {
+     "name": "Live Nation",
+     "url": "https://www.livenation.com/artist/K8vZ917bcc0/guitarricadelafuente-events",
+     "ergebnis": "keine kommenden Shows",
+     "treffer": false
+    },
+    {
+     "name": "Gigantic",
+     "url": "https://www.gigantic.com/guitarricadelafuente-tickets",
+     "ergebnis": "nichts im Verkauf",
+     "treffer": false
+    },
+    {
+     "name": "Bandsintown",
+     "url": "https://bandsintown.com/es/a/15512336-guitarricadelafuente",
+     "ergebnis": "für automatischen Abruf gesperrt",
+     "treffer": false
+    },
+    {
+     "name": "AXS",
+     "url": "https://www.axs.com/de",
+     "ergebnis": "Keine eigene Künstlerseite gefunden; nur vergangene Konzerte in den USA, nichts in Europa",
+     "treffer": false
+    }
+   ],
+   "vorverkauf": {
+    "kurz": "Für Madrid 2026 gab es keinen Presale; der Verkauf lief direkt über Fever. In Deutschland ist er bisher nicht aufgetreten.",
+    "wege": [
+     {
+      "text": "Fever-Konto anlegen: dort lief der Verkauf für das Tourfinale in Madrid.",
+      "url": "https://feverup.com/m/500393/en",
+      "quelle": "La Ganzúa",
+      "beleg": "https://www.laganzua.net/noticias/31296-guitarricadelafuente-anuncia-nuevo-concierto-en-madrid-en-octubre-de-2026-como-cierre-de-la-gira-spanish-leather",
+      "aktion": "Fever-Konto anlegen"
+     }
+    ]
+   },
+   "social": {
+    "instagram": "guitarricadelafuente",
+    "x": "",
+    "youtube": "",
+    "tiktok": "",
+    "facebook": ""
+   }
+  },
+  "arijit": {
+   "name": "Arijit Singh",
+   "farbe": "#a06ad6",
+   "status": "Europa nur Gerücht",
+   "text": "Neun Städte in Indien von Januar bis Mai 2027 (Tickets nur über thumpN), dazu Abu Dhabi am 20. März. Für Europa gibt es nur ein Gerücht über Paris.",
+   "suchbegriff": "Arijit Singh",
+   "instagram": "arijitsingh",
+   "songkick": "https://www.songkick.com/search?query=arijit+singh",
+   "bandsintown": "https://www.bandsintown.com/a/2243525-arijit-singh",
+   "quellen": [
+    {
+     "name": "Outlook India, 5.10.2026",
+     "url": "https://www.outlookindia.com/art-entertainment/arijit-singh-india-tour-2027-dates-cities-ticket-details-heres-all-you-need-to-know",
+     "ergebnis": "9 Städte in Indien, Jan–Mai 2027",
+     "treffer": false
+    },
+    {
+     "name": "Gulf News",
+     "url": "https://gulfnews.com/entertainment/arijit-singh-announces-2027-india-tour-after-quitting-playback-singing-1.500699158",
+     "ergebnis": "Indien-Tour 2027",
+     "treffer": false
+    },
+    {
+     "name": "eventworld (Wiederverkauf)",
+     "url": "https://www.eventworld.com/arijit-singh-tickets/performer/12533",
+     "ergebnis": "Indien und Abu Dhabi, nichts in Europa",
+     "treffer": false
+    },
+    {
+     "name": "basket-mag, Paris 2027",
+     "url": "https://www.basket-mag.com/concert-arijit-singh-paris-2027-date-billets-prix/",
+     "ergebnis": "Gerücht; Link leitet inzwischen weiter, Artikel nicht mehr direkt erreichbar. nur Spekulation",
+     "treffer": false,
+     "link": false
+    },
+    {
+     "name": "ents24 (UK)",
+     "url": "https://www.ents24.com/uk/tour-dates/arijit-singh",
+     "ergebnis": "keine kommenden Termine",
+     "treffer": false
+    },
+    {
+     "name": "catchmovement",
+     "url": "https://catchmovement.com/artists/arijit-singh/2027",
+     "ergebnis": "0 kommende Shows",
+     "treffer": false
+    },
+    {
+     "name": "Tribune India",
+     "url": "https://www.tribuneindia.com/news/entertainment/arijit-singh-cancels-uk-tour-due-to-health-issues-shares-new-dates/amp",
+     "ergebnis": "UK-Termine 2024, vorbei",
+     "treffer": false
+    },
+    {
+     "name": "Bandsintown",
+     "url": "https://www.bandsintown.com/a/2243525-arijit-singh",
+     "ergebnis": "1 Termin, nicht lesbar",
+     "treffer": false
+    },
+    {
+     "name": "UKTW Tourarchiv",
+     "url": "https://www.uktw.co.uk/T1104470770/",
+     "ergebnis": "UK-Touren nur bis 2024",
+     "treffer": false
+    },
+    {
+     "name": "AXS, Künstlerseite",
+     "url": "https://www.axs.com/artists/1090943/arijit-singh-tickets",
+     "ergebnis": "Keine Termine für Arijit Singh gelistet",
+     "treffer": false
+    }
+   ],
+   "vorverkauf": {
+    "kurz": "In Europa gab es bisher nur Presales über Hallen-Mitgliedschaften (UK 2024). Die Indien-Tour 2027 hatte einen Kreditkarten-Presale.",
+    "wege": [
+     {
+      "text": "UK 2024: Presale zwei Tage vor dem freien Verkauf nur für Mitglieder der Halle (Co-op Live). Bei einer Europa-Tour auf Newsletter der jeweiligen Halle achten.",
+      "url": "https://www.sportskeeda.com/pop-culture/arijit-singh-uk-tour-2024-presale-tickets-dates-venues-need-know",
+      "quelle": "Sportskeeda",
+      "aktion": "Newsletter der Halle abonnieren, sobald eine Europa-Tour angekündigt ist"
+     },
+     {
+      "text": "Indien 2027: Presale für Karten einer Partnerbank, danach freier Verkauf nur über thumpN.",
+      "url": "https://www.outlookindia.com/art-entertainment/arijit-singh-india-tour-2027-dates-cities-ticket-details-heres-all-you-need-to-know",
+      "quelle": "Outlook India",
+      "aktion": "Auf einen Kreditkarten-Presale wie in Indien achten"
+     }
+    ]
+   },
+   "social": {
+    "instagram": "arijitsingh",
+    "x": "",
+    "youtube": "",
+    "tiktok": "",
+    "facebook": ""
+   },
+   "axs": "https://www.axs.com/artists/1090943/arijit-singh-tickets"
+  }
+ },
+ "portale": [
+  {
+   "kategorie": "Große Erstanbieter in Deutschland",
+   "eintraege": [
+    {
+     "name": "Eventim",
+     "url": "https://www.eventim.de/",
+     "notiz": "Marktführer, inkl. Ticketonline und Eventim Light"
+    },
+    {
+     "name": "Ticketmaster",
+     "url": "https://www.ticketmaster.de/",
+     "notiz": "gehört zu Live Nation"
+    },
+    {
+     "name": "Reservix",
+     "url": "https://www.reservix.de/"
+    },
+    {
+     "name": "ADticket",
+     "url": "https://www.adticket.de/",
+     "notiz": "Reservix-Gruppe"
+    },
+    {
+     "name": "myticket.de",
+     "url": "https://www.myticket.de/",
+     "notiz": "DEAG"
+    },
+    {
+     "name": "See Tickets",
+     "url": "https://www.seetickets.com/",
+     "notiz": "gehört zu CTS Eventim"
+    }
+   ]
+  },
+  {
+   "kategorie": "Regionale Anbieter in Deutschland",
+   "eintraege": [
+    {
+     "name": "München Ticket",
+     "url": "https://www.muenchenticket.de/"
+    },
+    {
+     "name": "KölnTicket",
+     "url": "https://www.koelnticket.de/"
+    },
+    {
+     "name": "BonnTicket",
+     "url": "https://www.bonnticket.de/"
+    },
+    {
+     "name": "Ticket Regional",
+     "url": "https://www.ticket-regional.de/"
+    },
+    {
+     "name": "Easy Ticket Service",
+     "url": "https://www.easyticket.de/",
+     "notiz": "Stuttgart"
+    },
+    {
+     "name": "Koka36",
+     "url": "https://www.koka36.de/",
+     "notiz": "Berlin"
+    },
+    {
+     "name": "Hekticket",
+     "url": "https://www.hekticket.de/",
+     "notiz": "Berlin"
+    }
+   ]
+  },
+  {
+   "kategorie": "Clubs, Indie und kleinere Veranstalter",
+   "hinweis": "Wichtig für kleine Shows, z. B. von Guitarricadelafuente.",
+   "eintraege": [
+    {
+     "name": "DICE",
+     "url": "https://dice.fm/"
+    },
+    {
+     "name": "Resident Advisor",
+     "url": "https://ra.co/",
+     "notiz": "elektronische Musik"
+    },
+    {
+     "name": "Eventbrite",
+     "url": "https://www.eventbrite.de/"
+    },
+    {
+     "name": "TixforGigs",
+     "url": "https://www.tixforgigs.com/"
+    },
+    {
+     "name": "Ticket i/O",
+     "url": "https://www.ticket.io/"
+    },
+    {
+     "name": "Rausgegangen",
+     "url": "https://rausgegangen.de/"
+    },
+    {
+     "name": "Billetto",
+     "url": "https://billetto.de/"
+    },
+    {
+     "name": "pretix",
+     "url": "https://pretix.eu/",
+     "notiz": "Ticketshop-System vieler kleiner Veranstalter, keine eigene Suche"
+    }
+   ]
+  },
+  {
+   "kategorie": "Fan- und Künstlershops",
+   "eintraege": [
+    {
+     "name": "Krasser Stoff",
+     "url": "https://www.krasserstoff.com/"
+    },
+    {
+     "name": "Love Your Artist",
+     "url": "https://www.loveyourartist.com/"
+    },
+    {
+     "name": "tickettoaster",
+     "url": "https://www.tickettoaster.de/"
+    }
+   ]
+  },
+  {
+   "kategorie": "Österreich und Schweiz",
+   "eintraege": [
+    {
+     "name": "oeticket",
+     "url": "https://www.oeticket.com/",
+     "notiz": "Eventim Österreich"
+    },
+    {
+     "name": "Wien Ticket",
+     "url": "https://www.wien-ticket.at/"
+    },
+    {
+     "name": "Ticketcorner",
+     "url": "https://www.ticketcorner.ch/",
+     "notiz": "Schweiz"
+    },
+    {
+     "name": "Ticketino",
+     "url": "https://www.ticketino.com/",
+     "notiz": "Schweiz"
+    },
+    {
+     "name": "See Tickets Schweiz",
+     "url": "https://www.seetickets.ch/"
+    }
+   ]
+  },
+  {
+   "kategorie": "Wiederverkauf (Zweitmarkt)",
+   "hinweis": "Nur nutzen, wenn ein Konzert beim Erstanbieter ausverkauft ist.",
+   "eintraege": [
+    {
+     "name": "fanSALE",
+     "url": "https://www.fansale.de/",
+     "notiz": "Eventim, offizieller Weiterverkauf"
+    },
+    {
+     "name": "Ticketmaster Resale",
+     "url": "https://www.ticketmaster.de/",
+     "notiz": "offizieller Weiterverkauf, auf der Eventseite"
+    },
+    {
+     "name": "TicketSwap",
+     "url": "https://www.ticketswap.de/",
+     "notiz": "Preisaufschlag gedeckelt"
+    },
+    {
+     "name": "Twickets",
+     "url": "https://www.twickets.live/",
+     "notiz": "zum Originalpreis, vor allem UK"
+    },
+    {
+     "name": "viagogo",
+     "url": "https://www.viagogo.de/",
+     "notiz": "Vorsicht: Preise oft weit über dem Originalpreis, Verbraucherzentralen warnen vor ungültigen oder personalisierten Tickets",
+     "warnung": true
+    },
+    {
+     "name": "StubHub",
+     "url": "https://www.stubhub.de/",
+     "notiz": "Vorsicht: Preise oft weit über dem Originalpreis, Verbraucherzentralen warnen vor ungültigen oder personalisierten Tickets",
+     "warnung": true
+    }
+   ]
+  },
+  {
+   "kategorie": "International (Europa)",
+   "eintraege": [
+    {
+     "name": "AXS",
+     "url": "https://www.axs.com/uk",
+     "notiz": "UK, teils auch Deutschland"
+    },
+    {
+     "name": "Gigantic",
+     "url": "https://www.gigantic.com/",
+     "notiz": "UK"
+    },
+    {
+     "name": "Skiddle",
+     "url": "https://www.skiddle.com/",
+     "notiz": "UK"
+    },
+    {
+     "name": "Fnac Spectacles",
+     "url": "https://www.fnacspectacles.com/",
+     "notiz": "Frankreich"
+    },
+    {
+     "name": "TicketOne",
+     "url": "https://www.ticketone.it/",
+     "notiz": "Italien"
+    },
+    {
+     "name": "Entradas.com",
+     "url": "https://www.entradas.com/",
+     "notiz": "Spanien"
+    }
+   ]
+  },
+  {
+   "kategorie": "Nur zur Referenz (außerhalb des Gebiets)",
+   "hinweis": "USA und Australien, für Termine hier nicht relevant.",
+   "eintraege": [
+    {
+     "name": "SeatGeek",
+     "url": "https://seatgeek.com/",
+     "notiz": "USA"
+    },
+    {
+     "name": "Vivid Seats",
+     "url": "https://www.vividseats.com/",
+     "notiz": "USA"
+    },
+    {
+     "name": "Tixr",
+     "url": "https://www.tixr.com/",
+     "notiz": "USA"
+    },
+    {
+     "name": "Ticketek",
+     "url": "https://premier.ticketek.com.au/",
+     "notiz": "Australien"
+    }
+   ]
+  }
+ ]
+}

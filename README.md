@@ -1,0 +1,44 @@
+# dpKonzertRadar
+
+Kommende Konzerte von Maluma, Bad Bunny, Danny Ocean, Guitarricadelafuente und Arijit Singh in Deutschland, großen EU-Städten, Großbritannien und der Schweiz, mit Beleg zu jedem Termin, Ticketlinks und einer Liste der geprüften Quellen je Künstler.
+
+## Ansehen
+
+Die Seite besteht aus `index.html` (Gerüst und Aussehen), `app.js` (Logik), den Daten in `data/` und den Schriften in `fonts/`. Lokal im Ordner `python3 -m http.server` starten und http://localhost:8000 öffnen (direkt per Doppelklick lädt der Browser die Daten nicht). Online läuft sie über GitHub Pages: Settings → Pages → Source **„GitHub Actions“**. Der Workflow `.github/workflows/pages.yml` veröffentlicht bei jedem Push auf `main` und trägt dabei den Commit ein.
+
+Oben gibt es ein Menü mit fünf Unterseiten: **Termine** (Start), **Was ist neu?**, **Tipps** (Presale-Wege), **Ticketportale** und **Quellen** (mit „Quelle vorschlagen“). Jede Unterseite hat eine eigene Adresse, zum Beispiel `…/#tipps`, und lässt sich als Lesezeichen speichern.
+
+## Aktualisieren
+
+- `data/kuenstler.json`: Künstlerliste mit Presale-Tipps und geprüften Quellen. Künstler hinzufügen oder entfernen, ohne den Code anzufassen.
+- `data/termine.json`: Termine mit Belegen und Ticketlinks.
+- `data/aenderungen.json`: Änderungsprotokoll und Datum der letzten Prüfung.
+- `feed.xml`: RSS-Feed der Änderungen, erzeugt mit `python3 tools/feed.py` nach jeder Prüfung. Mit einer Feed-App abonnieren, um bei neuen Terminen Bescheid zu bekommen.
+- `python3 tools/check.py`: prüft die Daten vor dem Veröffentlichen (Belege, Status, Datumsformate, Links). Bei „FEHLER“ erst beheben.
+
+Die Daten werden täglich neu geprüft. Regeln dafür stehen in [CLAUDE.md](CLAUDE.md).
+
+## Datenschutz
+
+Kein Tracking, keine Cookies, keine fremden Server. Im Browser werden nur die Filter und das Datum des letzten Besuchs gespeichert. Der Hinweis dazu steht unten auf der Seite.
+
+## Automatische Prüfung und Vorschläge
+
+- `.github/workflows/check.yml` führt `tools/check.py` bei jedem Push und Pull Request aus.
+- `.github/ISSUE_TEMPLATE/quelle.yml` ist das Formular für „Quelle vorschlagen“. Nach dem Anlegen des Repos einmal das Label `quelle` erstellen.
+
+## Version
+
+Unten auf der Seite steht „Version 1.0.0 · abc1234“. Die Nummer steht in `version.json`, der Commit-Hash kommt beim Veröffentlichen automatisch dazu und verlinkt auf den Commit. Lokal und in der Vorschau steht statt des Hashs „dev“.
+
+## Lizenz
+
+Code: MIT, siehe [LICENSE](LICENSE). Schriften: SIL Open Font License 1.1, siehe `fonts/`.
+
+## Hinweis
+
+Die Daten werden per Hand bzw. mit Claude recherchiert und können veralten. Vor dem Ticketkauf immer die offizielle Seite des Künstlers oder den Erstverkäufer prüfen.
+
+## Schriften
+
+Anton und Archivo liegen lokal in `fonts/` (SIL Open Font License 1.1, siehe `fonts/OFL-*.txt`). Die Seite lädt nichts von fremden Servern und führt nur das eigene `app.js` aus.

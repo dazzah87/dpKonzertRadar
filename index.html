@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Konzert-Radar</title>
+<meta name="claude:search" content="Eine Übersicht kommender Konzerte von Maluma, Bad Bunny, Danny Ocean, Guitarricadelafuente und Arijit Singh in Deutschland und großen EU-Städten. Man tippt auf einen Künstler, ein Land oder einen Status, um die Liste zu filtern, sieht zu jedem Termin Belege und Ticketlinks und je Künstler die geprüften Quellen, Ticketportale und Social-Media-Kanäle. Rote Kopfzeile mit einem Ticket für das nächste Konzert in der Nähe und einer Städteliste wie auf der Rückseite eines Tourshirts. Auch Tourkalender, Konzertkalender oder Tour-Tracker.">
+<link rel="icon" href="data:,">
+<link rel="alternate" type="application/rss+xml" title="Konzert-Radar: Änderungen" href="feed.xml">
+<link rel="preload" href="fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Schriften lokal (SIL OFL 1.1, siehe fonts/), keine Verbindung zu Google */
+@font-face{font-family:Anton;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/anton-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Anton;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/anton-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Archivo;font-style:normal;font-weight:400 800;font-stretch:75% 100%;font-display:swap;src:url(fonts/archivo-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Archivo;font-style:normal;font-weight:400 800;font-stretch:75% 100%;font-display:swap;src:url(fonts/archivo-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#160b0f);--ink:light-dark(#1b1013,#f6ecee);--mut:light-dark(#6b5a5f,#b9a6ab);--red:#c4123b;--redtx:light-dark(#c4123b,#ff6b88);--head:light-dark(#c4123b,#7a0c26);--deep:light-dark(#8f0b2a,#3e0613);--sun:#ffb81c;--line:light-dark(#eadde0,#35232b);--soft:light-dark(#fbf1f3,#21121a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;font-size-adjust:from-font;overflow-x:clip}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left,0px))}
+
+/* Kopf */
+header{background:var(--head);color:#fff}
+/* Menü: oben fest, eine Zeile, auf dem Handy seitlich wischbar */
+.nav{position:sticky;top:0;z-index:5;background:var(--head);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.15)}
+.nav .wrap{display:flex;align-items:center;gap:8px 20px;min-height:60px}
+.nav .brand{margin:0;flex:none;text-decoration:none;opacity:1}
+.menu{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-left:auto;padding:6px 0}
+.menu::-webkit-scrollbar{display:none}
+.menu a{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:99px;color:#fff;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+.menu a:hover{background:rgba(255,255,255,.12)}
+.menu a[aria-current=page]{background:#fff;color:#1b1013}
+.menu .nb{font-size:11px;padding:1px 6px}
+.hero{padding-top:20px}
+html{scroll-padding-top:76px}
+[data-view][hidden],.hero[hidden],.artists[hidden]{display:none}
+[data-view]>.qh:first-child{margin-top:4px}
+.qall{display:inline-block}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;padding-bottom:32px}
+.brand{font:700 15px Archivo,sans-serif;opacity:.9;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 4px rgba(255,184,28,.3)}
+h1{font:400 clamp(36px,5.4vw,58px)/1.04 Anton,Impact,sans-serif;margin:0;letter-spacing:.3px;text-wrap:balance}
+.lead{margin:14px 0 0;max-width:52ch;font-size:17px;color:rgba(255,255,255,.9)}
+.stand{font-size:14px;margin-top:14px;color:rgba(255,255,255,.8)}
+
+/* Ticket */
+.ticket[hidden]{display:none}
+.ticket{display:grid;grid-template-columns:minmax(0,1fr) 92px;background:#fff8ea;color:#1b1013;border-radius:14px;box-shadow:0 18px 0 -8px var(--deep);transform:rotate(-1.5deg);position:relative}
+.ticket .main{padding:20px 22px;border-right:2px dashed #e3cfa9;position:relative}
+.ticket .main::before,.ticket .main::after{content:"";position:absolute;right:-12px;width:22px;height:22px;border-radius:50%;background:var(--head)}
+.ticket .main::before{top:-11px}.ticket .main::after{bottom:-11px}
+.ticket small{display:block;font-weight:700;color:#8f0b2a;font-size:14px}
+.ticket .city{font:400 clamp(40px,5.4vw,72px)/.95 Anton,Impact,sans-serif;margin:6px 0 4px;overflow-wrap:anywhere}
+.ticket .who{font-weight:700;font-size:18px}
+.ticket dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:14px 0 0;font-size:15px}
+.ticket dt{color:#7a6267}.ticket dd{margin:0;font-weight:600}
+.stub{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 6px;text-align:center}
+.stub b{font:400 28px/1 Anton,Impact,sans-serif;writing-mode:vertical-rl;transform:rotate(180deg);color:var(--red)}
+.stub span{font-size:13px;color:#7a6267;line-height:1.2}
+
+/* Künstler-Leiste */
+.artists{background:var(--deep);padding:14px 0 18px}
+.artists p{margin:0 0 10px;color:rgba(255,255,255,.85);font-size:14px}
+.arow{display:flex;gap:8px;flex-wrap:wrap;padding:2px}
+.ab{flex:0 0 auto;max-width:100%;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 8px 0 14px;border-radius:99px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);color:#fff}
+.ab:hover{background:rgba(255,255,255,.14)}
+.ab[aria-pressed=true]{background:#fff;color:#1b1013;border-color:#fff}
+.ab b{font:400 18px/1.15 Anton,Impact,sans-serif;letter-spacing:.3px;white-space:nowrap}
+.ab .n{font-size:13px;font-weight:700;min-width:26px;text-align:center;padding:3px 7px;border-radius:99px;background:rgba(255,255,255,.2)}
+.ab .n.zero{background:transparent;opacity:.7}
+.ab[aria-pressed=true] .n{background:rgba(27,16,19,.1)}
+.ab .nb{font-size:11px;padding:1px 6px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}
+
+/* Filter */
+main.wrap{padding-top:28px}
+.info{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;background:var(--soft);border-radius:12px;padding:14px 16px;margin-bottom:20px;max-width:860px}
+.info .dot{margin-top:7px;grid-row:span 3}
+.info b{font-size:17px}
+.info p{margin:0;color:var(--mut);max-width:70ch}
+.info a{font-weight:600;font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;padding-bottom:18px;border-bottom:3px solid var(--ink)}
+.grp{display:flex;flex-direction:column;gap:6px}
+.lbl{font-size:14px;font-weight:700;color:var(--mut)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-weight:600;font-size:15px;min-height:44px;padding:0 14px;border-radius:99px;border:2px solid var(--line);background:var(--bg);display:inline-flex;align-items:center;gap:8px}
+.chip:hover{border-color:var(--mut)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw{width:12px;height:12px;border-radius:3px}
+select{font:600 16px Archivo,sans-serif;min-height:44px;padding:0 36px 0 14px;border-radius:99px;border:2px solid var(--line);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--ink);appearance:none}
+.count{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:15px}
+.count b{font:400 34px/1 Anton,Impact,sans-serif}
+.reset{min-height:44px;border:0;background:none;text-decoration:underline;text-underline-offset:3px;font-weight:600;color:var(--redtx);padding:0 4px}
+.reset[hidden]{display:none}
+.hint{margin:6px 0 0;font-size:14px;color:var(--mut);max-width:70ch}
+.hint b{color:var(--ink)}
+.qall{font-weight:600;font-size:15px;margin:0 0 14px;display:inline-block}
+
+/* Liste */
+.land{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:40px 0 0;padding:0 0 10px;border-bottom:4px solid var(--ac,var(--ink))}
+.land h2{font:400 clamp(34px,4.6vw,52px)/1.05 Anton,Impact,sans-serif;margin:0;letter-spacing:.4px;display:flex;align-items:center;gap:12px}
+.land h2 .dot{width:18px;height:18px}
+.land>span{font-size:15px;color:var(--mut)}
+.land+.ev{border-top:0}
+.ev .ln{font-size:14px;font-weight:600;color:var(--mut);margin-top:-4px}
+.none{margin-top:40px;padding:16px 18px;background:var(--soft);border-radius:14px}
+.none ul{list-style:none;margin:8px 0 0;padding:0}
+.none li{padding:6px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.none li b{font:400 20px/1.2 Anton,Impact,sans-serif;letter-spacing:.3px}
+.none li .dot{align-self:center}
+.none li span{color:var(--mut);font-size:15px}
+.ev{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);gap:6px 24px;align-items:start;border-top:1px solid var(--line);padding:16px 0}
+.ev .c{font:400 clamp(24px,2.6vw,30px)/1.05 Anton,Impact,sans-serif;letter-spacing:.3px;overflow-wrap:anywhere}
+.ev.near .c{color:var(--redtx)}
+.ev .cc{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.ev h3{margin:0;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.when{font-weight:600}
+.meta{color:var(--mut);font-size:15px}
+.km{color:var(--ink);font-weight:600}
+.note{font-size:15px;margin:6px 0 0;max-width:68ch}
+.links{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.links>span{font-size:13px;font-weight:700;color:var(--mut);min-width:4.5em}
+.links a,.pill{font-size:14px;font-weight:600;text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:0 14px;min-height:40px;display:inline-flex;align-items:center;background:var(--bg)}
+.links a:hover{border-color:var(--ink)}
+.links a.tk{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.links em{font-size:14px;color:var(--mut)}
+.badge{font-weight:700;font-size:13px;padding:5px 10px;border-radius:99px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.b-ang{background:var(--red);color:#fff}
+.b-unb{background:transparent;color:var(--ink);border:2px solid var(--ink);padding:3px 8px}
+.sw.unb{background:transparent!important;border:2px solid var(--ink)}
+.b-ger{background:transparent;color:var(--ink);border:2px dashed var(--mut);padding:3px 8px}
+.sw.ger{background:transparent!important;border:2px dashed var(--mut)}
+.empty{padding:28px;border:2px dashed var(--line);border-radius:14px;margin-top:24px}
+.empty b{font-size:18px}
+.empty p{margin:6px 0 14px;color:var(--mut);max-width:70ch}
+.empty button{min-height:44px;padding:0 18px;border-radius:99px;border:0;background:var(--red);color:#fff;font-weight:700}
+
+/* Quellen */
+.qh{font:400 clamp(30px,4vw,40px)/1.05 Anton,Impact,sans-serif;letter-spacing:.3px;margin:56px 0 8px}
+.qi{color:var(--mut);max-width:80ch;margin:0 0 18px}
+.srcs{columns:3 340px;column-gap:16px}
+.srcs .qall{column-span:all}
+#suche{columns:auto;max-width:860px}
+.sc{background:var(--soft);border-radius:14px;padding:18px;scroll-margin-top:16px;break-inside:avoid;margin:0 0 16px}
+.sc h3{margin:0;font:400 24px/1.1 Anton,Impact,sans-serif;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+.sc .meta{margin-top:2px}
+.sc h4{margin:16px 0 4px;font-size:14px;color:var(--mut)}
+.sc ul.ql{list-style:none;margin:0;padding:0;font-size:14px}
+.sc .ql li{padding:8px 0;border-top:1px solid var(--line)}
+.sc .ql li a{font-weight:700;text-decoration:none}
+.sc .ql li a:hover{text-decoration:underline}
+.sc .ql li span{display:block;color:var(--mut);line-height:1.4}
+.sc .ql li span.hit{color:var(--redtx);font-weight:700}
+.pill{margin:6px 6px 0 0}
+.pill:hover{border-color:var(--ink)}
+
+/* Neu und Protokoll */
+.nb{display:inline-block;background:var(--sun);color:#1b1013;font:700 12px Archivo,sans-serif;font-style:normal;letter-spacing:.2px;padding:2px 8px;border-radius:99px;vertical-align:2px}
+.ev.isnew{background:linear-gradient(90deg,light-dark(#fff6dc,#2a1d08),transparent 70%)}
+.newsum{font-weight:600;margin:0 0 8px}
+.log{list-style:none;margin:0;padding:0;max-width:860px}
+.log li{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.log li.new time{color:var(--redtx);font-weight:700}
+.log time{color:var(--mut)}
+.log .dot{margin-right:6px;vertical-align:0}
+.ps{margin:0 0 6px;font-size:15px}
+.pw{list-style:none;margin:0;padding:0;font-size:14px}
+.pw li{padding:8px 0 8px 14px;border-top:1px solid var(--line);position:relative}
+.pw li::before{content:"";position:absolute;left:0;top:15px;width:6px;height:6px;border-radius:50%;background:var(--red)}
+.pw li span{display:block;margin-top:2px;color:var(--mut)}
+.pw a{font-weight:600}
+footer{margin:56px 0 0;padding:24px 0 40px;border-top:3px solid var(--ink);color:var(--mut);font-size:14px}
+footer p{max-width:80ch;margin:0}footer a{color:inherit}
+
+@media(max-width:700px){html{scroll-padding-top:0}.nav{position:static}.nav .wrap{flex-direction:column;align-items:stretch;gap:0;padding-top:10px}.menu{margin:0 calc(-1 * max(20px,env(safe-area-inset-left,0px)));padding:6px max(20px,env(safe-area-inset-left,0px)) 8px}}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}.ticket{transform:none;max-width:520px}.ev{grid-template-columns:minmax(0,1fr)}.ev .cc{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 14px}.ev .cc .badge{margin-left:auto}.count{margin-left:0;width:100%}}
+@media(max-width:480px){.log li{grid-template-columns:minmax(0,1fr);gap:2px}.ab b{font-size:16px}.arow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ticket dl{font-size:14px}}
+@media(prefers-reduced-motion:no-preference){.ab,.chip,.links a,.pill{transition:background .15s,border-color .15s,color .15s}}
+
+/* Filterwechsel: Termine gleiten an ihren neuen Platz (nur wo unterstützt) */
+:root{view-transition-name:none}
+::view-transition{pointer-events:none}
+.ev{view-transition-class:ev}
+::view-transition-group(.ev){animation-duration:.3s;animation-timing-function:ease-in-out}
+::view-transition-new(.ev):only-child{animation:ev-in .25s ease-out}
+::view-transition-old(.ev):only-child{animation:ev-out .2s ease-in}
+@keyframes ev-in{from{opacity:0;translate:0 12px}}
+@keyframes ev-out{to{opacity:0;translate:0 -12px}}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+
+/* Hoher Kontrast (Windows): gewählte Filter nicht nur über Hintergrundfarbe zeigen */
+@media(forced-colors:active){
+ .menu a[aria-current=page]{forced-color-adjust:none;background:Highlight;color:HighlightText}
+ .ab[aria-pressed=true],.chip[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+ .ticket{border:2px solid CanvasText}
+ .b-ang,.land{border:2px solid CanvasText}
+ .dot,.sw{forced-color-adjust:none}
+}
+
+/* Status-Stufen (bestätigt bis abgesagt) */
+:root{--ok:#1d7a4c}
+.b-best,.b-vvk{background:var(--ok);color:#fff}
+.b-ausv{background:light-dark(#e6dfe1,#3a2c32);color:var(--ink)}
+.b-versch{background:transparent;color:var(--redtx);border:2px solid var(--redtx);padding:3px 8px}
+.b-abg{background:transparent;color:var(--mut);border:2px solid var(--mut);padding:3px 8px;text-decoration:line-through}
+.b-x{background:transparent;color:var(--mut);border:2px dotted var(--mut);padding:3px 8px}
+.sw.ausv,.sw.abg{border:2px solid var(--mut)}
+.ang-o .b-ang{background:transparent;color:var(--redtx);border:2px solid var(--redtx);padding:3px 8px}
+
+/* Datum als Kalenderblatt */
+.cal{display:inline-grid;grid-template-columns:auto auto;align-items:center;gap:0 8px;border:2px solid var(--ink);border-radius:10px;padding:4px 10px;line-height:1.1}
+.cal b{font:400 30px/1 Anton,Impact,sans-serif;grid-row:span 2}
+.cal span{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.cal small{font-size:12px;color:var(--mut)}
+.cal.open{border-style:dashed;border-color:var(--mut)}
+.cal.open b{font-size:20px}
+.dates{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.dates span{font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:8px;padding:2px 8px}
+.dates span.x{text-decoration:line-through;color:var(--mut)}
+.dates span i{font-style:normal;font-weight:700;color:var(--mut)}
+
+/* Abgesagt und vorbei */
+.ev.off{opacity:.62}
+.ev.off .c{text-decoration:line-through;text-decoration-thickness:3px}
+.past{margin-top:28px;border-top:1px solid var(--line);padding-top:10px}
+.past summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.past ul{list-style:none;margin:0;padding:0;font-size:15px;color:var(--mut)}
+.past li{padding:6px 0;border-top:1px solid var(--line)}
+
+/* Vorverkauf */
+.sale{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sale span{font-size:14px;font-weight:600;padding:3px 10px;border-radius:8px;background:var(--soft)}
+.sale span.soon{background:var(--sun);color:#1b1013}
+.sale span.run{background:transparent;border:1px solid var(--ok);color:light-dark(var(--ok),#7fe0ae)}
+.ics{font:600 14px Archivo,sans-serif;min-height:40px;padding:0 14px;border-radius:99px;border:1px dashed var(--mut);background:var(--bg)}
+.ics:hover{border-style:solid;border-color:var(--ink)}
+.soonbox{background:var(--soft);border-left:6px solid var(--sun);border-radius:12px;padding:14px 16px;margin:0 0 20px;max-width:860px}
+.soonbox b{display:block;font-size:17px;margin-bottom:4px}
+.soonbox ul{margin:0;padding:0 0 0 18px}
+.soonbox li{padding:3px 0}
+
+/* Tickets: Wiederverkauf heller als Erstverkauf */
+.links a.tk.rs{background:var(--bg);color:var(--ink);border:1px dashed var(--mut)}
+.links a.tk.rs::after{content:" · Aufpreis";font-weight:400;color:var(--mut)}
+.feed{font-weight:600;font-size:15px}
+details.sc summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style-position:outside}
+.sg{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;background:var(--soft);border-radius:14px;padding:18px;max-width:960px}
+.sg input{font:16px Archivo,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:min(100%,340px)}
+.sg .sg-n{flex:1 1 260px}.sg .sg-n input{width:100%}
+.sg-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sg-go{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;background:var(--red);color:#fff;font-weight:700;text-decoration:none}
+.sg-go[aria-disabled=true]{opacity:.55}
+.sg .hint{flex-basis:100%;margin:0}
+.sg textarea{flex-basis:100%;font:14px ui-monospace,monospace;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
+.cnt{margin:0;display:flex;align-items:center;gap:12px}
+.ab,.badge{position:relative}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.nolink{font-style:normal;font-weight:700}
+.nolink small{font-weight:400;color:var(--mut)}
+.links em.weak{font-style:normal;font-size:13px;border:1px dashed var(--mut);border-radius:99px;padding:2px 10px}
+.steps{margin:12px 0 0;padding:0;list-style:none;counter-reset:s;font-size:15px}
+.steps li{counter-increment:s;position:relative;padding:8px 0 8px 34px;border-top:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:8px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;display:grid;place-items:center}
+.steps a{font-weight:700}
+.more{margin-top:8px;font-size:14px}
+.more summary{cursor:pointer;color:var(--mut);font-weight:600;min-height:44px;display:flex;align-items:center}
+.more .ps{font-size:14px}
+</style>
+</head>
+<body>
+<header>
+ <nav class="nav" aria-label="Hauptmenü"><div class="wrap">
+  <a class="brand" href="#termine"><i></i>Konzert-Radar</a>
+  <div class="menu" id="menu">
+   <a href="#termine" data-to="termine">Termine</a>
+   <a href="#neu" data-to="neu">Was ist neu?<span id="menu-neu"></span></a>
+   <a href="#tipps" data-to="tipps">Tipps</a>
+   <a href="#portale" data-to="portale">Ticketportale</a>
+   <a href="#quellen" data-to="quellen">Quellen</a>
+  </div>
+ </div></nav>
+ <div class="hero" id="hero"><div class="wrap top">
+  <div>
+   <h1 id="h1">Konzert-Radar</h1>
+   <p class="lead" id="lead">Kommende Konzerte deiner fünf Künstler in Deutschland und Europa.</p>
+   <p class="stand">Stand: <span data-stand>19.12.2026</span>, täglich geprüft.</p>
+  </div>
+  <div class="ticket" id="tk" role="group" aria-label="Nächstes Konzert ab Berlin">
+   <div class="main">
+    <small id="tk-l">Dein nächstes Konzert</small>
+    <div class="city" id="tk-c">…</div>
+    <div class="who" id="tk-w"></div>
+    <dl><dt>Wann</dt><dd id="tk-d"></dd><dt>Wo</dt><dd id="tk-o"></dd><dt>Tickets</dt><dd id="tk-t"></dd></dl>
+   </div>
+   <div class="stub"><b id="tk-s"></b><span id="tk-ss"></span></div>
+  </div>
+ </div></div>
+ <div class="artists" id="artists-bar"><div class="wrap">
+  <p id="artists-p">Tippe auf einen Künstler, um nur seine Termine zu sehen.</p>
+  <div class="arow" id="artists" role="group" aria-label="Künstler"></div>
+ </div></div>
+</header>
+
+<main class="wrap">
+ <div id="warn"></div>
+ <section data-view="termine" id="termine" aria-label="Termine">
+ <div id="info"></div>
+ <div id="soon"></div>
+ <div class="bar">
+  <div class="grp"><label class="lbl" for="land">Land</label><select id="land"></select></div>
+  <div class="grp"><span class="lbl" id="st-l">Wie sicher ist der Termin?</span><div class="seg" id="status" role="group" aria-labelledby="st-l"></div></div>
+  <div class="count"><p class="cnt" role="status"><b id="n">0</b><span id="nl">Termine</span></p><button class="reset" id="reset" hidden>Filter zurücksetzen</button></div>
+ </div>
+ <p class="hint" id="hint"></p>
+ <div id="list"></div>
+ </section>
+
+ <section data-view="neu" id="neu" hidden>
+ <h2 class="qh" id="neu-h">Was ist neu?</h2>
+ <p class="qi">Die Seite wird jeden Morgen neu geprüft. Änderungen seit deinem letzten Besuch (beim ersten Besuch: seit gestern) sind mit <span class="nb">Neu</span> markiert, hier steht das Protokoll. <a class="feed" href="feed.xml">Als RSS-Feed abonnieren</a></p>
+ <div id="neu-log"></div>
+ </section>
+
+ <section data-view="tipps" id="tipps" hidden>
+ <h2 class="qh" id="tipps-h">Tipps: so kommst du früher an Tickets</h2>
+ <p class="qi">Was du je Künstler vorab tun kannst. Jeder Schritt ist belegt, die Erklärung steht unter „Hintergrund und Quellen“.</p>
+ <div class="srcs" id="tipps-list"></div>
+ </section>
+
+ <section data-view="portale" id="portale" hidden>
+ <h2 class="qh" id="portale-h">Ticketportale</h2>
+ <p class="qi">Künstler wählen, dann direkt beim Portal suchen. Darunter alle Portale nach Art des Anbieters.</p>
+ <div class="srcs" id="suche"></div>
+ <h3 class="qh" id="portale-k" style="font-size:clamp(26px,3vw,32px);margin-top:32px">Alle Portale nach Art</h3>
+ <p class="qi" id="portale-i">Wo Tickets in Deutschland und Europa verkauft werden. Immer zuerst beim Erstanbieter kaufen. Wiederverkauf nur, wenn ein Konzert ausverkauft ist; bei viagogo und StubHub ist Vorsicht angebracht.</p>
+ <div class="srcs" id="portale-list"></div>
+ </section>
+
+ <section data-view="quellen" id="quellen" hidden>
+ <h2 class="qh" id="quellen-h">Geprüfte Quellen</h2>
+ <p class="qi">Was jede Quelle bei der letzten Prüfung gezeigt hat, dazu die offiziellen Social-Media-Kanäle. Instagram, X, TikTok und Facebook lassen sich ohne Anmeldung kaum lesen; Hinweise von dort gelten als Gerücht, bis Veranstalter, Halle oder Erstverkäufer sie bestätigen.</p>
+ <div class="srcs" id="srcs"></div>
+
+ <h2 class="qh" id="vorschlag">Quelle vorschlagen</h2>
+ <p class="qi">Du kennst eine Seite, die hier fehlt, zum Beispiel ein Ticketportal, einen Fan-Account oder eine Halle? Trag sie ein. Daraus entsteht ein vorbereiteter Eintrag (Issue) im GitHub-Projekt, den du nur noch abschicken musst. Die tägliche Prüfung schaut ihn an und nimmt die Quelle auf, wenn sie passt. Neue Künstler lassen sich hier nicht vorschlagen.</p>
+ <div class="sg">
+  <div class="grp"><label class="lbl" for="sg-u">Adresse der Quelle</label><input id="sg-u" type="url" inputmode="url" placeholder="https://…" autocomplete="off" spellcheck="false"></div>
+  <div class="grp"><label class="lbl" for="sg-a">Künstler (optional)</label><select id="sg-a"></select></div>
+  <div class="grp sg-n"><label class="lbl" for="sg-n">Notiz (optional)</label><input id="sg-n" type="text" maxlength="500" placeholder="Was gibt es dort?" autocomplete="off"></div>
+  <div class="sg-b"><a id="sg-go" class="sg-go" href="#" target="_blank" rel="noopener noreferrer">Auf GitHub vorschlagen</a><button type="button" id="sg-c" class="ics">Text kopieren</button></div>
+  <p id="sg-m" class="hint" role="status"></p>
+  <textarea id="sg-t" rows="7" readonly hidden aria-label="Text des Vorschlags"></textarea>
+ </div>
+ </section>
+
+ <footer><p id="datenschutz"><b>Datenschutz:</b> Diese Seite nutzt keine Cookies, kein Tracking und keine Statistik und lädt nichts von fremden Servern; Schriften und Daten liegen auf derselben Seite. Im Browser gespeichert werden nur deine gewählten Filter und das Datum deines letzten Besuchs (für die Markierung „Neu“), und zwar nur auf deinem Gerät. Gehostet wird die Seite bei GitHub Pages; GitHub verarbeitet dabei technisch nötige Daten wie deine IP-Adresse, siehe <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von GitHub</a>. Links zu Ticketportalen, Quellen und „Auf GitHub vorschlagen“ führen auf fremde Seiten mit eigenen Datenschutzregeln.</p><p style="margin-top:10px">Recherchiert per Websuche, zuletzt am <span data-stand>19.12.2026</span>. Zum Zeitpunkt der ersten Prüfung gab es für keinen der fünf Künstler einen Termin in Europa mit offiziell bestätigtem Datum, Halle und Vorverkaufsstart. Vor dem Ticketkauf immer die offizielle Seite oder Eventim und Ticketmaster prüfen.</p><p id="ver" style="margin-top:10px"></p></footer>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
