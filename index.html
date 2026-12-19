@@ -48,7 +48,6 @@ header{background:var(--head);color:#fff}
 html{scroll-padding-top:76px}
 [data-view][hidden],.hero[hidden],.artists[hidden]{display:none}
 [data-view]>.qh:first-child{margin-top:4px}
-.qall{display:inline-block}
 .top{display:flex;flex-direction:column;align-items:center;gap:18px;padding-top:12px;padding-bottom:26px}
 .top .ticket{width:min(100%,600px)}
 .intro{text-align:center}
@@ -128,7 +127,6 @@ select{font:600 16px Archivo,sans-serif;min-height:44px;padding:0 36px 0 14px;bo
 .reset[hidden]{display:none}
 .hint{margin:6px 0 0;font-size:14px;color:var(--mut)}
 .hint b{color:var(--ink)}
-.qall{font-weight:600;font-size:15px;margin:0 0 14px;display:inline-block}
 
 /* Liste */
 .land{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:40px 0 0;padding:0 0 10px;border-bottom:4px solid var(--ac,var(--ink))}
@@ -173,10 +171,8 @@ select{font:600 16px Archivo,sans-serif;min-height:44px;padding:0 36px 0 14px;bo
 .qh{font:400 clamp(30px,4vw,40px)/1.05 Anton,Impact,sans-serif;letter-spacing:.3px;margin:56px 0 8px}
 .qi{color:var(--mut);margin:0 0 18px}
 .srcs{columns:3 340px;column-gap:16px}
-.srcs .qall{column-span:all}
 /* Quellen: je Künstler ein volles Band, Quellen als Raster */
 .qlist{display:flex;flex-direction:column;gap:40px}
-.qlist .qall{align-self:flex-start;margin:0}
 .qa{scroll-margin-top:16px}
 .qa-h{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:4px 24px;padding-bottom:12px;border-bottom:2px solid var(--ink)}
 .qa-h h3{margin:0;font:400 30px/1.05 Anton,Impact,sans-serif;letter-spacing:.3px;display:flex;align-items:center;gap:10px}

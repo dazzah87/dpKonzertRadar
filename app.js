@@ -73,7 +73,6 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
  const sinceTxt=seen?`seit deinem letzten Besuch (Stand ${dfmt(seen)})`:'seit gestern';
  const evNew=e=>isNew(e.seit)||isNew(e.geaendert);
 
- const nA=Object.keys(A).length;
  document.querySelectorAll('[data-stand]').forEach(e=>e.textContent=dfmt(stand));
  let st={a:'',land:'',s:''};
  try{const v=JSON.parse(localStorage.getItem('kr-f')||'{}');for(const k of ['a','land','s'])if(typeof v?.[k]==='string')st[k]=v[k]}catch(e){}
@@ -172,8 +171,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
  function social(x,q){const so=x.social||{},ig=H(so.instagram||x.instagram);
   return [['Instagram',ig?'https://www.instagram.com/'+ig+'/':'https://www.instagram.com/explore/search/keyword/?q='+q,ig],['X',H(so.x)?'https://x.com/'+H(so.x):'https://x.com/search?q='+q,H(so.x)],['YouTube',H(so.youtube)?'https://www.youtube.com/@'+H(so.youtube):'https://www.youtube.com/results?search_query='+q,H(so.youtube)],['TikTok',H(so.tiktok)?'https://www.tiktok.com/@'+H(so.tiktok):'https://www.tiktok.com/search?q='+q,H(so.tiktok)],['Facebook',H(so.facebook)?'https://www.facebook.com/'+H(so.facebook):'https://www.facebook.com/search/top?q='+q,H(so.facebook)]].map(([t,u,h])=>lk(u,h?t+' @'+h:t+'-Suche','pill')).join('')}
  function srcs(){
-  const ks=st.a?[st.a]:Object.keys(A);
-  const all=v=>st.a?`<a class="qall" href="#${v}" data-reset-a>Alle ${nA} Künstler zeigen</a>`:'';
+  const ks=Object.keys(A);
   // Foto nur aus img/ (lokal, freie Lizenz) mit Bildnachweis; ohne Foto bleibt der farbige Punkt
   const foto=x=>{const f=x.foto;return f&&/^img\/[a-z0-9_-]+\.(webp|jpg|png)$/.test(f.datei||'')?f:null};
   const credit=f=>`<p class="cr">Foto: ${/^https:\/\//.test(f.quelle||'')?lk(f.quelle,f.urheber||'Wikimedia Commons'):esc(f.urheber||'')}, ${/^https:\/\//.test(f.lizenz_url||'')?lk(f.lizenz_url,f.lizenz||'Lizenz'):esc(f.lizenz||'')}${f.bearbeitet?', '+esc(f.bearbeitet):''}</p>`;
@@ -181,7 +179,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
   $('tipps-list').innerHTML=Object.keys(A).map(k=>{const x=A[k];return card(k,x,presale(k,x)||'<p class="ps" style="margin-top:12px">Für diesen Künstler ist noch kein Presale-Weg belegt.</p>')}).join('');
   const row=c=>`<li class="${c.treffer?'hit':''}">${qlk(c)}<span>${esc(c.ergebnis)}</span></li>`;
   const grp=(t,l)=>l.length?`<h4>${t} <span class="n">${l.length}</span></h4><ul class="qg">${l.map(row).join('')}</ul>`:'';
-  $('srcs').innerHTML=all('quellen')+ks.map(k=>{const x=A[k],q=encodeURIComponent(x.suchbegriff||x.name),list=x.quellen||[],hit=list.filter(c=>c.treffer),rest=list.filter(c=>!c.treffer);return `<section class="qa" id="q-${key(k)}"><div class="qa-h" style="border-color:${col(x.farbe)}"><h3><span class="dot" style="background:${col(x.farbe)}"></span>${esc(x.name)}</h3><p class="meta">${esc(x.status)} · ${list.length} Quellen geprüft am ${dfmt(stand)}</p><nav class="qa-s" aria-label="Social Media von ${esc(x.name)}">${social(x,q)}</nav></div>
+  $('srcs').innerHTML=ks.map(k=>{const x=A[k],q=encodeURIComponent(x.suchbegriff||x.name),list=x.quellen||[],hit=list.filter(c=>c.treffer),rest=list.filter(c=>!c.treffer);return `<section class="qa" id="q-${key(k)}"><div class="qa-h" style="border-color:${col(x.farbe)}"><h3><span class="dot" style="background:${col(x.farbe)}"></span>${esc(x.name)}</h3><p class="meta">${esc(x.status)} · ${list.length} Quellen geprüft am ${dfmt(stand)}</p><nav class="qa-s" aria-label="Social Media von ${esc(x.name)}">${social(x,q)}</nav></div>
 ${grp('Mit Treffer',hit)}${grp('Ohne Treffer',rest)}</section>`}).join('');
  }
 
@@ -293,7 +291,7 @@ ${grp('Mit Treffer',hit)}${grp('Ohne Treffer',rest)}</section>`}).join('');
  // Ein Anker auf ein Element (z. B. #q-maluma, #vorschlag) öffnet die Unterseite, in der es steht.
  const main=document.querySelector('main'),VIEWS=['termine','neu','tipps','portale','quellen'];
  const TITLES={termine:'Termine',neu:'Was ist neu?',tipps:'Tipps',portale:'Ticketportale',quellen:'Quellen'};
- const BAR={termine:1,quellen:1};
+ const BAR={termine:1};
  let view='';
  function focusView(){const h=document.querySelector(`[data-view="${view}"] .qh`)||$(view)||$('termine');h.tabIndex=-1;h.focus({preventScroll:true})}
  function route(nav){
@@ -320,7 +318,6 @@ ${grp('Mit Treffer',hit)}${grp('Ohne Treffer',rest)}</section>`}).join('');
  $('land').addEventListener('change',e=>{st.land=e.target.value;go()});
  $('reset').addEventListener('click',reset);
  $('lg').addEventListener('click',()=>{const o=$('hint').hidden;$('hint').hidden=!o;$('lg').setAttribute('aria-expanded',String(o))});
- main.addEventListener('click',e=>{const a=e.target.closest('[data-reset-a]');if(a){e.preventDefault();st.a='';go().then(()=>focusView())}});
  $('list').addEventListener('click',e=>{if(e.target.closest('[data-reset]'))reset();const c=e.target.closest('[data-ics]');if(c){const ev=ALL[+c.dataset.ics];const k=[ev.kuenstler,ev.stadt,ev.halle].join('|');ALL.filter(v=>[v.kuenstler,v.stadt,v.halle].join('|')===k&&!isPast(v)&&(v===ev||iso(v.datum_iso))).forEach((v,i)=>setTimeout(()=>ics(v),i*300))}});
  addEventListener('claude:export',e=>e.detail.setRows('#list',E.map(x=>({Künstler:A[x.kuenstler].name,Datum:iso(x.datum_iso)?dfmt(x.datum_iso)+(iso(x.datum_bis)?' bis '+dfmt(x.datum_bis):''):x.datum+' ('+x.datum_info+')',Stadt:x.stadt,Land:x.land,Halle:x.halle,Status:sl(x)[0],Vorverkauf:sales(x).map(v=>(v.art||'Vorverkauf')+' '+v.start).join('; '),Hinweis:x.hinweis,Belege:(x.belege||[]).filter(k=>own(src,k)&&https(src[k].url)).map(k=>src[k].url).join(' '),Tickets:x.tickets?.some(t=>https(t.url))?x.tickets.filter(t=>https(t.url)).map(t=>t.url).join(' '):'noch kein Verkauf'}))));
  head();
