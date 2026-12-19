@@ -176,30 +176,18 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
   const all=v=>st.a?`<a class="qall" href="#${v}" data-reset-a>Alle ${nA} Künstler zeigen</a>`:'';
   const card=(k,x,body)=>`<section class="sc"><h3><span class="dot" style="background:${col(x.farbe)}"></span>${esc(x.name)}</h3><div class="meta">${esc(x.status)}</div>${body}</section>`;
   $('tipps-list').innerHTML=all('tipps')+ks.map(k=>{const x=A[k];return card(k,x,presale(k,x)||'<p class="ps" style="margin-top:12px">Für diesen Künstler ist noch kein Presale-Weg belegt.</p>')}).join('');
-  suche();
   $('tipps-list').classList.toggle('one',!!st.a);
   const row=c=>`<li class="${c.treffer?'hit':''}">${qlk(c)}<span>${esc(c.ergebnis)}</span></li>`;
   const grp=(t,l)=>l.length?`<h4>${t} <span class="n">${l.length}</span></h4><ul class="qg">${l.map(row).join('')}</ul>`:'';
   $('srcs').innerHTML=all('quellen')+ks.map(k=>{const x=A[k],q=encodeURIComponent(x.suchbegriff||x.name),list=x.quellen||[],hit=list.filter(c=>c.treffer),rest=list.filter(c=>!c.treffer);return `<section class="qa" id="q-${key(k)}"><div class="qa-h" style="border-color:${col(x.farbe)}"><h3><span class="dot" style="background:${col(x.farbe)}"></span>${esc(x.name)}</h3><p class="meta">${esc(x.status)} · ${list.length} Quellen geprüft am ${dfmt(stand)}</p><nav class="qa-s" aria-label="Social Media von ${esc(x.name)}">${social(x,q)}</nav></div>
 ${grp('Mit Treffer',hit)}${grp('Ohne Treffer',rest)}</section>`}).join('');
  }
- // Ticketportale: eine Karte, Künstler darin wählen (statt fünfmal dieselben Links)
- let su='';
- function suche(){
-  const ks=Object.keys(A);if(!ks.length){$('suche').innerHTML='';return}
-  if(!own(A,su))su=st.a&&own(A,st.a)?st.a:ks[0];
-  const x=A[su],q=encodeURIComponent(x.suchbegriff||x.name);
-  $('suche').innerHTML=`<section class="sc"><div class="seg" role="group" aria-label="Künstler für die Suche">${ks.map(k=>`<button class="chip" data-su="${esc(k)}" aria-pressed="${k===su}"><span class="dot" style="background:${col(A[k].farbe)}"></span>${esc(A[k].name)}</button>`).join('')}</div>
-<h4>In Deutschland</h4>${[['Eventim','https://www.eventim.de/search/?searchterm='+q],['Ticketmaster','https://www.ticketmaster.de/search?q='+q],['Songkick',x.songkick],['Bandsintown',x.bandsintown],['AXS',https(x.axs)?x.axs:'https://www.axs.com/de'],['Eventbrite','https://www.eventbrite.de/d/germany/'+encodeURIComponent((x.suchbegriff||x.name).toLowerCase().replace(/ /g,'-'))+'/']].filter(p=>p[1]).map(([t,u])=>lk(u,t,'pill')).join('')}
-<h4>In anderen Ländern</h4>${OTHER(q)}</section>`;
- }
- const OTHER=q=>[['Ticketmaster UK','https://www.ticketmaster.co.uk/search?q='+q],['AXS UK','https://www.axs.com/uk'],['Ticketcorner CH','https://www.ticketcorner.ch/search/?searchterm='+q],['Ticketmaster CH','https://www.ticketmaster.ch/search?q='+q],['oeticket AT','https://www.oeticket.com/search/?searchterm='+q],['Ticketmaster ES','https://www.ticketmaster.es/search?q='+q],['Ticketmaster FR','https://www.ticketmaster.fr/fr/resultat?ipSearch='+q],['Ticketmaster IT','https://www.ticketmaster.it/search?q='+q],['TicketOne IT','https://www.ticketone.it/search/?searchterm='+q],['Ticketmaster NL','https://www.ticketmaster.nl/search?q='+q],['Ticketmaster BE','https://www.ticketmaster.be/search?q='+q],['Eventim PL','https://www.eventim.pl/search/?searchterm='+q],['Ticketmaster DK','https://www.ticketmaster.dk/search?q='+q],['Ticketmaster SE','https://www.ticketmaster.se/search?q='+q]].map(([t,u])=>lk(u,t,'pill')).join('');
 
  // Ticketportale nach Kategorien (allgemein, nicht je Künstler)
  function portale(){
   const P=Array.isArray(K.portale)?K.portale:[];
   $('portale-list').innerHTML=P.map((c,i)=>`<details class="sc"${i===0?' open':''}><summary><h3 style="display:inline">${esc(c.kategorie)}</h3> <span class="meta">(${(c.eintraege||[]).length})</span></summary>${c.hinweis?`<div class="meta">${esc(c.hinweis)}</div>`:''}<ul class="ql">${(c.eintraege||[]).map(x=>`<li>${lk(x.url,x.name)}${x.notiz?`<span class="${x.warnung?'hit':''}">${x.warnung?'<svg class="ic" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false" style="vertical-align:-2px;margin-right:4px"><path d="M12 3 2 20h20zM12 9v5M12 17v.01"/></svg><span class="sr">Achtung: </span>':''}${esc(x.notiz)}</span>`:''}</li>`).join('')}</ul></details>`).join('');
-  $('portale-k').hidden=$('portale-i').hidden=!P.length;
+  $('portale-i').hidden=!P.length;
  }
  // Quelle vorschlagen: baut einen vorausgefüllten GitHub-Issue-Link, sendet selbst nichts
  const REPO=REPO_URL+'/issues/new';
@@ -330,7 +318,6 @@ ${grp('Mit Treffer',hit)}${grp('Ohne Treffer',rest)}</section>`}).join('');
  $('land').addEventListener('change',e=>{st.land=e.target.value;go()});
  $('reset').addEventListener('click',reset);
  $('lg').addEventListener('click',()=>{const o=$('hint').hidden;$('hint').hidden=!o;$('lg').setAttribute('aria-expanded',String(o))});
- $('suche').addEventListener('click',e=>{const b=e.target.closest('[data-su]');if(!b)return;su=b.dataset.su;suche();$('suche').querySelector(`[data-su="${CSS.escape(su)}"]`)?.focus()});
  main.addEventListener('click',e=>{const a=e.target.closest('[data-reset-a]');if(a){e.preventDefault();st.a='';go().then(()=>focusView())}});
  $('list').addEventListener('click',e=>{if(e.target.closest('[data-reset]'))reset();const c=e.target.closest('[data-ics]');if(c){const ev=ALL[+c.dataset.ics];const k=[ev.kuenstler,ev.stadt,ev.halle].join('|');ALL.filter(v=>[v.kuenstler,v.stadt,v.halle].join('|')===k&&!isPast(v)&&(v===ev||iso(v.datum_iso))).forEach((v,i)=>setTimeout(()=>ics(v),i*300))}});
  addEventListener('claude:export',e=>e.detail.setRows('#list',E.map(x=>({Künstler:A[x.kuenstler].name,Datum:iso(x.datum_iso)?dfmt(x.datum_iso)+(iso(x.datum_bis)?' bis '+dfmt(x.datum_bis):''):x.datum+' ('+x.datum_info+')',Stadt:x.stadt,Land:x.land,Halle:x.halle,Status:sl(x)[0],Vorverkauf:sales(x).map(v=>(v.art||'Vorverkauf')+' '+v.start).join('; '),Hinweis:x.hinweis,Belege:(x.belege||[]).filter(k=>own(src,k)&&https(src[k].url)).map(k=>src[k].url).join(' '),Tickets:x.tickets?.some(t=>https(t.url))?x.tickets.filter(t=>https(t.url)).map(t=>t.url).join(' '):'noch kein Verkauf'}))));
