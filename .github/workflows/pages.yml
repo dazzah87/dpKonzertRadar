@@ -28,7 +28,7 @@ jobs:
       - name: Seite zusammenstellen, Commit eintragen
         run: |
           mkdir _site
-          cp -r index.html app.js feed.xml LICENSE .nojekyll data fonts _site/
+          cp -r index.html app.js feed.xml LICENSE .nojekyll favicon.ico manifest.webmanifest icons data fonts _site/
           python3 - <<'PY'
           import json, os
           with open("version.json", encoding="utf-8") as f:
