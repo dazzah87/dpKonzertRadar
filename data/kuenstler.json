@@ -612,7 +612,12 @@
     {
      "name": "Eventim",
      "url": "https://www.eventim.de/",
-     "notiz": "Marktführer, inkl. Ticketonline und Eventim Light"
+     "notiz": "Marktführer, inkl. Eventim Light"
+    },
+    {
+     "name": "Ticket Online",
+     "url": "https://www.ticketonline.de/",
+     "notiz": "CTS-Eventim-Gruppe (Ticket Online Consulting GmbH), Erstverkauf"
     },
     {
      "name": "Ticketmaster",
