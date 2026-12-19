@@ -18,7 +18,7 @@ Gerüst und Styles stehen in **einer** `index.html`, die gesamte Logik in `app.j
 - `#neu`: Änderungsprotokoll und RSS-Link. Das Menü zeigt die Zahl neuer Einträge.
 - `#tipps`: Presale-Tipps je Künstler (`vorverkauf`).
 - `#portale`: Suchlinks je Künstler (Deutschland und andere Länder) und alle Ticketportale nach Art (`portale`).
-- `#quellen`: geprüfte Quellen und Social Media je Künstler, darunter „Quelle vorschlagen“.
+- `#quellen`: je Künstler ein Abschnitt über die volle Breite (Kopf mit Name, Status, Zahl der Quellen und Social-Media-Links, Linie in Künstlerfarbe), darunter die Quellen als Raster, getrennt in „Mit Treffer“ und „Ohne Treffer“; darunter „Quelle vorschlagen“. Bei gewähltem Künstler nutzt auch die Tipps-Karte die volle Breite.
 
 Jede Unterseite ist ein `<section data-view="…">` in `<main>`. Ein Anker auf ein Element darin (z. B. `#q-maluma`, `#vorschlag`, `#neu-h`) öffnet die passende Unterseite und springt dorthin. Neue Inhalte immer in die passende `data-view`-Sektion setzen, nicht dazwischen. Die Künstlerleiste filtert Termine, Tipps, Portal-Suche und Quellen gemeinsam (gespeichert in `kr-f`). Anker-Namen nur aus Buchstaben, Ziffern und Bindestrich, keine `#/pfad`-Form.
 

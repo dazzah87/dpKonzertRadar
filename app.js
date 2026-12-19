@@ -177,9 +177,11 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
   const card=(k,x,body)=>`<section class="sc"><h3><span class="dot" style="background:${col(x.farbe)}"></span>${esc(x.name)}</h3><div class="meta">${esc(x.status)}</div>${body}</section>`;
   $('tipps-list').innerHTML=all('tipps')+ks.map(k=>{const x=A[k];return card(k,x,presale(k,x)||'<p class="ps" style="margin-top:12px">Für diesen Künstler ist noch kein Presale-Weg belegt.</p>')}).join('');
   suche();
-  $('srcs').innerHTML=all('quellen')+ks.map(k=>{const x=A[k],q=encodeURIComponent(x.suchbegriff||x.name),list=x.quellen||[],hits=list.filter(c=>c.treffer).length;return `<section class="sc" id="q-${key(k)}"><h3><span class="dot" style="background:${col(x.farbe)}"></span>${esc(x.name)}</h3><div class="meta">${esc(x.status)}</div>
-<h4>Social Media</h4>${social(x,q)}
-<h4>Geprüft am ${dfmt(stand)}: ${list.length} Quellen, ${hits?hits+' mit Treffer (rot)':'keine mit Treffer'}</h4><ul class="ql">${list.filter(c=>c.treffer).concat(list.filter(c=>!c.treffer)).map(c=>`<li>${qlk(c)}<span class="${c.treffer?'hit':''}">${esc(c.ergebnis)}</span></li>`).join('')}</ul></section>`}).join('');
+  $('tipps-list').classList.toggle('one',!!st.a);
+  const row=c=>`<li class="${c.treffer?'hit':''}">${qlk(c)}<span>${esc(c.ergebnis)}</span></li>`;
+  const grp=(t,l)=>l.length?`<h4>${t} <span class="n">${l.length}</span></h4><ul class="qg">${l.map(row).join('')}</ul>`:'';
+  $('srcs').innerHTML=all('quellen')+ks.map(k=>{const x=A[k],q=encodeURIComponent(x.suchbegriff||x.name),list=x.quellen||[],hit=list.filter(c=>c.treffer),rest=list.filter(c=>!c.treffer);return `<section class="qa" id="q-${key(k)}"><div class="qa-h" style="border-color:${col(x.farbe)}"><h3><span class="dot" style="background:${col(x.farbe)}"></span>${esc(x.name)}</h3><p class="meta">${esc(x.status)} · ${list.length} Quellen geprüft am ${dfmt(stand)}</p><nav class="qa-s" aria-label="Social Media von ${esc(x.name)}">${social(x,q)}</nav></div>
+${grp('Mit Treffer',hit)}${grp(hit.length?'Ohne Treffer':'Ohne Treffer, nichts gefunden',rest)}</section>`}).join('');
  }
  // Ticketportale: eine Karte, Künstler darin wählen (statt fünfmal dieselben Links)
  let su='';
