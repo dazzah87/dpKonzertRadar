@@ -220,7 +220,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
   $('status').innerHTML=[['','Alle','']].concat(groups.map(g=>[g,FG[g][0],FG[g][2]])).map(([k,n,c])=>`<button class="chip" data-s="${k}" aria-pressed="${st.s===k}">${c?`<span class="sw ${k}" style="background:${c}"></span>`:''}${esc(n)}</button>`).join('');
   $('land').value=st.land;
   const x=st.a&&A[st.a];
-  $('info').innerHTML=x?`<div class="info"><span class="dot" style="background:${col(x.farbe)}"></span><b>${esc(x.name)}: ${esc(x.status)}</b><p>${esc(x.text)}</p><a href="#tipps">Presale-Tipps</a> <a href="#portale">Ticketportale</a> <a href="#q-${key(st.a)}">${(x.quellen||[]).length} geprüfte Quellen</a></div>`:'';
+  $('info').innerHTML=x?`<div class="info"><span class="dot" style="background:${col(x.farbe)}"></span><b>${esc(x.name)}: ${esc(x.status)}</b><p>${esc(x.text)}</p><nav class="acts" aria-label="Mehr zu ${esc(x.name)}"><a href="#portale"><span aria-hidden="true">🎟</span>Ticketportale</a><a href="#tipps"><span aria-hidden="true">💡</span>Presale-Tipps</a><a href="#q-${key(st.a)}"><span aria-hidden="true">🔎</span>${(x.quellen||[]).length} geprüfte Quellen</a></nav></div>`:'';
  }
  const cntAll=()=>E.filter(e=>e.status!=='abg').length;
 
