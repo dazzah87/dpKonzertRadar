@@ -311,7 +311,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
   const changed=v!==view;view=v;
   document.querySelectorAll('[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);
   $('hero').hidden=v!=='termine';
-  $('artists-bar').hidden=!BAR[v];$('filters').hidden=$('legend').hidden=v!=='termine';
+  $('artists-bar').hidden=!BAR[v];$('filters').hidden=$('fmeta').hidden=v!=='termine';if(v!=='termine')$('hint').hidden=true,$('lg').setAttribute('aria-expanded','false');
   document.querySelectorAll('#menu a').forEach(a=>a.dataset.to===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   document.querySelector('#menu [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   document.title=(v==='termine'?'':TITLES[v]+' · ')+'Konzert-Radar';
@@ -326,6 +326,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
  $('status').addEventListener('change',e=>{st.s=e.target.value;go()});
  $('land').addEventListener('change',e=>{st.land=e.target.value;go()});
  $('reset').addEventListener('click',reset);
+ $('lg').addEventListener('click',()=>{const o=$('hint').hidden;$('hint').hidden=!o;$('lg').setAttribute('aria-expanded',String(o))});
  $('suche').addEventListener('click',e=>{const b=e.target.closest('[data-su]');if(!b)return;su=b.dataset.su;suche();$('suche').querySelector(`[data-su="${CSS.escape(su)}"]`)?.focus()});
  main.addEventListener('click',e=>{const a=e.target.closest('[data-reset-a]');if(a){e.preventDefault();st.a='';go().then(()=>focusView())}});
  $('list').addEventListener('click',e=>{if(e.target.closest('[data-reset]'))reset();const c=e.target.closest('[data-ics]');if(c){const ev=ALL[+c.dataset.ics];const k=[ev.kuenstler,ev.stadt,ev.halle].join('|');ALL.filter(v=>[v.kuenstler,v.stadt,v.halle].join('|')===k&&!isPast(v)&&(v===ev||iso(v.datum_iso))).forEach((v,i)=>setTimeout(()=>ics(v),i*300))}});

@@ -14,7 +14,7 @@ Statische Übersichtsseite mit kommenden Konzerten fester Lieblingskünstler. L�
 
 Gerüst und Styles stehen in **einer** `index.html`, die gesamte Logik in `app.js` (ein normales Skript, kein Modul, kein Build). Ein Menü oben schaltet zwischen fünf Unterseiten um, über den Anker in der Adresse (Hash-Routing, funktioniert auf GitHub Pages ohne Server-Regeln, Zurück-Button und Lesezeichen gehen):
 
-- `#termine` (Start, auch ohne Anker): Kopfzeile mit Ticket-Karte, eine Filterleiste (Künstler-Knöpfe, Land und Stufe als Auswahlfeld, Zähler, „Zurücksetzen“, darunter die Stufen-Erklärung eingeklappt), Terminliste, „Bald im Vorverkauf“, „Vorbei“. Auf Tipps und Quellen zeigt die Leiste nur die Künstler-Knöpfe. Keine Hinweistexte wie „Tippe auf …“ in der Leiste.
+- `#termine` (Start, auch ohne Anker): Kopfzeile mit Ticket-Karte, eine ruhige Filterleiste (kleine Künstler-Knöpfe in Archivo, Trennstrich, Land und Stufe als Auswahlfeld, alles 40px hoch; darunter eine Zeile mit Zähler, „Filter zurücksetzen“ und „Was bedeuten die Stufen?“ zum Aufklappen; am Handy Künstler wischbar), Terminliste, „Bald im Vorverkauf“, „Vorbei“. Auf Tipps und Quellen zeigt die Leiste nur die Künstler-Knöpfe. Keine Hinweistexte wie „Tippe auf …“ in der Leiste.
 - `#neu`: Änderungsprotokoll und RSS-Link. Das Menü zeigt die Zahl neuer Einträge.
 - `#tipps`: Presale-Tipps je Künstler (`vorverkauf`).
 - `#portale`: Suchlinks je Künstler (Deutschland und andere Länder) und alle Ticketportale nach Art (`portale`).
