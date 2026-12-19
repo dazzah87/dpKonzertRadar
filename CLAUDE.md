@@ -22,6 +22,8 @@ Gerüst und Styles stehen in **einer** `index.html`, die gesamte Logik in `app.j
 
 Jede Unterseite ist ein `<section data-view="…">` in `<main>`. Ein Anker auf ein Element darin (z. B. `#q-maluma`, `#vorschlag`, `#neu-h`) öffnet die passende Unterseite und springt dorthin. Neue Inhalte immer in die passende `data-view`-Sektion setzen, nicht dazwischen. Die Künstlerleiste filtert Termine, Tipps, Portal-Suche und Quellen gemeinsam (gespeichert in `kr-f`). Anker-Namen nur aus Buchstaben, Ziffern und Bindestrich, keine `#/pfad`-Form.
 
+**Layout:** Texte, Kästen und Fußzeile nutzen die ganze Breite des Inhaltsbereichs (`.wrap`, max. 1240px). Keine eigene `max-width` (px oder ch) auf Fließtext setzen; das hat der Besitzer so festgelegt. Spalten-Layouts (z. B. Karten auf Tipps und Quellen) bleiben. Die Links auf der Künstlerkarte (`.info .acts`) sind eine Reihe runder Knöpfe mit Symbol und mindestens 44px Tippfläche.
+
 ## Daten und Quellen
 
 Die Daten stehen in drei JSON-Dateien in `data/`. `app.js` lädt sie per `fetch` (gleiche Herkunft); `index.html` enthält selbst keine Termine.
