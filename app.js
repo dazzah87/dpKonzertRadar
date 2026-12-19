@@ -181,7 +181,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
   const row=c=>`<li class="${c.treffer?'hit':''}">${qlk(c)}<span>${esc(c.ergebnis)}</span></li>`;
   const grp=(t,l)=>l.length?`<h4>${t} <span class="n">${l.length}</span></h4><ul class="qg">${l.map(row).join('')}</ul>`:'';
   $('srcs').innerHTML=all('quellen')+ks.map(k=>{const x=A[k],q=encodeURIComponent(x.suchbegriff||x.name),list=x.quellen||[],hit=list.filter(c=>c.treffer),rest=list.filter(c=>!c.treffer);return `<section class="qa" id="q-${key(k)}"><div class="qa-h" style="border-color:${col(x.farbe)}"><h3><span class="dot" style="background:${col(x.farbe)}"></span>${esc(x.name)}</h3><p class="meta">${esc(x.status)} · ${list.length} Quellen geprüft am ${dfmt(stand)}</p><nav class="qa-s" aria-label="Social Media von ${esc(x.name)}">${social(x,q)}</nav></div>
-${grp('Mit Treffer',hit)}${grp(hit.length?'Ohne Treffer':'Ohne Treffer, nichts gefunden',rest)}</section>`}).join('');
+${grp('Mit Treffer',hit)}${grp('Ohne Treffer',rest)}</section>`}).join('');
  }
  // Ticketportale: eine Karte, Künstler darin wählen (statt fünfmal dieselben Links)
  let su='';
@@ -198,7 +198,7 @@ ${grp('Mit Treffer',hit)}${grp(hit.length?'Ohne Treffer':'Ohne Treffer, nichts g
  // Ticketportale nach Kategorien (allgemein, nicht je Künstler)
  function portale(){
   const P=Array.isArray(K.portale)?K.portale:[];
-  $('portale-list').innerHTML=P.map((c,i)=>`<details class="sc"${i===0?' open':''}><summary><h3 style="display:inline">${esc(c.kategorie)}</h3> <span class="meta">(${(c.eintraege||[]).length})</span></summary>${c.hinweis?`<div class="meta">${esc(c.hinweis)}</div>`:''}<ul class="ql">${(c.eintraege||[]).map(x=>`<li>${lk(x.url,x.name)}${x.notiz?`<span class="${x.warnung?'hit':''}">${x.warnung?'⚠ ':''}${esc(x.notiz)}</span>`:''}</li>`).join('')}</ul></details>`).join('');
+  $('portale-list').innerHTML=P.map((c,i)=>`<details class="sc"${i===0?' open':''}><summary><h3 style="display:inline">${esc(c.kategorie)}</h3> <span class="meta">(${(c.eintraege||[]).length})</span></summary>${c.hinweis?`<div class="meta">${esc(c.hinweis)}</div>`:''}<ul class="ql">${(c.eintraege||[]).map(x=>`<li>${lk(x.url,x.name)}${x.notiz?`<span class="${x.warnung?'hit':''}">${x.warnung?'<svg class="ic" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false" style="vertical-align:-2px;margin-right:4px"><path d="M12 3 2 20h20zM12 9v5M12 17v.01"/></svg><span class="sr">Achtung: </span>':''}${esc(x.notiz)}</span>`:''}</li>`).join('')}</ul></details>`).join('');
   $('portale-k').hidden=$('portale-i').hidden=!P.length;
  }
  // Quelle vorschlagen: baut einen vorausgefüllten GitHub-Issue-Link, sendet selbst nichts
@@ -219,6 +219,7 @@ ${grp('Mit Treffer',hit)}${grp(hit.length?'Ohne Treffer':'Ohne Treffer, nichts g
  function controls(){
   $('artists').innerHTML=`<button class="ab" data-a="" aria-pressed="${!st.a}"><b>Alle</b><span class="n">${cntAll()}<span class="sr"> ${plural(cntAll())}</span></span></button>`+Object.entries(A).map(([k,x])=>{const c=cnt(k),nw=E.some(e=>e.kuenstler===k&&evNew(e))||log.some(l=>l.kuenstler===k&&isNew(l.datum));return `<button class="ab" data-a="${esc(k)}" aria-pressed="${st.a===k}" title="${esc(c?c+' '+plural(c)+' in Europa':x.status)}"><span class="dot" style="background:${col(x.farbe)}"></span><b>${esc(x.name)}</b>${nw?'<i class="nb">Neu</i>':''}<span class="n${c?'':' zero'}">${c}<span class="sr"> ${plural(c)}</span></span></button>`}).join('');
   const groups=Object.keys(FG).filter(g=>g!=='abg'||E.some(e=>e.status==='abg'));
+  if(!groups.includes(st.s))st.s='';
   $('status').innerHTML='<option value="">Alle Stufen</option>'+groups.map(g=>`<option value="${g}">${esc(FG[g][0])}</option>`).join('');
   $('status').value=st.s;
   $('land').value=st.land;
@@ -276,7 +277,7 @@ ${grp('Mit Treffer',hit)}${grp(hit.length?'Ohne Treffer':'Ohne Treffer, nichts g
   return P.length?`<details class="past"><summary>Vorbei (${P.length})</summary><ul>${P.map(e=>`<li>${dfmt(last(e)||e.geaendert||'')} · ${esc(A[e.kuenstler].name)}, ${esc(e.stadt)}${e.status==='abg'?' (abgesagt)':''}</li>`).join('')}</ul></details>`:'';
  }
  function draw(){
-  const f=document.activeElement,fa=f&&f.matches('.ab')?['artists','a',f.dataset.a]:f&&f.matches('.chip')?['status','s',f.dataset.s]:null;
+  const f=document.activeElement,fa=f&&f.matches('.ab')?['artists','a',f.dataset.a]:null;
   controls();soonbox();
   if(fa)$(fa[0]).querySelector(`[data-${fa[1]}="${CSS.escape(fa[2])}"]`)?.focus();
   const r=E.filter(e=>(!st.a||e.kuenstler===st.a)&&(!st.land||e.land===st.land)&&(!st.s||sl(e)[4]===st.s)).sort(byDate);
