@@ -67,9 +67,27 @@ h1{font:400 clamp(36px,5.4vw,58px)/1.04 Anton,Impact,sans-serif;margin:0;letter-
 .stub span{font-size:13px;color:#7a6267;line-height:1.2}
 
 /* Künstler-Leiste */
-.artists{background:var(--deep);padding:14px 0 18px}
-.artists p{margin:0 0 10px;color:rgba(255,255,255,.85);font-size:14px}
+.artists{background:var(--deep);padding:12px 0;color:#fff}
+.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 .arow{display:flex;gap:8px;flex-wrap:wrap;padding:2px}
+.fsel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+.fsel[hidden],.legend[hidden]{display:none}
+.artists select{background-color:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#fff;font-size:15px}
+.artists select:hover{background-color:rgba(255,255,255,.14)}
+.artists select option{color:#1b1013;background:#fff}
+.artists .cnt{gap:6px;font-size:14px;color:rgba(255,255,255,.85)}
+.artists .cnt b{font:400 28px/1 Anton,Impact,sans-serif;color:#fff}
+.artists .reset{color:#fff}
+.artists :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.legend{margin-top:8px;font-size:14px}
+.legend summary{display:inline-flex;align-items:center;min-height:32px;cursor:pointer;color:rgba(255,255,255,.85);font-weight:600}
+.legend summary:hover{color:#fff}
+.legend summary::-webkit-details-marker{display:none}
+.legend summary::before{content:"▸";margin-right:6px;font-size:12px}
+.legend[open] summary::before{content:"▾"}
+.legend summary{list-style:none}
+.legend .hint{margin:4px 0 2px;color:rgba(255,255,255,.85)}
+.legend .hint b{color:#fff}
 .ab{flex:0 0 auto;max-width:100%;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 8px 0 14px;border-radius:99px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);color:#fff}
 .ab:hover{background:rgba(255,255,255,.14)}
 .ab[aria-pressed=true]{background:#fff;color:#1b1013;border-color:#fff}
@@ -185,6 +203,7 @@ footer p{margin:0}footer a{color:inherit}
 
 @media(max-width:700px){html{scroll-padding-top:0}.nav{position:static}.nav .wrap{flex-direction:column;align-items:stretch;gap:0;padding-top:10px}.menu{margin:0 calc(-1 * max(20px,env(safe-area-inset-left,0px)));padding:6px max(20px,env(safe-area-inset-left,0px)) 8px}}
 @media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}.ticket{transform:none;max-width:520px}.ev{grid-template-columns:minmax(0,1fr)}.ev .cc{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 14px}.ev .cc .badge{margin-left:auto}.count{margin-left:0;width:100%}}
+@media(max-width:700px){.fsel{margin-left:0;width:100%}.fsel select{flex:1 1 140px;min-width:0}}
 @media(max-width:480px){.log li{grid-template-columns:minmax(0,1fr);gap:2px}.ab b{font-size:16px}.arow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ticket dl{font-size:14px}}
 @media(prefers-reduced-motion:no-preference){.ab,.chip,.links a,.pill,.info .acts a{transition:background .15s,border-color .15s,color .15s}}
 
@@ -307,8 +326,16 @@ details.sc summary{cursor:pointer;min-height:44px;display:flex;align-items:cente
   </div>
  </div></div>
  <div class="artists" id="artists-bar"><div class="wrap">
-  <p id="artists-p">Tippe auf einen Künstler, um nur seine Termine zu sehen.</p>
-  <div class="arow" id="artists" role="group" aria-label="Künstler"></div>
+  <div class="fbar" role="group" aria-label="Filter">
+   <div class="arow" id="artists" role="group" aria-label="Künstler"></div>
+   <div class="fsel" id="filters">
+    <label class="sr" for="land">Land</label><select id="land"></select>
+    <label class="sr" for="status">Wie sicher ist der Termin?</label><select id="status"></select>
+    <p class="cnt" role="status"><b id="n">0</b><span id="nl">Termine</span></p>
+    <button class="reset" id="reset" hidden>Zurücksetzen</button>
+   </div>
+  </div>
+  <details class="legend" id="legend"><summary>Was heißt bestätigt, angekündigt, Gerücht?</summary><p class="hint" id="hint"></p></details>
  </div></div>
 </header>
 
@@ -317,12 +344,6 @@ details.sc summary{cursor:pointer;min-height:44px;display:flex;align-items:cente
  <section data-view="termine" id="termine" aria-label="Termine">
  <div id="info"></div>
  <div id="soon"></div>
- <div class="bar">
-  <div class="grp"><label class="lbl" for="land">Land</label><select id="land"></select></div>
-  <div class="grp"><span class="lbl" id="st-l">Wie sicher ist der Termin?</span><div class="seg" id="status" role="group" aria-labelledby="st-l"></div></div>
-  <div class="count"><p class="cnt" role="status"><b id="n">0</b><span id="nl">Termine</span></p><button class="reset" id="reset" hidden>Filter zurücksetzen</button></div>
- </div>
- <p class="hint" id="hint"></p>
  <div id="list"></div>
  </section>
 

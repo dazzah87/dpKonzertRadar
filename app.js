@@ -217,7 +217,8 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
  function controls(){
   $('artists').innerHTML=`<button class="ab" data-a="" aria-pressed="${!st.a}"><b>Alle</b><span class="n">${cntAll()}<span class="sr"> ${plural(cntAll())}</span></span></button>`+Object.entries(A).map(([k,x])=>{const c=cnt(k),nw=E.some(e=>e.kuenstler===k&&evNew(e))||log.some(l=>l.kuenstler===k&&isNew(l.datum));return `<button class="ab" data-a="${esc(k)}" aria-pressed="${st.a===k}" title="${esc(c?c+' '+plural(c)+' in Europa':x.status)}"><span class="dot" style="background:${col(x.farbe)}"></span><b>${esc(x.name)}</b>${nw?'<i class="nb">Neu</i>':''}<span class="n${c?'':' zero'}">${c}<span class="sr"> ${plural(c)}</span></span></button>`}).join('');
   const groups=Object.keys(FG).filter(g=>g!=='abg'||E.some(e=>e.status==='abg'));
-  $('status').innerHTML=[['','Alle','']].concat(groups.map(g=>[g,FG[g][0],FG[g][2]])).map(([k,n,c])=>`<button class="chip" data-s="${k}" aria-pressed="${st.s===k}">${c?`<span class="sw ${k}" style="background:${c}"></span>`:''}${esc(n)}</button>`).join('');
+  $('status').innerHTML='<option value="">Alle Stufen</option>'+groups.map(g=>`<option value="${g}">${esc(FG[g][0])}</option>`).join('');
+  $('status').value=st.s;
   $('land').value=st.land;
   const x=st.a&&A[st.a];
   $('info').innerHTML=x?`<div class="info"><span class="dot" style="background:${col(x.farbe)}"></span><b>${esc(x.name)}: ${esc(x.status)}</b><p>${esc(x.text)}</p><nav class="acts" aria-label="Mehr zu ${esc(x.name)}"><a href="#portale"><span aria-hidden="true">🎟</span>Ticketportale</a><a href="#tipps"><span aria-hidden="true">💡</span>Presale-Tipps</a><a href="#q-${key(st.a)}"><span aria-hidden="true">🔎</span>${(x.quellen||[]).length} geprüfte Quellen</a></nav></div>`:'';
@@ -299,7 +300,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
  // Ein Anker auf ein Element (z. B. #q-maluma, #vorschlag) öffnet die Unterseite, in der es steht.
  const main=document.querySelector('main'),VIEWS=['termine','neu','tipps','portale','quellen'];
  const TITLES={termine:'Termine',neu:'Was ist neu?',tipps:'Tipps',portale:'Ticketportale',quellen:'Quellen'};
- const BAR={termine:'Tippe auf einen Künstler, um nur seine Termine zu sehen.',tipps:'Tippe auf einen Künstler, um nur seine Tipps zu sehen.',quellen:'Tippe auf einen Künstler, um nur seine Quellen zu sehen.'};
+ const BAR={termine:1,tipps:1,quellen:1};
  let view='';
  function focusView(){const h=document.querySelector(`[data-view="${view}"] .qh`)||$(view)||$('termine');h.tabIndex=-1;h.focus({preventScroll:true})}
  function route(nav){
@@ -310,7 +311,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
   const changed=v!==view;view=v;
   document.querySelectorAll('[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);
   $('hero').hidden=v!=='termine';
-  $('artists-bar').hidden=!BAR[v];if(BAR[v])$('artists-p').textContent=BAR[v];
+  $('artists-bar').hidden=!BAR[v];$('filters').hidden=$('legend').hidden=v!=='termine';
   document.querySelectorAll('#menu a').forEach(a=>a.dataset.to===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   document.querySelector('#menu [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   document.title=(v==='termine'?'':TITLES[v]+' · ')+'Konzert-Radar';
@@ -322,7 +323,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
  // Nach dem Zurücksetzen bleibt der Fokus auf „Alle“ statt auf body
  const reset=()=>{st={a:'',land:'',s:''};go().then(()=>$('artists').querySelector('[data-a=""]')?.focus())};
  $('artists').addEventListener('click',e=>{const b=e.target.closest('.ab');if(!b)return;st.a=b.dataset.a;go()});
- $('status').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;st.s=b.dataset.s;go()});
+ $('status').addEventListener('change',e=>{st.s=e.target.value;go()});
  $('land').addEventListener('change',e=>{st.land=e.target.value;go()});
  $('reset').addEventListener('click',reset);
  $('suche').addEventListener('click',e=>{const b=e.target.closest('[data-su]');if(!b)return;su=b.dataset.su;suche();$('suche').querySelector(`[data-su="${CSS.escape(su)}"]`)?.focus()});
