@@ -175,8 +175,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
   const ks=st.a?[st.a]:Object.keys(A);
   const all=v=>st.a?`<a class="qall" href="#${v}" data-reset-a>Alle ${nA} Künstler zeigen</a>`:'';
   const card=(k,x,body)=>`<section class="sc"><h3><span class="dot" style="background:${col(x.farbe)}"></span>${esc(x.name)}</h3><div class="meta">${esc(x.status)}</div>${body}</section>`;
-  $('tipps-list').innerHTML=all('tipps')+ks.map(k=>{const x=A[k];return card(k,x,presale(k,x)||'<p class="ps" style="margin-top:12px">Für diesen Künstler ist noch kein Presale-Weg belegt.</p>')}).join('');
-  $('tipps-list').classList.toggle('one',!!st.a);
+  $('tipps-list').innerHTML=Object.keys(A).map(k=>{const x=A[k];return card(k,x,presale(k,x)||'<p class="ps" style="margin-top:12px">Für diesen Künstler ist noch kein Presale-Weg belegt.</p>')}).join('');
   const row=c=>`<li class="${c.treffer?'hit':''}">${qlk(c)}<span>${esc(c.ergebnis)}</span></li>`;
   const grp=(t,l)=>l.length?`<h4>${t} <span class="n">${l.length}</span></h4><ul class="qg">${l.map(row).join('')}</ul>`:'';
   $('srcs').innerHTML=all('quellen')+ks.map(k=>{const x=A[k],q=encodeURIComponent(x.suchbegriff||x.name),list=x.quellen||[],hit=list.filter(c=>c.treffer),rest=list.filter(c=>!c.treffer);return `<section class="qa" id="q-${key(k)}"><div class="qa-h" style="border-color:${col(x.farbe)}"><h3><span class="dot" style="background:${col(x.farbe)}"></span>${esc(x.name)}</h3><p class="meta">${esc(x.status)} · ${list.length} Quellen geprüft am ${dfmt(stand)}</p><nav class="qa-s" aria-label="Social Media von ${esc(x.name)}">${social(x,q)}</nav></div>
@@ -291,7 +290,7 @@ ${grp('Mit Treffer',hit)}${grp('Ohne Treffer',rest)}</section>`}).join('');
  // Ein Anker auf ein Element (z. B. #q-maluma, #vorschlag) öffnet die Unterseite, in der es steht.
  const main=document.querySelector('main'),VIEWS=['termine','neu','tipps','portale','quellen'];
  const TITLES={termine:'Termine',neu:'Was ist neu?',tipps:'Tipps',portale:'Ticketportale',quellen:'Quellen'};
- const BAR={termine:1,tipps:1,quellen:1};
+ const BAR={termine:1,quellen:1};
  let view='';
  function focusView(){const h=document.querySelector(`[data-view="${view}"] .qh`)||$(view)||$('termine');h.tabIndex=-1;h.focus({preventScroll:true})}
  function route(nav){
