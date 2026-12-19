@@ -189,7 +189,7 @@ ${grp('Mit Treffer',hit)}${grp('Ohne Treffer',rest)}</section>`}).join('');
   const ks=Object.keys(A);if(!ks.length){$('suche').innerHTML='';return}
   if(!own(A,su))su=st.a&&own(A,st.a)?st.a:ks[0];
   const x=A[su],q=encodeURIComponent(x.suchbegriff||x.name);
-  $('suche').innerHTML=`<section class="sc"><h3>Nach einem Künstler suchen</h3><div class="seg" role="group" aria-label="Künstler für die Suche" style="margin-top:12px">${ks.map(k=>`<button class="chip" data-su="${esc(k)}" aria-pressed="${k===su}"><span class="dot" style="background:${col(A[k].farbe)}"></span>${esc(A[k].name)}</button>`).join('')}</div>
+  $('suche').innerHTML=`<section class="sc"><div class="seg" role="group" aria-label="Künstler für die Suche">${ks.map(k=>`<button class="chip" data-su="${esc(k)}" aria-pressed="${k===su}"><span class="dot" style="background:${col(A[k].farbe)}"></span>${esc(A[k].name)}</button>`).join('')}</div>
 <h4>In Deutschland</h4>${[['Eventim','https://www.eventim.de/search/?searchterm='+q],['Ticketmaster','https://www.ticketmaster.de/search?q='+q],['Songkick',x.songkick],['Bandsintown',x.bandsintown],['AXS',https(x.axs)?x.axs:'https://www.axs.com/de'],['Eventbrite','https://www.eventbrite.de/d/germany/'+encodeURIComponent((x.suchbegriff||x.name).toLowerCase().replace(/ /g,'-'))+'/']].filter(p=>p[1]).map(([t,u])=>lk(u,t,'pill')).join('')}
 <h4>In anderen Ländern</h4>${OTHER(q)}</section>`;
  }
