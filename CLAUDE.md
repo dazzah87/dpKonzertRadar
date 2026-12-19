@@ -97,6 +97,7 @@ Quellen, die geprüft werden sollen: offizielle Künstlerseiten, Instagram und F
 - `localStorage` nur für die gewählten Filter (`kr-f`) und den zuletzt gesehenen Prüfstand (`kr-b`, zwei Datumswerte, für „Neu“). Nichts anderes speichern.
 - **Datenschutzhinweis** steht in der Fußzeile von `index.html` (`#datenschutz`). Er muss stimmen: Wer etwas einbaut, das Daten speichert, sendet oder von außen lädt, passt ihn im selben Commit an (besser: so etwas gar nicht einbauen). Kein Impressum erfinden und keine Namen, Adressen oder E-Mail-Adressen eintragen; ob ein Impressum nötig ist, entscheidet der Besitzer.
 - **Lizenz:** Code unter MIT (`LICENSE`, Copyright dazzah87), Schriften unter SIL OFL (`fonts/OFL-*.txt`).
+- **Icon:** Ticket mit gelbem Radar-Punkt auf Rot. Quelle `icons/icon.svg` (512er-Raster); daraus `favicon.ico` (16/32/48), `icons/icon-192.png`, `icons/icon-512.png`, `icons/apple-touch-icon.png` (180, randlos) und `icons/icon-maskable-512.png` (randlos, Motiv in der 80-%-Schutzzone). Eingebunden über `<link>` und `manifest.webmanifest`; die CSP erlaubt dafür `img-src 'self'` und `manifest-src 'self'`.
 - CSP erlaubt `connect-src 'self'` nur für die eigenen JSON-Dateien. Keine externen Datenquellen im Browser abrufen.
 - Farben und Schlüssel aus den JSON-Dateien werden im Code geprüft (`col`, `key`), URLs nur mit `https://` verlinkt.
 
@@ -121,7 +122,7 @@ Neue Datenfelder: zuerst hier beschreiben, dann in `app.js` auswerten und in `to
 - **MAJOR** (1.0.0 → 2.0.0): Änderung, nach der alte Datendateien oder gespeicherte Filter nicht mehr passen.
 - Reine Datenaktualisierungen (tägliche Prüfung, neue Termine) ändern die Versionsnummer **nicht**; sie sind am Commit-Hash und am „Stand“ erkennbar.
 
-**Veröffentlichen:** Settings → Pages → Source „GitHub Actions“. `pages.yml` läuft bei jedem Push auf `main`, führt `tools/check.py` aus (bei Fehlern wird nichts veröffentlicht), kopiert nur die Seitendateien (`index.html`, `app.js`, `data/`, `fonts/`, `feed.xml`, `LICENSE`, `.nojekyll`, `version.json`) nach `_site` und lädt sie hoch. Neue Dateien, die die Seite braucht, dort in die Kopierliste aufnehmen. Actions nur mit vollem Commit-Hash.
+**Veröffentlichen:** Settings → Pages → Source „GitHub Actions“. `pages.yml` läuft bei jedem Push auf `main`, führt `tools/check.py` aus (bei Fehlern wird nichts veröffentlicht), kopiert nur die Seitendateien (`index.html`, `app.js`, `data/`, `fonts/`, `icons/`, `favicon.ico`, `manifest.webmanifest`, `feed.xml`, `LICENSE`, `.nojekyll`, `version.json`) nach `_site` und lädt sie hoch. Neue Dateien, die die Seite braucht, dort in die Kopierliste aufnehmen. Actions nur mit vollem Commit-Hash.
 
 ## Prüfen vor dem Commit
 
