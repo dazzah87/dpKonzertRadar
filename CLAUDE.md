@@ -14,13 +14,15 @@ Statische Übersichtsseite mit kommenden Konzerten fester Lieblingskünstler. L�
 
 Gerüst und Styles stehen in **einer** `index.html`, die gesamte Logik in `app.js` (ein normales Skript, kein Modul, kein Build). Ein Menü oben schaltet zwischen fünf Unterseiten um, über den Anker in der Adresse (Hash-Routing, funktioniert auf GitHub Pages ohne Server-Regeln, Zurück-Button und Lesezeichen gehen):
 
-- `#termine` (Start, auch ohne Anker): Kopfzeile mit Ticket-Karte, eine ruhige Filterleiste (kleine Künstler-Knöpfe in Archivo, Trennstrich, Land und Stufe als Auswahlfeld, alles 40px hoch; darunter eine Zeile mit Zähler, „Filter zurücksetzen“ und „Was bedeuten die Stufen?“ zum Aufklappen; am Handy Künstler wischbar), Terminliste, „Bald im Vorverkauf“, „Vorbei“. Auf Tipps und Quellen zeigt die Leiste nur die Künstler-Knöpfe. Keine Hinweistexte wie „Tippe auf …“ in der Leiste.
+- `#termine` (Start, auch ohne Anker): Kopfzeile nur mit der Ticket-Karte, zentriert, darunter klein „Stand … · täglich geprüft“ (Überschrift und Untertitel bleiben für Screenreader im Code, sichtbar nur wenn es kein Ticket gibt); eine ruhige Filterleiste (kleine Künstler-Knöpfe in Archivo, Trennstrich, Land und Stufe als Auswahlfeld, alles 40px hoch; darunter eine Zeile mit Zähler, „Filter zurücksetzen“ und „Was bedeuten die Stufen?“ zum Aufklappen; am Handy Künstler wischbar), Terminliste, „Bald im Vorverkauf“, „Vorbei“. Auf Tipps und Quellen zeigt die Leiste nur die Künstler-Knöpfe. Keine Hinweistexte wie „Tippe auf …“ in der Leiste.
 - `#neu`: Änderungsprotokoll und RSS-Link. Das Menü zeigt die Zahl neuer Einträge.
 - `#tipps`: Presale-Tipps je Künstler (`vorverkauf`).
 - `#portale`: Suchlinks je Künstler (Deutschland und andere Länder) und alle Ticketportale nach Art (`portale`).
 - `#quellen`: geprüfte Quellen und Social Media je Künstler, darunter „Quelle vorschlagen“.
 
 Jede Unterseite ist ein `<section data-view="…">` in `<main>`. Ein Anker auf ein Element darin (z. B. `#q-maluma`, `#vorschlag`, `#neu-h`) öffnet die passende Unterseite und springt dorthin. Neue Inhalte immer in die passende `data-view`-Sektion setzen, nicht dazwischen. Die Künstlerleiste filtert Termine, Tipps, Portal-Suche und Quellen gemeinsam (gespeichert in `kr-f`). Anker-Namen nur aus Buchstaben, Ziffern und Bindestrich, keine `#/pfad`-Form.
+
+**Gestaltung:** Keine Emoji oder Unicode-Zeichen als Symbole, sondern eigene Inline-SVGs (Klasse `ic`, 24er-Raster, Strich 1.75). Kein halbtransparentes Weiß als Textfarbe auf Rot, sondern feste, getönte Farben (z. B. `#f3c9d2`) mit mindestens 4,5:1 Kontrast.
 
 **Layout:** Texte, Kästen und Fußzeile nutzen die ganze Breite des Inhaltsbereichs (`.wrap`, max. 1240px). Keine eigene `max-width` (px oder ch) auf Fließtext setzen; das hat der Besitzer so festgelegt. Spalten-Layouts (z. B. Karten auf Tipps und Quellen) bleiben. Die Links auf der Künstlerkarte (`.info .acts`) sind eine Reihe runder Knöpfe mit Symbol und mindestens 44px Tippfläche.
 

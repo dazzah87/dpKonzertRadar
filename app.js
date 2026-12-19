@@ -128,7 +128,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
   if(!pick){
    $('h1').textContent='Gerade ist keiner deiner Künstler in Europa angekündigt.';
    $('lead').textContent='Sobald es Neuigkeiten gibt, stehen sie hier. Die Seite wird jeden Morgen geprüft.';
-   $('tk').hidden=true;return;
+   $('tk').hidden=true;$('intro').classList.remove('sr');return;
   }
   const x=A[pick.kuenstler],d=iso(pick.datum_iso),yr=d?d.slice(0,4):(String(pick.datum||'').match(/\d{4}/)||[''])[0],dd=dobj(d),s=pick.status;
   const inCity=pick.entfernung==='in Berlin'?'in Berlin':'in '+pick.stadt;
@@ -221,7 +221,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
   $('status').value=st.s;
   $('land').value=st.land;
   const x=st.a&&A[st.a];
-  $('info').innerHTML=x?`<div class="info"><span class="dot" style="background:${col(x.farbe)}"></span><b>${esc(x.name)}: ${esc(x.status)}</b><p>${esc(x.text)}</p><nav class="acts" aria-label="Mehr zu ${esc(x.name)}"><a href="#portale"><span aria-hidden="true">🎟</span>Ticketportale</a><a href="#tipps"><span aria-hidden="true">💡</span>Presale-Tipps</a><a href="#q-${key(st.a)}"><span aria-hidden="true">🔎</span>${(x.quellen||[]).length} geprüfte Quellen</a></nav></div>`:'';
+  $('info').innerHTML=x?`<div class="info"><span class="dot" style="background:${col(x.farbe)}"></span><b>${esc(x.name)}: ${esc(x.status)}</b><p>${esc(x.text)}</p><nav class="acts" aria-label="Mehr zu ${esc(x.name)}"><a href="#portale"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4zM14 6v12"/></svg>Ticketportale</a><a href="#tipps"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.9V16h5v-.2c0-.8.4-1.5 1-1.9A6 6 0 0 0 12 3z"/></svg>Presale-Tipps</a><a href="#q-${key(st.a)}"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg>${(x.quellen||[]).length} geprüfte Quellen</a></nav></div>`:'';
  }
  const cntAll=()=>E.filter(e=>e.status!=='abg').length;
 
