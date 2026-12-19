@@ -175,12 +175,16 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
   // Foto nur aus img/ (lokal, freie Lizenz) mit Bildnachweis; ohne Foto bleibt der farbige Punkt
   const foto=x=>{const f=x.foto;return f&&/^img\/[a-z0-9_-]+\.(webp|jpg|png)$/.test(f.datei||'')?f:null};
   const credit=f=>`<p class="cr">Foto: ${/^https:\/\//.test(f.quelle||'')?lk(f.quelle,f.urheber||'Wikimedia Commons'):esc(f.urheber||'')}, ${/^https:\/\//.test(f.lizenz_url||'')?lk(f.lizenz_url,f.lizenz||'Lizenz'):esc(f.lizenz||'')}${f.bearbeitet?', '+esc(f.bearbeitet):''}</p>`;
-  const card=(k,x,body)=>{const f=foto(x);return `<section class="sc${f?' has-ph':''}"><div class="sc-h">${f?`<img class="ph" src="${esc(f.datei)}" alt="" width="64" height="64" loading="lazy" decoding="async" style="--c:${col(x.farbe)}">`:''}<div><h3>${f?'':`<span class="dot" style="background:${col(x.farbe)}"></span>`}${esc(x.name)}</h3><div class="meta">${esc(x.status)}</div></div></div>${body}${f?credit(f):''}</section>`};
+  const card=(k,x,body,id)=>{const f=foto(x);return `<section class="sc${f?' has-ph':''}"${id?` id="${id}"`:''}><div class="sc-h">${f?`<img class="ph" src="${esc(f.datei)}" alt="" width="64" height="64" loading="lazy" decoding="async" style="--c:${col(x.farbe)}">`:''}<div><h3>${f?'':`<span class="dot" style="background:${col(x.farbe)}"></span>`}${esc(x.name)}</h3><div class="meta">${esc(x.status)}</div></div></div>${body}${f?credit(f):''}</section>`};
   $('tipps-list').innerHTML=Object.keys(A).map(k=>{const x=A[k];return card(k,x,presale(k,x)||'<p class="ps" style="margin-top:12px">Für diesen Künstler ist noch kein Presale-Weg belegt.</p>')}).join('');
-  const row=c=>`<li class="${c.treffer?'hit':''}">${qlk(c)}<span>${esc(c.ergebnis)}</span></li>`;
-  const grp=(t,l)=>l.length?`<h4>${t} <span class="n">${l.length}</span></h4><ul class="qg">${l.map(row).join('')}</ul>`:'';
-  $('srcs').innerHTML=ks.map(k=>{const x=A[k],q=encodeURIComponent(x.suchbegriff||x.name),list=x.quellen||[],hit=list.filter(c=>c.treffer),rest=list.filter(c=>!c.treffer);return `<section class="qa" id="q-${key(k)}"><div class="qa-h" style="border-color:${col(x.farbe)}"><h3><span class="dot" style="background:${col(x.farbe)}"></span>${esc(x.name)}</h3><p class="meta">${esc(x.status)} · ${list.length} Quellen geprüft am ${dfmt(stand)}</p><nav class="qa-s" aria-label="Social Media von ${esc(x.name)}">${social(x,q)}</nav></div>
-${grp('Mit Treffer',hit)}${grp('Ohne Treffer',rest)}</section>`}).join('');
+  // Quellen als Künstlerkarte: Zahlen oben, Treffer kurz, Quellen ohne Treffer eingeklappt als Namen
+  const hitc=c=>`<div class="qt">${qlk(c)}<span>${esc(c.ergebnis)}</span></div>`;
+  const chip=c=>c.link===false?`<span class="qc">${esc(c.name)}</span>`:lk(c.url,c.name,'qc');
+  $('srcs').innerHTML=ks.map(k=>{const x=A[k],q=encodeURIComponent(x.suchbegriff||x.name),list=x.quellen||[],hit=list.filter(c=>c.treffer),rest=list.filter(c=>!c.treffer);
+   return card(k,x,`<div class="qn"><div><b>${list.length}</b><span>Quellen geprüft</span></div><div class="${hit.length?'on':''}"><b>${hit.length}</b><span>mit Treffer</span></div></div>`+
+    (hit.length?`<div class="qts">${hit.map(hitc).join('')}</div>`:'<p class="qnone">Keine Quelle nennt einen Termin im Gebiet.</p>')+
+    (rest.length?`<details class="qd"><summary>${rest.length} Quellen ohne Treffer</summary><p class="qcs">${rest.map(chip).join('')}</p></details>`:'')+
+    `<nav class="qa-s" aria-label="Social Media von ${esc(x.name)}">${social(x,q)}</nav>`,'q-'+key(k))}).join('');
  }
 
  // Ticketportale nach Kategorien (allgemein, nicht je Künstler)
