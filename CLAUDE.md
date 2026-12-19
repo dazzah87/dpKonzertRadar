@@ -24,13 +24,15 @@ Jede Unterseite ist ein `<section data-view="…">` in `<main>`. Ein Anker auf e
 
 **Gestaltung:** Keine Emoji oder Unicode-Zeichen als Symbole, sondern eigene Inline-SVGs (Klasse `ic`, 24er-Raster, Strich 1.75). Kein halbtransparentes Weiß als Textfarbe auf Rot, sondern feste, getönte Farben (z. B. `#f3c9d2`) mit mindestens 4,5:1 Kontrast.
 
+**Künstlerfotos:** nur Bilder mit freier Lizenz (CC0, CC BY, CC BY-SA, z. B. von Wikimedia Commons), quadratisch zugeschnitten auf 320 px, als WebP lokal in `img/` (Dateiname = Schlüssel des Künstlers). Nie von fremden Servern einbinden. Der Bildnachweis (Urheber, Lizenz mit Link, „zugeschnitten“) steht klein unter der Karte und ist Pflicht; `tools/check.py` prüft das. Gibt es kein freies Foto, bleibt der farbige Punkt.
+
 **Layout:** Texte, Kästen und Fußzeile nutzen die ganze Breite des Inhaltsbereichs (`.wrap`, max. 1240px). Keine eigene `max-width` (px oder ch) auf Fließtext setzen; das hat der Besitzer so festgelegt. Spalten-Layouts (z. B. Karten auf Tipps und Quellen) bleiben. Die Links auf der Künstlerkarte (`.info .acts`) sind eine Reihe runder Knöpfe mit Symbol und mindestens 44px Tippfläche.
 
 ## Daten und Quellen
 
 Die Daten stehen in drei JSON-Dateien in `data/`. `app.js` lädt sie per `fetch` (gleiche Herkunft); `index.html` enthält selbst keine Termine.
 
-- `data/kuenstler.json` = **die Künstlerliste.** Ein Eintrag je Künstler unter `kuenstler`, Schlüssel z. B. `maluma`. Felder: `name`, `farbe` (#hex), `status`, `text`, `suchbegriff` (für Ticketportal-Links), `instagram`, `songkick`, `bandsintown`, optional `axs` (Adresse der Künstlerseite bei AXS), `quellen` (geprüfte Quellen: `name`, `url`, `ergebnis`, `treffer`), `vorverkauf` (Presale-Tipps: `kurz`, `wege` mit `aktion`, `text`, `url`, `quelle`, optional `beleg`). Künstler hinzufügen oder entfernen = Eintrag kopieren oder löschen; Termine mit unbekanntem Künstler werden ausgeblendet.
+- `data/kuenstler.json` = **die Künstlerliste.** Ein Eintrag je Künstler unter `kuenstler`, Schlüssel z. B. `maluma`. Felder: `name`, `farbe` (#hex), `status`, `text`, `suchbegriff` (für Ticketportal-Links), `instagram`, `songkick`, `bandsintown`, optional `axs` (Adresse der Künstlerseite bei AXS), `quellen` (geprüfte Quellen: `name`, `url`, `ergebnis`, `treffer`), optional `foto` (`datei` unter `img/`, `urheber`, `lizenz`, `lizenz_url`, `quelle` = Commons-Dateiseite, optional `bearbeitet`), `vorverkauf` (Presale-Tipps: `kurz`, `wege` mit `aktion`, `text`, `url`, `quelle`, optional `beleg`). Künstler hinzufügen oder entfernen = Eintrag kopieren oder löschen; Termine mit unbekanntem Künstler werden ausgeblendet.
 - `data/termine.json` = `belege` (Schlüssel → `name`, `url`, optional `"schwach": true`, optional `"link": false`) und `termine`. Felder je Termin:
   - `kuenstler` (Schlüssel aus `kuenstler.json`), `stadt`, `land`, `halle` (unbekannt: „Halle noch nicht bekannt“), `entfernung` („in Berlin“ oder „ca. 290 km ab Berlin“; leer außerhalb Deutschlands)
   - `status`: genau einer dieser Werte (siehe unten): `vvk`, `best`, `ausv`, `versch`, `ang`, `unb`, `ger`, `abg`. Ein unbekannter Wert erscheint als „Status unklar“ und erzeugt eine Warnung in der Konsole.
@@ -122,7 +124,7 @@ Neue Datenfelder: zuerst hier beschreiben, dann in `app.js` auswerten und in `to
 - **MAJOR** (1.0.0 → 2.0.0): Änderung, nach der alte Datendateien oder gespeicherte Filter nicht mehr passen.
 - Reine Datenaktualisierungen (tägliche Prüfung, neue Termine) ändern die Versionsnummer **nicht**; sie sind am Commit-Hash und am „Stand“ erkennbar.
 
-**Veröffentlichen:** Settings → Pages → Source „GitHub Actions“. `pages.yml` läuft bei jedem Push auf `main`, führt `tools/check.py` aus (bei Fehlern wird nichts veröffentlicht), kopiert nur die Seitendateien (`index.html`, `app.js`, `data/`, `fonts/`, `icons/`, `favicon.ico`, `manifest.webmanifest`, `feed.xml`, `LICENSE`, `.nojekyll`, `version.json`) nach `_site` und lädt sie hoch. Neue Dateien, die die Seite braucht, dort in die Kopierliste aufnehmen. Actions nur mit vollem Commit-Hash.
+**Veröffentlichen:** Settings → Pages → Source „GitHub Actions“. `pages.yml` läuft bei jedem Push auf `main`, führt `tools/check.py` aus (bei Fehlern wird nichts veröffentlicht), kopiert nur die Seitendateien (`index.html`, `app.js`, `data/`, `fonts/`, `icons/`, `img/`, `favicon.ico`, `manifest.webmanifest`, `feed.xml`, `LICENSE`, `.nojekyll`, `version.json`) nach `_site` und lädt sie hoch. Neue Dateien, die die Seite braucht, dort in die Kopierliste aufnehmen. Actions nur mit vollem Commit-Hash.
 
 ## Prüfen vor dem Commit
 

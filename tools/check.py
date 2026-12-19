@@ -125,6 +125,19 @@ def pruefe_kuenstler(K):
             url_optional(wwo + " (beleg)", w.get("beleg"))
             if not (w.get("beleg") or w.get("quelle")):
                 warn(wwo, "ohne Quelle: Presale-Tipps nur mit Beleg")
+        f = x.get("foto")
+        if f:
+            fwo = f"{wo}, foto"
+            datei = str(f.get("datei", ""))
+            if not re.match(r"^img/[a-z0-9_-]+\.(webp|jpg|png)$", datei):
+                err(fwo, f"datei muss unter img/ liegen ({datei!r})")
+            elif not os.path.isfile(os.path.join(ROOT, datei)):
+                err(fwo, f"Datei fehlt: {datei}")
+            for feld in ("urheber", "lizenz"):
+                if not f.get(feld):
+                    err(fwo, f"{feld} fehlt: Bildnachweis ist Pflicht")
+            url_pflicht(fwo + " (quelle)", f.get("quelle"))
+            url_pflicht(fwo + " (lizenz_url)", f.get("lizenz_url"))
         for netz, handle in (x.get("social") or {}).items():
             if handle and not re.match(r"^[A-Za-z0-9._-]{1,60}$", str(handle)):
                 err(f"{wo}, social.{netz}", f"nur der Handle ohne @ und ohne Adresse ({handle!r})")
