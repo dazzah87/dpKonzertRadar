@@ -182,7 +182,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
   const chip=c=>c.link===false?`<span class="qc">${esc(c.name)}</span>`:lk(c.url,c.name,'qc');
   $('srcs').innerHTML=ks.map(k=>{const x=A[k],q=encodeURIComponent(x.suchbegriff||x.name),list=x.quellen||[],hit=list.filter(c=>c.treffer),rest=list.filter(c=>!c.treffer);
    return card(k,x,`<div class="qn"><div><b>${list.length}</b><span>Quellen geprüft</span></div><div class="${hit.length?'on':''}"><b>${hit.length}</b><span>mit Treffer</span></div></div>`+
-    (hit.length?`<div class="qts">${hit.map(hitc).join('')}</div>`:'<p class="qnone">Keine Quelle nennt einen Termin im Gebiet.</p>')+
+    (hit.length?`<details class="qd"><summary>${hit.length} Quellen mit Treffer</summary><div class="qts">${hit.map(hitc).join('')}</div></details>`:'<p class="qnone">Keine Quelle nennt einen Termin im Gebiet.</p>')+
     (rest.length?`<details class="qd"><summary>${rest.length} Quellen ohne Treffer</summary><p class="qcs">${rest.map(chip).join('')}</p></details>`:'')+
     `<nav class="qa-s" aria-label="Social Media von ${esc(x.name)}">${social(x,q)}</nav>`,'q-'+key(k))}).join('');
  }
