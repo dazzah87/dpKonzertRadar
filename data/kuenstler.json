@@ -199,6 +199,7 @@
      }
     ]
    },
+   "foto": {"datei": "img/maluma.webp", "urheber": "Junta de Andalucía", "lizenz": "CC BY-SA 2.0", "lizenz_url": "https://creativecommons.org/licenses/by-sa/2.0/", "quelle": "https://commons.wikimedia.org/wiki/File:2023-11-16_Gala_de_los_Latin_Grammy,_20_(Maluma).jpg", "bearbeitet": "zugeschnitten"},
    "social": {
     "instagram": "maluma",
     "x": "",
@@ -312,6 +313,7 @@
      }
     ]
    },
+   "foto": {"datei": "img/bunny.webp", "urheber": "Glenn Francis", "lizenz": "CC BY-SA 4.0", "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0/", "quelle": "https://commons.wikimedia.org/wiki/File:Bad_Bunny_2019_by_Glenn_Francis_(cropped).jpg", "bearbeitet": "zugeschnitten"},
    "social": {
     "instagram": "badbunnypr",
     "x": "",
@@ -415,6 +417,7 @@
      }
     ]
    },
+   "foto": {"datei": "img/danny.webp", "urheber": "EGilham", "lizenz": "CC BY-SA 4.0", "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0/", "quelle": "https://commons.wikimedia.org/wiki/File:Danny_Ocean_at_2026_Montreux_Jazz_Festival_03.jpg", "bearbeitet": "zugeschnitten"},
    "social": {
     "instagram": "dannocean",
     "x": "",
@@ -494,6 +497,7 @@
      }
     ]
    },
+   "foto": {"datei": "img/guit.webp", "urheber": "CamilaAlves.raf", "lizenz": "CC BY-SA 4.0", "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0/", "quelle": "https://commons.wikimedia.org/wiki/File:GUITARRICADELAFUENTE_at_2026_Montreux_Jazz_Festival-1.jpg", "bearbeitet": "zugeschnitten"},
    "social": {
     "instagram": "guitarricadelafuente",
     "x": "",
@@ -591,6 +595,7 @@
      }
     ]
    },
+   "foto": {"datei": "img/arijit.webp", "urheber": "Monit2004", "lizenz": "CC0", "lizenz_url": "https://creativecommons.org/publicdomain/zero/1.0/", "quelle": "https://commons.wikimedia.org/wiki/File:Arijit_singh_in_2026.jpg", "bearbeitet": "zugeschnitten"},
    "social": {
     "instagram": "arijitsingh",
     "x": "",
@@ -608,12 +613,22 @@
     {
      "name": "Eventim",
      "url": "https://www.eventim.de/",
-     "notiz": "Marktführer, inkl. Ticketonline und Eventim Light"
+     "notiz": "Marktführer, inkl. Eventim Light"
+    },
+    {
+     "name": "Ticket Online",
+     "url": "https://www.ticketonline.de/",
+     "notiz": "CTS-Eventim-Gruppe (Ticket Online Consulting GmbH), Erstverkauf"
     },
     {
      "name": "Ticketmaster",
      "url": "https://www.ticketmaster.de/",
      "notiz": "gehört zu Live Nation"
+    },
+    {
+     "name": "Live Nation",
+     "url": "https://www.livenation.de/",
+     "notiz": "Konzertveranstalter, Tickets über Ticketmaster"
     },
     {
      "name": "Reservix",
