@@ -625,6 +625,11 @@
      "notiz": "gehört zu Live Nation"
     },
     {
+     "name": "Live Nation",
+     "url": "https://www.livenation.de/",
+     "notiz": "Konzertveranstalter, Tickets über Ticketmaster"
+    },
+    {
      "name": "Reservix",
      "url": "https://www.reservix.de/"
     },
