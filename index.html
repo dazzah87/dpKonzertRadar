@@ -48,7 +48,6 @@ header{background:var(--head);color:#fff}
 html{scroll-padding-top:76px}
 [data-view][hidden],.hero[hidden],.artists[hidden]{display:none}
 [data-view]>.qh:first-child{margin-top:4px}
-.qall{display:inline-block}
 .top{display:flex;flex-direction:column;align-items:center;gap:18px;padding-top:12px;padding-bottom:26px}
 .top .ticket{width:min(100%,600px)}
 .intro{text-align:center}
@@ -128,7 +127,6 @@ select{font:600 16px Archivo,sans-serif;min-height:44px;padding:0 36px 0 14px;bo
 .reset[hidden]{display:none}
 .hint{margin:6px 0 0;font-size:14px;color:var(--mut)}
 .hint b{color:var(--ink)}
-.qall{font-weight:600;font-size:15px;margin:0 0 14px;display:inline-block}
 
 /* Liste */
 .land{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:40px 0 0;padding:0 0 10px;border-bottom:4px solid var(--ac,var(--ink))}
@@ -173,25 +171,28 @@ select{font:600 16px Archivo,sans-serif;min-height:44px;padding:0 36px 0 14px;bo
 .qh{font:400 clamp(30px,4vw,40px)/1.05 Anton,Impact,sans-serif;letter-spacing:.3px;margin:56px 0 8px}
 .qi{color:var(--mut);margin:0 0 18px}
 .srcs{columns:3 340px;column-gap:16px}
-.srcs .qall{column-span:all}
 /* Quellen: je Künstler ein volles Band, Quellen als Raster */
-.qlist{display:flex;flex-direction:column;gap:40px}
-.qlist .qall{align-self:flex-start;margin:0}
-.qa{scroll-margin-top:16px}
-.qa-h{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:4px 24px;padding-bottom:12px;border-bottom:2px solid var(--ink)}
-.qa-h h3{margin:0;font:400 30px/1.05 Anton,Impact,sans-serif;letter-spacing:.3px;display:flex;align-items:center;gap:10px}
-.qa-h .meta{margin:0;grid-column:1;font-size:14px;color:var(--mut)}
-.qa-s{grid-column:2;grid-row:1 / span 2;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.qa-s{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .qa-s .pill{margin:0;min-height:36px;font-size:13px;padding:0 12px}
-.qa h4{display:flex;align-items:center;gap:8px;margin:20px 0 6px;font-size:14px;color:var(--mut)}
-.qa h4 .n{font-variant-numeric:tabular-nums;color:var(--ink)}
-.qg{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));column-gap:28px;font-size:14px}
-.qg li{padding:10px 0;border-top:1px solid var(--line);line-height:1.4}
-.qg li a,.qg li em{font-weight:700;text-decoration:none}
-.qg li a:hover{text-decoration:underline}
-.qg li span{display:block;color:var(--mut)}
-.qg li.hit span{color:var(--redtx);font-weight:600}
-@media(max-width:700px){.qa-h{grid-template-columns:minmax(0,1fr)}.qa-s{grid-column:1;grid-row:auto;justify-content:flex-start;margin-top:8px}}
+.qn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 4px}
+.qn div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.qn b{display:block;font:400 28px/1 Anton,Impact,sans-serif;font-variant-numeric:tabular-nums}
+.qn span{font-size:13px;color:var(--mut)}
+.qn .on b{color:var(--redtx)}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));grid-auto-rows:1fr;gap:16px}
+.qgrid .sc{margin:0;display:flex;flex-direction:column}
+.qgrid .qa-s{margin-top:auto;padding-top:14px}
+.qts{margin-top:8px}
+.qt{padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.4}
+.qt a,.qt em{font-weight:700;text-decoration:none}
+.qt a:hover{text-decoration:underline}
+.qt span{display:block;color:var(--mut)}
+.qnone{margin:8px 0 0;min-height:44px;display:flex;align-items:center;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+.qd{margin-top:8px;border-top:1px solid var(--line)}
+.qd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:600}
+.qcs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
+.qc{font-size:13px;padding:5px 10px;border-radius:999px;background:var(--bg);text-decoration:none;color:var(--ink)}
+a.qc:hover{text-decoration:underline}
 /* Künstlerfoto auf den Tipps-Karten (lokal, freie Lizenz) */
 .sc-h{display:flex;align-items:center;gap:14px}
 .sc .ph{width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none;background:var(--line);box-shadow:0 0 0 3px var(--soft),0 0 0 5px var(--c,var(--line))}
@@ -398,7 +399,7 @@ details.sc summary{cursor:pointer;min-height:44px;display:flex;align-items:cente
  <section data-view="quellen" id="quellen" hidden>
  <h2 class="qh" id="quellen-h">Geprüfte Quellen</h2>
  <p class="qi">Was jede Quelle bei der letzten Prüfung gezeigt hat, dazu die offiziellen Social-Media-Kanäle. Instagram, X, TikTok und Facebook lassen sich ohne Anmeldung kaum lesen; Hinweise von dort gelten als Gerücht, bis Veranstalter, Halle oder Erstverkäufer sie bestätigen.</p>
- <div class="qlist" id="srcs"></div>
+ <div class="qgrid" id="srcs"></div>
 
  <h2 class="qh" id="vorschlag">Quelle vorschlagen</h2>
  <p class="qi">Du kennst eine Seite, die hier fehlt, zum Beispiel ein Ticketportal, einen Fan-Account oder eine Halle? Trag sie ein. Daraus entsteht ein vorbereiteter Eintrag (Issue) im GitHub-Projekt, den du nur noch abschicken musst. Die tägliche Prüfung schaut ihn an und nimmt die Quelle auf, wenn sie passt. Neue Künstler lassen sich hier nicht vorschlagen.</p>
