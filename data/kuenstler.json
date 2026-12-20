@@ -724,6 +724,11 @@
      "name": "pretix",
      "url": "https://pretix.eu/",
      "notiz": "Ticketshop-System vieler kleiner Veranstalter, keine eigene Suche"
+    },
+    {
+     "name": "Eventfrog",
+     "url": "https://eventfrog.de/",
+     "notiz": "Ticketportal für kleinere Veranstalter in Deutschland, der Schweiz und Österreich"
     }
    ]
   },
