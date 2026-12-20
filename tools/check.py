@@ -18,9 +18,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 STATUS = {"vvk", "best", "ausv", "versch", "ang", "unb", "ger", "abg"}
 FEST = {"vvk", "best", "ausv", "versch"}
-ISO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-ISOT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")
-ZEIT = re.compile(r"^\d{2}:\d{2}$")
+ISO = re.compile(r"^\d{4}-\d{2}-\d{2}\Z")
+ISOT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}\Z")
+ZEIT = re.compile(r"^\d{2}:\d{2}\Z")
 HEX = re.compile(r"^#[0-9a-fA-F]{3,8}$")
 KEY = re.compile(r"^[a-z0-9_-]+$")
 
@@ -32,9 +32,21 @@ GEBIET = {
     "Litauen", "Malta", "Zypern",
 }
 # Wiederverkauf: Tickets von diesen Seiten brauchen "wiederverkauf": true
-WIEDERVERKAUF = ("viagogo.", "stubhub.", "hellotickets.", "eventworld.", "ticketswap.", "seatgeek.", "vividseats.")
+WIEDERVERKAUF = ("viagogo.", "stubhub.", "hellotickets.", "eventworld.", "ticketswap.", "seatgeek.", "vividseats.",
+                 "fansale.", "twickets.", "gigsberg.")
 
 fehler, warnungen = [], []
+
+
+def wert_ok(wert, rx, fmt):
+    """Format per Regex und echter Wertebereich (z. B. kein 25:99 oder 13. Monat)."""
+    if not isinstance(wert, str) or not rx.match(wert):
+        return False
+    try:
+        datetime.strptime(wert, fmt)
+    except ValueError:
+        return False
+    return True
 
 
 def err(wo, text):
@@ -210,7 +222,7 @@ def pruefe_termine(T, A, stand):
             err(wo, "datum_bis liegt vor datum_iso")
         if not d and not re.search(r"\d{4}", str(e.get("datum", ""))):
             warn(wo, "ohne datum_iso sollte „datum“ das Jahr nennen (z. B. „2027“)")
-        if e.get("zeit") not in (None, "") and not ZEIT.match(str(e.get("zeit"))):
+        if e.get("zeit") not in (None, "") and not wert_ok(e.get("zeit"), ZEIT, "%H:%M"):
             err(wo, f"zeit ist keine Uhrzeit HH:MM ({e.get('zeit')!r})")
         seit = datum(wo, "seit", e.get("seit"), pflicht=True)
         gea = datum(wo, "geaendert", e.get("geaendert"))
@@ -240,7 +252,7 @@ def pruefe_termine(T, A, stand):
             err(wo, "Status „vvk“ ohne Ticketlink beim Erstverkäufer")
         for j, v in enumerate(e.get("verkauf") or [], 1):
             vwo = f"{wo}, Verkaufsstart {j}"
-            if not ISOT.match(str(v.get("start", ""))):
+            if not wert_ok(v.get("start"), ISOT, "%Y-%m-%dT%H:%M"):
                 err(vwo, f"start ist kein Zeitpunkt JJJJ-MM-TTTHH:MM ({v.get('start')!r})")
             url_optional(vwo, v.get("url"))
 

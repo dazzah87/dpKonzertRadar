@@ -1,0 +1,9 @@
+# Hält die festgenagelten GitHub Actions aktuell (Dependabot trägt wieder den vollen Commit-Hash ein).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "Actions"
