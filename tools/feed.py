@@ -36,7 +36,7 @@ def main():
     xml = ('<?xml version="1.0" encoding="utf-8"?>\n<rss version="2.0"><channel>'
            "<title>Konzert-Radar: Änderungen</title>"
            f"<link>{SEITE}</link>"
-           "<description>Neue und geänderte Konzerttermine von Maluma, Bad Bunny, Danny Ocean, Guitarricadelafuente und Arijit Singh in Deutschland und Europa.</description>"
+           "<description>Neue und geänderte Konzerttermine von Maluma, Bad Bunny, Danny Ocean, Guitarricadelafuente, Arijit Singh, Pritam, Himesh Reshammiya, A. R. Rahman, Kendrick Lamar und Chefket in Deutschland und Europa.</description>"
            "<language>de</language>"
            f"<lastBuildDate>{format_datetime(stand)}</lastBuildDate>"
            + "".join(items) + "</channel></rss>\n")

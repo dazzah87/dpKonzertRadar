@@ -604,6 +604,298 @@
     "facebook": ""
    },
    "axs": "https://www.axs.com/artists/1090943/arijit-singh-tickets"
+  },
+  "pritam": {
+   "name": "Pritam",
+   "farbe": "#c9a227",
+   "status": "Keine Termine geplant",
+   "text": "Die letzte Tour „Pritam – A Musical“ lief im Oktober 2025 nur in Nordamerika. In Europa trat Pritam zuletzt 2014 in der Wembley Arena in London auf.",
+   "suchbegriff": "Pritam",
+   "instagram": "ipritamofficial",
+   "songkick": "https://www.songkick.com/artists/226865-pritam",
+   "bandsintown": "https://www.bandsintown.com/a/545967-pritam-chakraborty",
+   "quellen": [
+    {
+     "name": "Songkick",
+     "url": "https://www.songkick.com/artists/226865-pritam",
+     "ergebnis": "Songkick führt Pritam als „nicht auf Tour“, ohne kommende Termine.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    },
+    {
+     "name": "Bandsintown",
+     "url": "https://www.bandsintown.com/a/545967-pritam-chakraborty",
+     "ergebnis": "Keine kommenden Shows; die letzte war am 19.10.2025 im Dolby Theatre (USA).",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    },
+    {
+     "name": "eventfaqs, 14.10.2025",
+     "url": "https://in.eventfaqs.com/2025/10/14/cinema-on-stage-brings-pritams-music-to-north-america-in-live-tour-pritam-a-musical/",
+     "ergebnis": "Tour „Pritam – A Musical“ von Cinema On Stage, nur Nordamerika, Oktober 2025.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    },
+    {
+     "name": "musicaloud, UK 2014",
+     "url": "https://musicaloud.com/2014/04/03/pritam-live-in-concert-first-time-in-the-uk",
+     "ergebnis": "Letztes Europa-Konzert: Wembley Arena London 2014, Veranstalter Zee Network Europe.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    },
+    {
+     "name": "OVO Arena Wembley, Spielplan",
+     "url": "https://www.ovoarena.co.uk/events",
+     "ergebnis": "Im Spielplan der früheren Wembley Arena (Tickets über AXS) stand kein Termin von Pritam.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    }
+   ],
+   "foto": {
+    "datei": "img/pritam.webp",
+    "urheber": "Vikas Nopany",
+    "lizenz": "CC BY-SA 4.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Pritam_Live_(cropped).jpg",
+    "bearbeitet": "zugeschnitten"
+   },
+   "social": {
+    "instagram": "ipritamofficial",
+    "x": "ipritamofficial",
+    "youtube": "",
+    "tiktok": "",
+    "facebook": "Pritam"
+   }
+  },
+  "himesh": {
+   "name": "Himesh Reshammiya",
+   "farbe": "#3bb3c3",
+   "status": "Keine Termine in Europa",
+   "text": "Die „Capmania“-Tour läuft in Indien und Dubai (Dubai am 21. Dezember 2026). Frühere Konzerte in Europa ließen sich nicht belegen.",
+   "suchbegriff": "Himesh Reshammiya",
+   "instagram": "realhimesh",
+   "songkick": "https://www.songkick.com/search?query=himesh+reshammiya",
+   "bandsintown": "https://www.bandsintown.com/a/67444-himesh-reshammiya",
+   "quellen": [
+    {
+     "name": "Songkick",
+     "url": "https://www.songkick.com/search?query=himesh+reshammiya",
+     "ergebnis": "Die Künstlerseite bei Songkick zeigt 0 kommende Termine.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    }
+   ],
+   "foto": {
+    "datei": "img/himesh.webp",
+    "urheber": "Bollywood Hungama",
+    "lizenz": "CC BY 3.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by/3.0/",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Himesh_Reshammiya.jpg",
+    "bearbeitet": "zugeschnitten"
+   },
+   "social": {
+    "instagram": "realhimesh",
+    "x": "",
+    "youtube": "",
+    "tiktok": "",
+    "facebook": "HimeshReshammiyaOnline"
+   }
+  },
+  "rahman": {
+   "name": "A. R. Rahman",
+   "farbe": "#7d8cf0",
+   "status": "Nichts in Europa geplant",
+   "text": "Die „Wonderment“-Tour 2027 führt in die USA, nach Indien und Malaysia. In Europa spielte er zuletzt im Oktober 2025 in London, Manchester und Birmingham; 2023 auch in Dortmund, Paris und Zürich.",
+   "suchbegriff": "A. R. Rahman",
+   "instagram": "arrahman",
+   "songkick": "https://www.songkick.com/artists/359298-ar-rahman",
+   "bandsintown": "https://www.bandsintown.com/a/26820-a.-r.-rahman",
+   "quellen": [
+    {
+     "name": "Songkick",
+     "url": "https://www.songkick.com/artists/359298-ar-rahman",
+     "ergebnis": "9 kommende Termine (USA Jan–Mai 2027, Hyderabad, Kuala Lumpur), keiner in Europa.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    },
+    {
+     "name": "Bandsintown",
+     "url": "https://www.bandsintown.com/a/26820-a.-r.-rahman",
+     "ergebnis": "7 kommende Termine, keiner in Europa.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    },
+    {
+     "name": "The O2 London, Konzert 2023",
+     "url": "https://www.theo2.co.uk/events/detail/ar-rahman-1",
+     "ergebnis": "Konzert am 30.9.2023, Tickets über AXS mit Presale; vorbei.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    },
+    {
+     "name": "Telegraph India, Europa-Tour 2023",
+     "url": "https://obeta.ttef.in/entertainment/a-r-rahman-announces-dates-for-his-europe-tour-to-perform-in-france-germany-switzerland-and-uk/cid/1960990",
+     "ergebnis": "Europa 2023: Paris, Dortmund (Westfalenhalle), London (The O2), Zürich (Hallenstadion); vorbei.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    },
+    {
+     "name": "South Asian Herald, UK 2025",
+     "url": "https://southasianherald.com/a-r-rahmans-the-wonderment-tour-extended-to-the-united-kingdom/",
+     "ergebnis": "UK Oktober 2025: The O2, Co-op Live Manchester, Utilita Arena Birmingham; vorbei.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    },
+    {
+     "name": "OVO Arena Wembley, Spielplan",
+     "url": "https://www.ovoarena.co.uk/events",
+     "ergebnis": "Kein Termin von A. R. Rahman im Spielplan.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    }
+   ],
+   "vorverkauf": {
+    "kurz": "In Großbritannien liefen seine Konzerte über AXS mit eigenem Presale der Halle.",
+    "wege": [
+     {
+      "text": "The O2 London 2023: Tickets nur über AXS, dazu ein Presale über die Seite der Halle. Bei einer neuen Europa-Tour den Newsletter von The O2 und die AXS-Künstlerseite beobachten.",
+      "url": "https://www.theo2.co.uk/events/detail/ar-rahman-1",
+      "quelle": "The O2",
+      "aktion": "Newsletter von The O2 abonnieren"
+     }
+    ]
+   },
+   "foto": {
+    "datei": "img/rahman.webp",
+    "urheber": "Dani Charles Silverscreen Media Inc.",
+    "lizenz": "CC BY-SA 3.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "quelle": "https://commons.wikimedia.org/wiki/File:AR_Rahman_At_The_%E2%80%98Marvel_Anthem%E2%80%99_Launch.jpg",
+    "bearbeitet": "zugeschnitten"
+   },
+   "social": {
+    "instagram": "arrahman",
+    "x": "arrahman",
+    "youtube": "",
+    "tiktok": "allahrakka_rahman",
+    "facebook": "arrahman"
+   }
+  },
+  "kendrick": {
+   "name": "Kendrick Lamar",
+   "farbe": "#9aa3ad",
+   "status": "Keine Termine geplant",
+   "text": "Die „Grand National Tour“ mit SZA endete im Dezember 2025 in Australien. In Deutschland spielte sie 2025 in Frankfurt und Köln, veranstaltet von Live Nation.",
+   "suchbegriff": "Kendrick Lamar",
+   "instagram": "kendricklamar",
+   "songkick": "https://www.songkick.com/artists/3277856-kendrick-lamar",
+   "quellen": [
+    {
+     "name": "Songkick",
+     "url": "https://www.songkick.com/artists/3277856-kendrick-lamar",
+     "ergebnis": "Keine kommenden Termine; die letzten Shows waren im Dezember 2025 in Australien.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    },
+    {
+     "name": "Live Nation, Frankfurt 2025",
+     "url": "https://www.livenation.de/en/grand-national-tour-kendrick-lamar-and-sza-frankfurt-edp1567149",
+     "ergebnis": "Grand National Tour 2025 in Frankfurt, Verkauf über Live Nation/Ticketmaster; vorbei.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    },
+    {
+     "name": "Live Nation, Köln 2025",
+     "url": "https://www.livenation.de/en/grand-national-tour-kendrick-lamar-and-sza-k%C3%B6ln-edp1567144",
+     "ergebnis": "Grand National Tour 2025 in Köln; vorbei.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    },
+    {
+     "name": "JOE, UK-Presale 2025",
+     "url": "https://www.joe.co.uk/music/kendrick-lamar-presale-tickets-o2-priority-live-nation-475455",
+     "ergebnis": "UK-Presale 2025 über O2 Priority und Live Nation; vorbei.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    }
+   ],
+   "vorverkauf": {
+    "kurz": "2025 gab es Presales über Live Nation und in Großbritannien über O2 Priority.",
+    "wege": [
+     {
+      "text": "Grand National Tour 2025: Presale für registrierte Nutzer von Live Nation vor dem freien Verkauf bei Ticketmaster; in Großbritannien zusätzlich O2 Priority für O2-Kunden.",
+      "url": "https://www.joe.co.uk/music/kendrick-lamar-presale-tickets-o2-priority-live-nation-475455",
+      "quelle": "JOE",
+      "aktion": "Bei Live Nation registrieren, um den Presale zu bekommen"
+     }
+    ]
+   },
+   "foto": {
+    "datei": "img/kendrick.webp",
+    "urheber": "Fuzheado",
+    "lizenz": "CC BY-SA 4.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Pulitzer2018-portraits-kendrick-lamar.jpg",
+    "bearbeitet": "zugeschnitten"
+   },
+   "social": {
+    "instagram": "kendricklamar",
+    "x": "kendricklamar",
+    "youtube": "",
+    "tiktok": "kendricklamar",
+    "facebook": "kendricklamar"
+   }
+  },
+  "chefket": {
+   "name": "Chefket",
+   "farbe": "#8bc34a",
+   "status": "Keine neuen Termine",
+   "text": "Die letzte Tour lief im November 2025 durch acht deutsche Städte und endete im Festsaal Kreuzberg in Berlin. 2026 spielte er noch in Köln und beim Klassentreffen Festival in Berlin.",
+   "suchbegriff": "Chefket",
+   "instagram": "chefket",
+   "songkick": "https://www.songkick.com/artists/873166-chefket",
+   "quellen": [
+    {
+     "name": "Songkick",
+     "url": "https://www.songkick.com/artists/873166-chefket",
+     "ergebnis": "Keine kommenden Termine.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    },
+    {
+     "name": "Eventim, Künstlerseite",
+     "url": "https://www.eventim.de/artist/chefket/",
+     "ergebnis": "Aktuell keine Termine im Vorverkauf; Ticketalarm möglich.",
+     "treffer": false,
+     "geprueft": "2026-12-20"
+    }
+   ],
+   "vorverkauf": {
+    "kurz": "Chefket verkauft in Deutschland über Eventim; dort gibt es einen Ticketalarm.",
+    "wege": [
+     {
+      "text": "Eventim zeigt für Chefket gerade keine Termine, bietet aber einen Ticketalarm an, der bei neuen Konzerten benachrichtigt.",
+      "url": "https://www.eventim.de/artist/chefket/",
+      "quelle": "Eventim",
+      "aktion": "Ticketalarm für Chefket bei Eventim setzen"
+     }
+    ]
+   },
+   "foto": {
+    "datei": "img/chefket.webp",
+    "urheber": "Stefan Brending (2eight)",
+    "lizenz": "CC BY-SA 3.0 DE",
+    "lizenz_url": "https://creativecommons.org/licenses/by-sa/3.0/de/",
+    "quelle": "https://commons.wikimedia.org/wiki/File:2014_Chefket_by_2eight_DSC8245.jpg",
+    "bearbeitet": "zugeschnitten"
+   },
+   "social": {
+    "instagram": "chefket",
+    "x": "chefket",
+    "youtube": "",
+    "tiktok": "",
+    "facebook": "chefket.official"
+   }
   }
  },
  "portale": [
@@ -801,6 +1093,21 @@
      "name": "The O2 London",
      "url": "https://www.theo2.co.uk/",
      "notiz": "Tickets über AXS"
+    },
+    {
+     "name": "OVO Arena Wembley London",
+     "url": "https://www.ovoarena.co.uk/events",
+     "notiz": "früher Wembley Arena, Tickets über AXS (Pritam 2014)"
+    },
+    {
+     "name": "Co-op Live Manchester",
+     "url": "https://www.cooplive.com/events",
+     "notiz": "A. R. Rahman 2025, Arijit Singh 2024"
+    },
+    {
+     "name": "Utilita Arena Birmingham",
+     "url": "https://www.utilitaarenabham.co.uk/events",
+     "notiz": "A. R. Rahman 2025"
     },
     {
      "name": "Hallenstadion Zürich",
