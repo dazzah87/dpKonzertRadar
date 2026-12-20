@@ -1,6 +1,6 @@
 # dpKonzertRadar
 
-Kommende Konzerte von Maluma, Bad Bunny, Danny Ocean, Guitarricadelafuente und Arijit Singh in Deutschland, großen EU-Städten, Großbritannien und der Schweiz, mit Beleg zu jedem Termin, Ticketlinks und einer Liste der geprüften Quellen je Künstler.
+Kommende Konzerte von Maluma, Bad Bunny, Danny Ocean, Guitarricadelafuente, Arijit Singh, Pritam, Himesh Reshammiya, A. R. Rahman, Kendrick Lamar und Chefket in Deutschland, großen EU-Städten, Großbritannien und der Schweiz, mit Beleg zu jedem Termin, Ticketlinks und einer Liste der geprüften Quellen je Künstler.
 
 ## Ansehen
 

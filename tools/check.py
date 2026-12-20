@@ -119,6 +119,10 @@ def pruefe_kuenstler(K):
             url_pflicht(qwo, q.get("url"))
             if not q.get("ergebnis"):
                 warn(qwo, "ergebnis fehlt: was hat die Quelle bei der Prüfung gezeigt?")
+            g = q.get("geprueft")
+            if g is not None:
+                if not re.match(r"^\d{4}-\d{2}-\d{2}$", str(g)):
+                    err(qwo, f"geprueft muss JJJJ-MM-TT sein ({g!r})")
         for i, w in enumerate((x.get("vorverkauf") or {}).get("wege") or [], 1):
             wwo = f"{wo}, Presale-Weg {i}"
             url_optional(wwo, w.get("url"))

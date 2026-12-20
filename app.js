@@ -175,15 +175,18 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
   // Foto nur aus img/ (lokal, freie Lizenz) mit Bildnachweis; ohne Foto bleibt der farbige Punkt
   const foto=x=>{const f=x.foto;return f&&/^img\/[a-z0-9_-]+\.(webp|jpg|png)$/.test(f.datei||'')?f:null};
   const credit=f=>`<p class="cr">Foto: ${/^https:\/\//.test(f.quelle||'')?lk(f.quelle,f.urheber||'Wikimedia Commons'):esc(f.urheber||'')}, ${/^https:\/\//.test(f.lizenz_url||'')?lk(f.lizenz_url,f.lizenz||'Lizenz'):esc(f.lizenz||'')}${f.bearbeitet?', '+esc(f.bearbeitet):''}</p>`;
-  const card=(k,x,body,id)=>{const f=foto(x);return `<section class="sc${f?' has-ph':''}"${id?` id="${id}"`:''}><div class="sc-h">${f?`<img class="ph" src="${esc(f.datei)}" alt="" width="64" height="64" loading="lazy" decoding="async" style="--c:${col(x.farbe)}">`:''}<div><h3>${f?'':`<span class="dot" style="background:${col(x.farbe)}"></span>`}${esc(x.name)}</h3><div class="meta">${esc(x.status)}</div></div></div>${body}${f?credit(f):''}</section>`};
+  // Karte: sichtbar nur Foto, Name und Kurztext; alles andere klappt man über den Kopf auf
+  const card=(k,x,body,id)=>{const f=foto(x);return `<section class="sc${f?' has-ph':''}"${id?` id="${id}"`:''}><details class="sd"><summary class="sc-h">${f?`<img class="ph" src="${esc(f.datei)}" alt="" width="64" height="64" loading="lazy" decoding="async" style="--c:${col(x.farbe)}">`:''}<div><h3>${f?'':`<span class="dot" style="background:${col(x.farbe)}"></span>`}${esc(x.name)}</h3><div class="meta">${esc(x.status)}</div></div><svg class="ic chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></summary><div class="sb">${body}</div></details>${f?credit(f):''}</section>`};
   $('tipps-list').innerHTML=Object.keys(A).map(k=>{const x=A[k];return card(k,x,presale(k,x)||'<p class="ps" style="margin-top:12px">Für diesen Künstler ist noch kein Presale-Weg belegt.</p>')}).join('');
   // Quellen als Künstlerkarte: Zahlen oben, Treffer kurz, Quellen ohne Treffer eingeklappt als Namen
-  const hitc=c=>`<div class="qt">${qlk(c)}<span>${esc(c.ergebnis)}</span></div>`;
-  const chip=c=>c.link===false?`<span class="qc">${esc(c.name)}</span>`:lk(c.url,c.name,'qc');
+  // geprueft = Datum der letzten Prüfung dieser Quelle (JJJJ-MM-TT)
+  const gp=c=>iso(c.geprueft)?`geprüft am ${dfmt(c.geprueft)}`:'';
+  const hitc=c=>`<div class="qt">${qlk(c)}<span>${esc(c.ergebnis)}${gp(c)?` <small class="qg">${gp(c)}</small>`:''}</span></div>`;
+  const chip=c=>{const t=esc([c.ergebnis,gp(c)].filter(Boolean).join(' · '));return c.link===false?`<span class="qc" title="${t}">${esc(c.name)}</span>`:lk(c.url,c.name,'qc').replace('<a ',`<a title="${t}" `)};
   $('srcs').innerHTML=ks.map(k=>{const x=A[k],q=encodeURIComponent(x.suchbegriff||x.name),list=x.quellen||[],hit=list.filter(c=>c.treffer),rest=list.filter(c=>!c.treffer);
    return card(k,x,`<div class="qn"><div><b>${list.length}</b><span>Quellen geprüft</span></div><div class="${hit.length?'on':''}"><b>${hit.length}</b><span>mit Treffer</span></div></div>`+
     (hit.length?`<details class="qd"><summary>${hit.length} Quellen mit Treffer</summary><div class="qts">${hit.map(hitc).join('')}</div></details>`:'<p class="qnone">Keine Quelle nennt einen Termin im Gebiet.</p>')+
-    (rest.length?`<details class="qd"><summary>${rest.length} Quellen ohne Treffer</summary><p class="qcs">${rest.map(chip).join('')}</p></details>`:'')+
+    (rest.length?`<details class="qd"><summary>${rest.length} Quellen ohne Treffer${(g=>g?` <small class="qg">zuletzt geprüft am ${dfmt(g)}</small>`:'')(rest.map(c=>iso(c.geprueft)).sort().pop())}</summary><p class="qcs">${rest.map(chip).join('')}</p></details>`:'')+
     `<nav class="qa-s" aria-label="Social Media von ${esc(x.name)}">${social(x,q)}</nav>`,'q-'+key(k))}).join('');
  }
 
@@ -310,7 +313,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
   document.querySelectorAll('#menu a').forEach(a=>a.dataset.to===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   document.querySelector('#menu [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   document.title=(v==='termine'?'':TITLES[v]+' · ')+'Konzert-Radar';
-  if(t)t.scrollIntoView();else if(nav&&changed)scrollTo(0,0);
+  if(t){const d=t.matches('details')?t:t.querySelector('details.sd');if(d)d.open=true;t.scrollIntoView()}else if(nav&&changed)scrollTo(0,0);
   if(nav&&changed&&!t)focusView();
  }
  // Filterwechsel mit View Transition, sonst sofort neu zeichnen

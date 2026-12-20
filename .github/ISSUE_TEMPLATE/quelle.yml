@@ -22,6 +22,11 @@ body:
         - Danny Ocean
         - Guitarricadelafuente
         - Arijit Singh
+        - Pritam
+        - Himesh Reshammiya
+        - A. R. Rahman
+        - Kendrick Lamar
+        - Chefket
     validations:
       required: true
   - type: textarea
