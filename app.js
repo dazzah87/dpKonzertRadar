@@ -91,17 +91,21 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
 
  // Kalenderdatei (.ics) im Browser erzeugen, ohne fremden Dienst
  let dl=null;try{window.claude?.use?.('downloads').then(x=>{dl=x},()=>{})}catch(e){}
- const icsEsc=s=>String(s??'').replace(/[\\;,]/g,c=>'\\'+c).replace(/\n/g,'\\n');
+ const icsEsc=s=>String(s??'').replace(/[\\;,]/g,c=>'\\'+c).replace(/\r\n|\r|\n/g,'\\n');
  // Zeitzone je Land: `zeit` ist die Ortszeit der Halle (Verkaufsstarts sind deutsche Zeit)
  const TZ={'Europe/Berlin':['+0100','+0200','CET','CEST','02','03'],'Europe/London':['+0000','+0100','GMT','BST','01','02'],'Europe/Lisbon':['+0000','+0100','WET','WEST','01','02'],'Europe/Dublin':['+0000','+0100','GMT','IST','01','02'],'Europe/Helsinki':['+0200','+0300','EET','EEST','03','04']};
  const LTZ={'Großbritannien':'Europe/London','Vereinigtes Königreich':'Europe/London','England':'Europe/London','Schottland':'Europe/London','Wales':'Europe/London','Nordirland':'Europe/London','Portugal':'Europe/Lisbon','Irland':'Europe/Dublin','Finnland':'Europe/Helsinki','Griechenland':'Europe/Helsinki','Rumänien':'Europe/Helsinki','Bulgarien':'Europe/Helsinki','Estland':'Europe/Helsinki','Lettland':'Europe/Helsinki','Litauen':'Europe/Helsinki','Zypern':'Europe/Helsinki'};
  const vtz=(id)=>{const[a,b,n1,n2,h1,h2]=TZ[id];return `BEGIN:VTIMEZONE\r\nTZID:${id}\r\nBEGIN:DAYLIGHT\r\nTZOFFSETFROM:${a}\r\nTZOFFSETTO:${b}\r\nTZNAME:${n2}\r\nDTSTART:19700329T${h1}0000\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nTZOFFSETFROM:${b}\r\nTZOFFSETTO:${a}\r\nTZNAME:${n1}\r\nDTSTART:19701025T${h2}0000\r\nRRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n`};
  // Zeilen über 75 Byte falten (RFC 5545)
  const fold=t=>t.split('\r\n').map(l=>{const enc=new TextEncoder(),P=[];let cur='',n=0;for(const ch of l){const b=enc.encode(ch).length;if(n+b>(P.length?74:75)){P.push(cur);cur='';n=0}cur+=ch;n+=b}P.push(cur);return P.join('\r\n ')}).join('\r\n');
- function ics(e){
-  const x=A[e.kuenstler],id=key((e.kuenstler+'-'+e.stadt+'-'+(e.datum_iso||'offen')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/\s+/g,'-')),stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',ev=[];
+ const icsId=e=>key((e.kuenstler+'-'+e.stadt+'-'+(e.datum_iso||'offen')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/\s+/g,'-'));
+ // Alle Abende einer Zeile landen in einer einzigen Datei (mehrere Downloads blockieren Safari und Firefox oft)
+ function ics(list){
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',ev=[],used=new Set(['Europe/Berlin']),id=icsId(list[0]);
+  for(const e of list){
+  const x=A[e.kuenstler],id=icsId(e);
   const where=[e.halle,e.stadt].filter(Boolean).join(', ');
-  const tz=LTZ[e.land]||'Europe/Berlin',used=new Set(['Europe/Berlin']);
+  const tz=LTZ[e.land]||'Europe/Berlin';
   if(iso(e.datum_iso)){const z=/^(\d{2}):(\d{2})$/.exec(e.zeit||'');
    // Mit Uhrzeit und datum_bis: ein Eintrag je Abend
    const days=[e.datum_iso];if(z)for(let d=addDays(e.datum_iso,1),i=0;iso(e.datum_bis)&&d<=e.datum_bis&&i<31;d=addDays(d,1),i++)days.push(d);
@@ -109,6 +113,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
    days.forEach((day,j)=>ev.push(`BEGIN:VEVENT\r\nUID:${id}${j?'-'+j:''}@konzert-radar\r\nDTSTAMP:${stamp}\r\n${z?`DTSTART;TZID=${tz}:${day.replace(/-/g,'')}T${z[1]}${z[2]}00\r\nDURATION:PT3H`:`DTSTART;VALUE=DATE:${e.datum_iso.replace(/-/g,'')}\r\nDTEND;VALUE=DATE:${addDays(last(e)||e.datum_iso,1).replace(/-/g,'')}`}\r\nSUMMARY:${icsEsc(x.name+' in '+e.stadt)}\r\nLOCATION:${icsEsc(where)}\r\nDESCRIPTION:${icsEsc(sl(e)[0]+'. '+(e.hinweis||''))}\r\nEND:VEVENT\r\n`))}
   sales(e).forEach((v,i)=>{const t=v.start.replace(/[-:]/g,'')+'00';
    ev.push(`BEGIN:VEVENT\r\nUID:${id}-vk${i}@konzert-radar\r\nDTSTAMP:${stamp}\r\nDTSTART;TZID=Europe/Berlin:${t}\r\nDURATION:PT30M\r\nSUMMARY:${icsEsc((v.art||'Vorverkauf')+': '+x.name+' '+e.stadt)}\r\nDESCRIPTION:${icsEsc((v.weg||'')+(/^https:\/\//.test(v.url||'')?' '+v.url:''))}\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${icsEsc((v.art||'Vorverkauf')+' startet gleich')}\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\nEND:VEVENT\r\n`)});
+  }
   if(!ev.length)return;
   const txt=fold('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Konzert-Radar//DE\r\nCALSCALE:GREGORIAN\r\n'+[...used].map(vtz).join('')+ev.join('')+'END:VCALENDAR')+'\r\n';
   // In der Claude-Vorschau geht ein Download nur über die Plattform; auf GitHub Pages über einen normalen Link
@@ -138,7 +143,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
   lead.push(deN?(deFest?`${deFest} davon bestätigt`:'Noch keiner bestätigt')+`, ${euN} in ganz Europa.`:'In Deutschland ist noch nichts angekündigt.');
   if(soon[0])lead.push(`Nächster Vorverkauf: ${A[soon[0].e.kuenstler].name} ${soon[0].e.stadt}, ${tfmt(soon[0].v.start)}.`);
   $('lead').textContent=lead.join(' ');
-  const ps=sales(pick),next=ps.find(v=>v.start>nowBerlin),run=ps.find(v=>v.start<=nowBerlin);
+  const ps=sales(pick).slice().sort((a,b)=>a.start<b.start?-1:1),next=ps.find(v=>v.start>nowBerlin),run=ps.find(v=>v.start<=nowBerlin);
   $('tk-l').textContent=pick.entfernung==='in Berlin'?'Dein nächstes Konzert':pick.land==='Deutschland'?'Nächstes Konzert in Deutschland':'Nächstes Konzert in Europa';
   $('tk-c').textContent=x.name;
   $('tk-w').textContent=pick.stadt+(pick.land&&pick.land!=='Deutschland'?', '+pick.land:'')+(pick.tour?' · '+pick.tour:'');
@@ -325,7 +330,7 @@ Promise.allSettled([getJ('data/kuenstler.json'),getJ('data/termine.json'),getJ('
  $('land').addEventListener('change',e=>{st.land=e.target.value;go()});
  $('reset').addEventListener('click',reset);
  $('lg').addEventListener('click',()=>{const o=$('hint').hidden;$('hint').hidden=!o;$('lg').setAttribute('aria-expanded',String(o))});
- $('list').addEventListener('click',e=>{if(e.target.closest('[data-reset]'))reset();const c=e.target.closest('[data-ics]');if(c){const ev=ALL[+c.dataset.ics];const k=[ev.kuenstler,ev.stadt,ev.halle].join('|');ALL.filter(v=>[v.kuenstler,v.stadt,v.halle].join('|')===k&&!isPast(v)&&(v===ev||iso(v.datum_iso))).forEach((v,i)=>setTimeout(()=>ics(v),i*300))}});
+ $('list').addEventListener('click',e=>{if(e.target.closest('[data-reset]'))reset();const c=e.target.closest('[data-ics]');if(c){const ev=ALL[+c.dataset.ics];const k=[ev.kuenstler,ev.stadt,ev.halle].join('|');const known=iso(ev.datum_iso)&&ev.halle&&!/noch nicht bekannt|vermutet/.test(ev.halle);ics(known?ALL.filter(v=>[v.kuenstler,v.stadt,v.halle].join('|')===k&&!isPast(v)&&iso(v.datum_iso)):[ev])}});
  addEventListener('claude:export',e=>e.detail.setRows('#list',E.map(x=>({Künstler:A[x.kuenstler].name,Datum:iso(x.datum_iso)?dfmt(x.datum_iso)+(iso(x.datum_bis)?' bis '+dfmt(x.datum_bis):''):x.datum+' ('+x.datum_info+')',Stadt:x.stadt,Land:x.land,Halle:x.halle,Status:sl(x)[0],Vorverkauf:sales(x).map(v=>(v.art||'Vorverkauf')+' '+v.start).join('; '),Hinweis:x.hinweis,Belege:(x.belege||[]).filter(k=>own(src,k)&&https(src[k].url)).map(k=>src[k].url).join(' '),Tickets:x.tickets?.some(t=>https(t.url))?x.tickets.filter(t=>https(t.url)).map(t=>t.url).join(' '):'noch kein Verkauf'}))));
  head();
  portale();

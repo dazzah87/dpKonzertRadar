@@ -62,7 +62,7 @@ Regeln:
 - **Jeder Termin braucht mindestens einen Beleg** in `belege`. Die Seite setzt das selbst durch: Ein Termin ohne gültigen Beleg (Schlüssel, der in `belege` von `termine.json` steht und eine `https://`-Adresse hat) wird **ausgeblendet**, auch aus Kopfzeile, Zählern und Kalender. Oben erscheint dann der Hinweis „X Termine ohne Beleg ausgeblendet“ mit Künstler und Stadt, dazu je Termin ein `console.warn`. Taucht der Hinweis auf, den Beleg nachtragen oder den Termin entfernen.
 - **Schwache Quellen kennzeichnen:** Aggregatoren, SEO- und Spekulationsseiten ohne eigene Recherche (z. B. karlobag, whoistouring, catchmovement, basket-mag) und Wiederverkäufer bekommen in `belege` `"schwach": true`. Hat ein Termin nur solche Belege, zeigt die Seite „nur schwache Quelle“. Ein Termin mit nur schwachen Quellen darf höchstens `unb` oder `ger` sein. Presse (Billboard, Consequence, La Ganzúa …), Songkick/Bandsintown, Hallen, Veranstalter, Erstverkäufer und offizielle Seiten sind nicht schwach.
 - **Quelle, die weiterleitet oder nicht mehr erreichbar ist:** in `belege` bzw. `quellen` `"link": false` setzen. Die Seite nennt sie dann nur als Text („nicht verlinkt, leitet weiter“), damit niemand auf einer unbekannten Seite landet. Die `url` bleibt als Nachweis in den Daten.
-- **Ticketlinks** gehören nach `tickets`, sobald es Tickets gibt. Erstverkauf (Eventim, Ticketmaster, AXS, Halle, offizielle Seite) zuerst nennen; Wiederverkauf (viagogo, StubHub, HelloTickets, eventworld) mit `"wiederverkauf": true` kennzeichnen (die Seite zeigt sie heller mit „Aufpreis“).
+- **Ticketlinks** gehören nach `tickets`, sobald es Tickets gibt. Erstverkauf (Eventim, Ticketmaster, AXS, Halle, offizielle Seite) zuerst nennen; Wiederverkauf (viagogo, StubHub, HelloTickets, eventworld, fanSALE, Twickets, TicketSwap) mit `"wiederverkauf": true` kennzeichnen (die Seite zeigt sie heller mit „Aufpreis“).
 - **Status ehrlich setzen:**
   - `ger` = Gerücht/Spekulation, kein offizieller Hinweis.
   - `unb` = Stadt oder Datum gelistet (Portal, Songkick, Presse), aber nicht offiziell bestätigt.
@@ -128,7 +128,7 @@ Neue Datenfelder: zuerst hier beschreiben, dann in `app.js` auswerten und in `to
 - **MAJOR** (1.0.0 → 2.0.0): Änderung, nach der alte Datendateien oder gespeicherte Filter nicht mehr passen.
 - Reine Datenaktualisierungen (tägliche Prüfung, neue Termine) ändern die Versionsnummer **nicht**; sie sind am Commit-Hash und am „Stand“ erkennbar.
 
-**Veröffentlichen:** Settings → Pages → Source „GitHub Actions“. `pages.yml` läuft bei jedem Push auf `main`, führt `tools/check.py` aus (bei Fehlern wird nichts veröffentlicht), kopiert nur die Seitendateien (`index.html`, `app.js`, `data/`, `fonts/`, `icons/`, `img/`, `favicon.ico`, `manifest.webmanifest`, `feed.xml`, `LICENSE`, `.nojekyll`, `version.json`) nach `_site` und lädt sie hoch. Neue Dateien, die die Seite braucht, dort in die Kopierliste aufnehmen. Actions nur mit vollem Commit-Hash.
+**Veröffentlichen:** Settings → Pages → Source „GitHub Actions“. `pages.yml` läuft bei jedem Push auf `main`, führt `tools/check.py` aus (bei Fehlern wird nichts veröffentlicht), kopiert nur die Seitendateien (`index.html`, `app.js`, `data/`, `fonts/`, `icons/`, `img/`, `favicon.ico`, `manifest.webmanifest`, `feed.xml`, `LICENSE`, `.nojekyll`, `version.json`) nach `_site` und lädt sie hoch. Neue Dateien, die die Seite braucht, dort in die Kopierliste aufnehmen. Actions nur mit vollem Commit-Hash; `.github/dependabot.yml` schlägt monatlich Updates als PR vor.
 
 ## Prüfen vor dem Commit
 
