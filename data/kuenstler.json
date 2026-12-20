@@ -806,6 +806,31 @@
      "name": "Hallenstadion Zürich",
      "url": "https://hallenstadion.ch/events/",
      "notiz": "Veranstaltungskalender"
+    },
+    {
+     "name": "Accor Arena Paris",
+     "url": "https://www.accorarena.com/fr",
+     "notiz": "eigene Ticketkasse (billetterie.accorarena.com)"
+    },
+    {
+     "name": "Ziggo Dome Amsterdam",
+     "url": "https://www.ziggodome.nl/",
+     "notiz": "Halle von Live Nation, Veranstaltungskalender"
+    },
+    {
+     "name": "Rotterdam Ahoy",
+     "url": "https://www.ahoy.nl/en/events",
+     "notiz": "Veranstaltungskalender, dort trat Arijit Singh schon auf"
+    },
+    {
+     "name": "AFAS Dome Antwerpen",
+     "url": "https://www.afas-dome.be/",
+     "notiz": "früher Sportpaleis, Veranstaltungskalender"
+    },
+    {
+     "name": "Movistar Arena Madrid",
+     "url": "https://www.movistararena.es/",
+     "notiz": "Konzertkalender mit Ticketlinks"
     }
    ]
   },
@@ -924,6 +949,26 @@
      "name": "Entradas.com",
      "url": "https://www.entradas.com/",
      "notiz": "Spanien"
+    },
+    {
+     "name": "Ticketmaster Spanien",
+     "url": "https://www.ticketmaster.es/",
+     "notiz": "Erstverkauf, Spanien"
+    },
+    {
+     "name": "Ticketmaster Frankreich",
+     "url": "https://www.ticketmaster.fr/",
+     "notiz": "Erstverkauf, Frankreich"
+    },
+    {
+     "name": "Ticketmaster Niederlande",
+     "url": "https://www.ticketmaster.nl/",
+     "notiz": "Erstverkauf, Niederlande"
+    },
+    {
+     "name": "Ticketmaster Belgien",
+     "url": "https://www.ticketmaster.be/",
+     "notiz": "Erstverkauf, Belgien"
     }
    ]
   },
