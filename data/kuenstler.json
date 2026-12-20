@@ -1142,6 +1142,190 @@
    ]
   },
   {
+   "kategorie": "Hallen und Clubs in Berlin",
+   "hinweis": "Eigener Spielplan je Halle. Am 20.12.2026 stand bei keiner ein Termin der Künstler.",
+   "eintraege": [
+    {
+     "name": "Tempodrom",
+     "url": "https://www.tempodrom.de/programm-und-tickets/",
+     "notiz": "Kreuzberg"
+    },
+    {
+     "name": "Uber Eats Music Hall",
+     "url": "https://www.uber-eats-music-hall.de/events",
+     "notiz": "Friedrichshain, neben der Uber Arena"
+    },
+    {
+     "name": "Columbiahalle",
+     "url": "https://www.columbiahalle.berlin/veranstaltungen.html",
+     "notiz": "Tempelhof"
+    },
+    {
+     "name": "Velodrom",
+     "url": "https://www.velodrom.de/",
+     "notiz": "Prenzlauer Berg"
+    },
+    {
+     "name": "Max-Schmeling-Halle",
+     "url": "https://www.max-schmeling-halle.de/",
+     "notiz": "Prenzlauer Berg"
+    },
+    {
+     "name": "Waldbühne",
+     "url": "https://www.waldbuehne-berlin.de/",
+     "notiz": "Open Air, Sommer"
+    },
+    {
+     "name": "Olympiastadion",
+     "url": "https://olympiastadion.berlin/",
+     "notiz": "Stadionkonzerte"
+    },
+    {
+     "name": "Huxleys Neue Welt",
+     "url": "https://huxleysneuewelt.de/",
+     "notiz": "Neukölln"
+    },
+    {
+     "name": "Astra Kulturhaus",
+     "url": "https://www.astra-berlin.de/",
+     "notiz": "Friedrichshain"
+    },
+    {
+     "name": "Festsaal Kreuzberg",
+     "url": "https://festsaal-kreuzberg.de/de",
+     "notiz": "Treptow, Club"
+    },
+    {
+     "name": "SO36",
+     "url": "https://www.so36.com/tickets",
+     "notiz": "Kreuzberg, Club"
+    }
+   ]
+  },
+  {
+   "kategorie": "Hallen und Clubs in Deutschland",
+   "hinweis": "Eigener Spielplan je Halle. Am 20.12.2026 stand bei keiner ein Termin der Künstler.",
+   "eintraege": [
+    {
+     "name": "Palladium Köln",
+     "url": "https://www.palladium-koeln.de/"
+    },
+    {
+     "name": "E-Werk Köln",
+     "url": "https://www.e-werk-cologne.com/"
+    },
+    {
+     "name": "Live Music Hall Köln",
+     "url": "https://www.livemusichall.de/"
+    },
+    {
+     "name": "Große Freiheit 36 Hamburg",
+     "url": "https://grossefreiheit36.de/",
+     "notiz": "Club"
+    },
+    {
+     "name": "Backstage München",
+     "url": "https://www.backstage.eu/",
+     "notiz": "Club"
+    },
+    {
+     "name": "Jahrhunderthalle Frankfurt",
+     "url": "https://www.myticket-jahrhunderthalle.de/",
+     "notiz": "Tickets über myticket"
+    },
+    {
+     "name": "Batschkapp Frankfurt",
+     "url": "https://www.batschkapp.net/",
+     "notiz": "Club"
+    },
+    {
+     "name": "Mitsubishi Electric Halle Düsseldorf",
+     "url": "https://www.mitsubishi-electric-halle.de/"
+    },
+    {
+     "name": "Porsche-Arena und Schleyerhalle Stuttgart",
+     "url": "https://www.hallenduo.de/de/home",
+     "notiz": "gemeinsamer Spielplan"
+    },
+    {
+     "name": "Quarterback Immobilien Arena Leipzig",
+     "url": "https://www.quarterback-immobilien-arena.de/startseite"
+    },
+    {
+     "name": "SAP Arena Mannheim",
+     "url": "https://saparena.de/"
+    },
+    {
+     "name": "Rudolf Weber-Arena Oberhausen",
+     "url": "https://www.rudolf-weber-arena.de/events-tickets/events/"
+    }
+   ]
+  },
+  {
+   "kategorie": "Hallen und Clubs in UK, Niederlande, Frankreich und Spanien",
+   "hinweis": "Eigener Spielplan je Halle. Am 20.12.2026 stand bei keiner ein Termin der Künstler.",
+   "eintraege": [
+    {
+     "name": "Wembley Stadium London",
+     "url": "https://www.wembleystadium.com/events",
+     "notiz": "Stadionkonzerte"
+    },
+    {
+     "name": "Eventim Apollo London",
+     "url": "https://www.eventimapollo.com/"
+    },
+    {
+     "name": "Roundhouse London",
+     "url": "https://www.roundhouse.org.uk/whats-on/"
+    },
+    {
+     "name": "AO Arena Manchester",
+     "url": "https://www.ao-arena.com/"
+    },
+    {
+     "name": "AFAS Live Amsterdam",
+     "url": "https://www.afaslive.nl/agenda"
+    },
+    {
+     "name": "Johan Cruijff ArenA Amsterdam",
+     "url": "https://www.johancruijffarena.nl/home/",
+     "notiz": "Stadionkonzerte"
+    },
+    {
+     "name": "Melkweg Amsterdam",
+     "url": "https://www.melkweg.nl/nl/",
+     "notiz": "Club"
+    },
+    {
+     "name": "Plenitude Arena Paris",
+     "url": "https://www.plenitudearena.com/",
+     "notiz": "früher Paris La Défense Arena"
+    },
+    {
+     "name": "Zénith Paris",
+     "url": "https://le-zenith.com/"
+    },
+    {
+     "name": "L'Olympia Paris",
+     "url": "https://www.olympiahall.com/"
+    },
+    {
+     "name": "Stade de France",
+     "url": "https://www.stadefrance.com/fr",
+     "notiz": "Saint-Denis bei Paris, Stadionkonzerte"
+    },
+    {
+     "name": "Roig Arena Valencia",
+     "url": "https://www.roigarena.com/es/"
+    },
+    {
+     "name": "Razzmatazz Barcelona",
+     "url": "https://www.salarazzmatazz.com/",
+     "notiz": "Club"
+    }
+   ]
+  },
+  {
    "kategorie": "Fan- und Künstlershops",
    "eintraege": [
     {
