@@ -728,6 +728,83 @@
    ]
   },
   {
+   "kategorie": "Veranstalter in Deutschland und Europa",
+   "hinweis": "Melden Termine oft vor den Ticketportalen. Verkauft wird meist über die genannten Portale.",
+   "eintraege": [
+    {
+     "name": "FKP Scorpio",
+     "url": "https://www.fkpscorpio.de/",
+     "notiz": "Konzertveranstalter (Hamburg), Tickets über Eventim"
+    },
+    {
+     "name": "DEAG",
+     "url": "https://www.deag.de/events/",
+     "notiz": "Konzertveranstalter (Berlin), Tickets über myticket.de und Gigantic"
+    },
+    {
+     "name": "Semmel Concerts",
+     "url": "https://semmel.de/",
+     "notiz": "Konzertveranstalter (Bayreuth), Ticketlinks je Tour"
+    },
+    {
+     "name": "MCT Agentur",
+     "url": "https://www.mct-agentur.com/",
+     "notiz": "Konzertveranstalter (Berlin), Tickets über Eventim"
+    },
+    {
+     "name": "Karsten Jahnke",
+     "url": "https://www.kj.de/",
+     "notiz": "Konzertveranstalter (Hamburg), eigener Ticketshop"
+    },
+    {
+     "name": "AEG Presents",
+     "url": "https://www.aegpresents.co.uk/",
+     "notiz": "Konzertveranstalter (Großbritannien und Europa), Tickets über AXS"
+    }
+   ]
+  },
+  {
+   "kategorie": "Große Hallen",
+   "hinweis": "Der Spielplan der Halle zeigt neue Konzerte oft zuerst.",
+   "eintraege": [
+    {
+     "name": "Uber Arena Berlin",
+     "url": "https://www.uber-arena.de/events",
+     "notiz": "Tickets über AXS"
+    },
+    {
+     "name": "LANXESS arena Köln",
+     "url": "https://www.lanxess-arena.de/",
+     "notiz": "eigener Ticketshop und KölnTicket"
+    },
+    {
+     "name": "Barclays Arena Hamburg",
+     "url": "https://www.barclays-arena.de/events",
+     "notiz": "Tickets über AXS"
+    },
+    {
+     "name": "Olympiapark München",
+     "url": "https://www.olympiapark.de/de",
+     "notiz": "Olympiahalle und Olympiastadion, Veranstaltungskalender"
+    },
+    {
+     "name": "SAP Garden München",
+     "url": "https://www.sapgarden.com/de/kalender/events",
+     "notiz": "Veranstaltungskalender"
+    },
+    {
+     "name": "The O2 London",
+     "url": "https://www.theo2.co.uk/",
+     "notiz": "Tickets über AXS"
+    },
+    {
+     "name": "Hallenstadion Zürich",
+     "url": "https://hallenstadion.ch/events/",
+     "notiz": "Veranstaltungskalender"
+    }
+   ]
+  },
+  {
    "kategorie": "Fan- und Künstlershops",
    "eintraege": [
     {
