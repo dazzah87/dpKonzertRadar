@@ -72,11 +72,11 @@ h1{font:400 clamp(36px,5.4vw,58px)/1.04 Anton,Impact,sans-serif;margin:0;letter-
 .stub b{font:400 28px/1 Anton,Impact,sans-serif;writing-mode:vertical-rl;transform:rotate(180deg);color:var(--red)}
 .stub span{font-size:13px;color:#7a6267;line-height:1.2}
 
-/* Filterleiste: eine ruhige Zeile, alle Bedienelemente 40px hoch */
+/* Filterleiste: Künstler links (dürfen umbrechen), Land und Stufe fest rechts oben; alle Bedienelemente 40px hoch */
 .artists{background:var(--deep);padding:14px 0 10px;color:#fff;--fl:rgba(255,255,255,.22);--fm:#f3c9d2}
-.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 12px}
 .arow{display:flex;gap:6px;flex-wrap:wrap}
-.fsel{display:flex;align-items:center;gap:6px;padding-left:12px;margin-left:6px;border-left:1px solid var(--fl)}
+.fsel{display:flex;align-items:center;gap:6px;padding-left:12px;border-left:1px solid var(--fl);min-height:40px}
 .fsel[hidden],.fmeta[hidden]{display:none}
 .artists select{min-height:40px;height:40px;font:600 14px Archivo,sans-serif;padding:0 32px 0 14px;background-color:transparent;background-position:right 12px center;border:1px solid var(--fl);color:#fff}
 .artists select:hover{border-color:rgba(255,255,255,.5)}
@@ -97,7 +97,6 @@ h1{font:400 clamp(36px,5.4vw,58px)/1.04 Anton,Impact,sans-serif;margin:0;letter-
 .ab:hover{border-color:rgba(255,255,255,.5)}
 .ab[aria-pressed=true]{background:#fff;color:#1b1013;border-color:#fff}
 .ab b{font-weight:600}
-.ab .dot{width:9px;height:9px}
 .ab .n{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--fm,#f3c9d2)}
 .ab .n.zero{color:#e6a3b2;font-weight:400}
 .ab[aria-pressed=true] .n{color:#6b5a5f}
