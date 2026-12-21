@@ -30,6 +30,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,syste
 a{color:inherit}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+/* Überschriften bekommen beim Seitenwechsel nur für Screenreader den Fokus: kein Rahmen */
+[tabindex="-1"]:focus{outline:none}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left,0px))}
 
 /* Kopf */
@@ -311,6 +313,12 @@ footer p{margin:0}footer a{color:inherit}
 .links a.tk.rs::after{content:" · Aufpreis";font-weight:400;color:var(--mut)}
 .feed{font-weight:600;font-size:15px}
 details.sc summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style-position:outside}
+.pk>summary{list-style:none;justify-content:space-between}
+.pk>summary::-webkit-details-marker{display:none}
+.pk>summary h3{display:block;margin:0;font-size:21px;line-height:1.15}
+.pk>summary .meta{font:400 15px Archivo,sans-serif;margin-left:4px;white-space:nowrap}
+.pk .chev{flex:none;color:var(--mut);transition:transform .2s}
+.pk[open] .chev{transform:rotate(180deg)}
 .sg{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;background:var(--soft);border-radius:14px;padding:18px}
 .sg input{font:16px Archivo,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:min(100%,340px)}
 .sg .sg-n{flex:1 1 260px}.sg .sg-n input{width:100%}
