@@ -131,10 +131,8 @@ def pruefe_kuenstler(K):
             url_pflicht(qwo, q.get("url"))
             if not q.get("ergebnis"):
                 warn(qwo, "ergebnis fehlt: was hat die Quelle bei der Prüfung gezeigt?")
-            g = q.get("geprueft")
-            if g is not None:
-                if not re.match(r"^\d{4}-\d{2}-\d{2}$", str(g)):
-                    err(qwo, f"geprueft muss JJJJ-MM-TT sein ({g!r})")
+            if "geprueft" in q:
+                datum(qwo, "geprueft", q.get("geprueft"))
         for i, w in enumerate((x.get("vorverkauf") or {}).get("wege") or [], 1):
             wwo = f"{wo}, Presale-Weg {i}"
             url_optional(wwo, w.get("url"))
@@ -157,10 +155,46 @@ def pruefe_kuenstler(K):
         for netz, handle in (x.get("social") or {}).items():
             if handle and not re.match(r"^[A-Za-z0-9._-]{1,60}$", str(handle)):
                 err(f"{wo}, social.{netz}", f"nur der Handle ohne @ und ohne Adresse ({handle!r})")
-    for i, c in enumerate(K.get("portale") or [], 1):
-        for e in c.get("eintraege") or []:
-            url_pflicht(f"Ticketportale, {c.get('kategorie', i)}, {e.get('name', '?')}", e.get("url"))
+    if "portale" in K:
+        err("data/kuenstler.json", "portale gehören nach data/portale.json")
     return A
+
+
+# Arten der Portale; tools/plan.py ordnet ihnen die Prüftage zu
+ARTEN = {"erstanbieter", "regional", "club", "veranstalter", "halle", "shop", "ausland", "wiederverkauf",
+         "international", "referenz"}
+
+
+def pruefe_portale(P):
+    """data/portale.json: Kategorien mit art, Einträge mit https-Adresse, Hallen mit Stadt und Land."""
+    kats = P.get("portale")
+    if not isinstance(kats, list) or not kats:
+        err("data/portale.json", "portale fehlt oder ist leer")
+        return
+    namen = set()
+    for i, c in enumerate(kats, 1):
+        cwo = f"Ticketportale, {c.get('kategorie') or i}"
+        if not c.get("kategorie"):
+            err(cwo, "kategorie fehlt")
+        if c.get("art") not in ARTEN:
+            err(cwo, f"art unbekannt ({c.get('art')!r}), erlaubt: {', '.join(sorted(ARTEN))}")
+        for e in c.get("eintraege") or []:
+            wo = f"{cwo}, {e.get('name', '?')}"
+            if not e.get("name"):
+                err(wo, "name fehlt")
+            elif e["name"] in namen:
+                warn(wo, "steht doppelt in den Ticketportalen")
+            namen.add(e.get("name"))
+            url_pflicht(wo, e.get("url"))
+            if c.get("art") == "halle":
+                if not e.get("stadt"):
+                    err(wo, "stadt fehlt (Hallen brauchen Stadt und Land für den Prüfplan)")
+                if e.get("land") not in GEBIET:
+                    err(wo, f"land fehlt oder liegt außerhalb des Gebiets ({e.get('land')!r})")
+            if "geprueft" in e:
+                datum(wo, "geprueft", e.get("geprueft"))
+                if not e.get("ergebnis"):
+                    warn(wo, "geprueft ohne ergebnis: was hat die Seite gezeigt?")
 
 
 def pruefe_termine(T, A, stand):
@@ -336,12 +370,38 @@ def pruefe_seite():
         err("version.json", f"fehlt oder ist kein gültiges JSON ({e})")
 
 
+def pruefe_format():
+    """Alle data/*.json im festen Format (tools/fmt.py), damit Skripte sie sicher schreiben können."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import fmt
+    for name in fmt.abweichend():
+        err(name, "nicht im festen Format: python3 tools/fmt.py ausführen")
+
+
+def pruefe_formular(A):
+    """Die Künstlerliste im Issue-Formular „Quelle vorschlagen“ muss zu kuenstler.json passen."""
+    pfad = os.path.join(ROOT, ".github", "ISSUE_TEMPLATE", "quelle.yml")
+    try:
+        with open(pfad, encoding="utf-8") as f:
+            optionen = set(re.findall(r"^\s+- (.+)$", f.read(), re.M))
+    except OSError:
+        return
+    for x in A.values():
+        if x.get("name") and x["name"] not in optionen:
+            warn(".github/ISSUE_TEMPLATE/quelle.yml", f"{x['name']} fehlt in der Künstlerliste des Formulars")
+
+
 def main():
     K, T, L = lade("kuenstler.json"), lade("termine.json"), lade("aenderungen.json")
+    P = lade("portale.json")
     A = pruefe_kuenstler(K) if K else {}
     stand = pruefe_aenderungen(L, A) if L else ""
     if T:
         pruefe_termine(T, A, stand)
+    if P:
+        pruefe_portale(P)
+    pruefe_formular(A)
+    pruefe_format()
     pruefe_seite()
     for w in warnungen:
         print("WARNUNG", w)

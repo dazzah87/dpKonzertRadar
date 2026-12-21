@@ -11,10 +11,14 @@ Oben gibt es ein Menü mit fünf Unterseiten: **Termine** (Start), **Was ist neu
 ## Aktualisieren
 
 - `data/kuenstler.json`: Künstlerliste mit Presale-Tipps und geprüften Quellen. Künstler hinzufügen oder entfernen, ohne den Code anzufassen.
+- `data/portale.json`: Ticketportale, Veranstalter und Hallen mit Stadt, Land und Datum der letzten Prüfung.
 - `data/termine.json`: Termine mit Belegen und Ticketlinks.
 - `data/aenderungen.json`: Änderungsprotokoll und Datum der letzten Prüfung.
 - `feed.xml`: RSS-Feed der Änderungen, erzeugt mit `python3 tools/feed.py` nach jeder Prüfung. Mit einer Feed-App abonnieren, um bei neuen Terminen Bescheid zu bekommen.
-- `python3 tools/check.py`: prüft die Daten vor dem Veröffentlichen (Belege, Status, Datumsformate, Links). Bei „FEHLER“ erst beheben.
+- `python3 tools/check.py`: prüft die Daten vor dem Veröffentlichen (Belege, Status, Datumsformate, Links, JSON-Format). Bei „FEHLER“ erst beheben.
+- `python3 tools/fmt.py`: bringt alle JSON-Dateien in das feste Format.
+- `python3 tools/plan.py`: zeigt, welche Quellen heute dran sind.
+- `python3 -m unittest discover -s tools -p "test_*.py"`: Tests der Werkzeuge.
 
 Die Daten werden täglich neu geprüft. Regeln dafür stehen in [CLAUDE.md](CLAUDE.md).
 
@@ -24,7 +28,7 @@ Kein Tracking, keine Cookies, keine fremden Server. Im Browser werden nur die Fi
 
 ## Automatische Prüfung und Vorschläge
 
-- `.github/workflows/check.yml` führt `tools/check.py` bei jedem Push und Pull Request aus.
+- `.github/workflows/check.yml` führt `tools/check.py` und die Tests bei jedem Push und Pull Request aus.
 - `.github/ISSUE_TEMPLATE/quelle.yml` ist das Formular für „Quelle vorschlagen“. Nach dem Anlegen des Repos einmal das Label `quelle` erstellen.
 
 ## Version
