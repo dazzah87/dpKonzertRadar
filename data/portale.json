@@ -1,0 +1,782 @@
+{
+ "_hinweis": "Ticketportale, Veranstalter und Hallen für die Seite „Ticketportale“ und den Prüfplan (tools/plan.py). art legt den Prüftag fest, siehe CLAUDE.md.",
+ "portale": [
+  {
+   "kategorie": "Große Erstanbieter in Deutschland",
+   "art": "erstanbieter",
+   "eintraege": [
+    {
+     "name": "Eventim",
+     "url": "https://www.eventim.de/",
+     "notiz": "Marktführer, inkl. Eventim Light"
+    },
+    {
+     "name": "Ticket Online",
+     "url": "https://www.ticketonline.de/",
+     "notiz": "CTS-Eventim-Gruppe (Ticket Online Consulting GmbH), Erstverkauf"
+    },
+    {
+     "name": "Ticketmaster",
+     "url": "https://www.ticketmaster.de/",
+     "notiz": "gehört zu Live Nation"
+    },
+    {
+     "name": "Live Nation",
+     "url": "https://www.livenation.de/",
+     "notiz": "Konzertveranstalter, Tickets über Ticketmaster"
+    },
+    {
+     "name": "Reservix",
+     "url": "https://www.reservix.de/"
+    },
+    {
+     "name": "ADticket",
+     "url": "https://www.adticket.de/",
+     "notiz": "Reservix-Gruppe"
+    },
+    {
+     "name": "myticket.de",
+     "url": "https://www.myticket.de/",
+     "notiz": "DEAG"
+    },
+    {
+     "name": "See Tickets",
+     "url": "https://www.seetickets.com/",
+     "notiz": "gehört zu CTS Eventim"
+    }
+   ]
+  },
+  {
+   "kategorie": "Regionale Anbieter in Deutschland",
+   "art": "regional",
+   "eintraege": [
+    {
+     "name": "München Ticket",
+     "url": "https://www.muenchenticket.de/"
+    },
+    {
+     "name": "KölnTicket",
+     "url": "https://www.koelnticket.de/"
+    },
+    {
+     "name": "BonnTicket",
+     "url": "https://www.bonnticket.de/"
+    },
+    {
+     "name": "Ticket Regional",
+     "url": "https://www.ticket-regional.de/"
+    },
+    {
+     "name": "Easy Ticket Service",
+     "url": "https://www.easyticket.de/",
+     "notiz": "Stuttgart"
+    },
+    {
+     "name": "Koka36",
+     "url": "https://www.koka36.de/",
+     "notiz": "Berlin"
+    },
+    {
+     "name": "Hekticket",
+     "url": "https://www.hekticket.de/",
+     "notiz": "Berlin"
+    }
+   ]
+  },
+  {
+   "kategorie": "Clubs, Indie und kleinere Veranstalter",
+   "art": "club",
+   "hinweis": "Wichtig für kleine Shows, z. B. von Guitarricadelafuente.",
+   "eintraege": [
+    {
+     "name": "DICE",
+     "url": "https://dice.fm/"
+    },
+    {
+     "name": "Resident Advisor",
+     "url": "https://ra.co/",
+     "notiz": "elektronische Musik"
+    },
+    {
+     "name": "Eventbrite",
+     "url": "https://www.eventbrite.de/"
+    },
+    {
+     "name": "TixforGigs",
+     "url": "https://www.tixforgigs.com/"
+    },
+    {
+     "name": "Ticket i/O",
+     "url": "https://www.ticket.io/"
+    },
+    {
+     "name": "Rausgegangen",
+     "url": "https://rausgegangen.de/"
+    },
+    {
+     "name": "Billetto",
+     "url": "https://billetto.de/"
+    },
+    {
+     "name": "pretix",
+     "url": "https://pretix.eu/",
+     "notiz": "Ticketshop-System vieler kleiner Veranstalter, keine eigene Suche"
+    },
+    {
+     "name": "Eventfrog",
+     "url": "https://eventfrog.de/",
+     "notiz": "Ticketportal für kleinere Veranstalter in Deutschland, der Schweiz und Österreich"
+    }
+   ]
+  },
+  {
+   "kategorie": "Veranstalter in Deutschland und Europa",
+   "art": "veranstalter",
+   "hinweis": "Melden Termine oft vor den Ticketportalen. Verkauft wird meist über die genannten Portale.",
+   "eintraege": [
+    {
+     "name": "FKP Scorpio",
+     "url": "https://www.fkpscorpio.de/",
+     "notiz": "Konzertveranstalter (Hamburg), Tickets über Eventim"
+    },
+    {
+     "name": "DEAG",
+     "url": "https://www.deag.de/events/",
+     "notiz": "Konzertveranstalter (Berlin), Tickets über myticket.de und Gigantic"
+    },
+    {
+     "name": "Semmel Concerts",
+     "url": "https://semmel.de/",
+     "notiz": "Konzertveranstalter (Bayreuth), Ticketlinks je Tour"
+    },
+    {
+     "name": "MCT Agentur",
+     "url": "https://www.mct-agentur.com/",
+     "notiz": "Konzertveranstalter (Berlin), Tickets über Eventim"
+    },
+    {
+     "name": "Karsten Jahnke",
+     "url": "https://www.kj.de/",
+     "notiz": "Konzertveranstalter (Hamburg), eigener Ticketshop"
+    },
+    {
+     "name": "AEG Presents",
+     "url": "https://www.aegpresents.co.uk/",
+     "notiz": "Konzertveranstalter (Großbritannien und Europa), Tickets über AXS"
+    }
+   ]
+  },
+  {
+   "kategorie": "Große Hallen",
+   "art": "halle",
+   "hinweis": "Der Spielplan der Halle zeigt neue Konzerte oft zuerst.",
+   "eintraege": [
+    {
+     "name": "Uber Arena Berlin",
+     "url": "https://www.uber-arena.de/events",
+     "notiz": "Tickets über AXS",
+     "stadt": "Berlin",
+     "land": "Deutschland"
+    },
+    {
+     "name": "LANXESS arena Köln",
+     "url": "https://www.lanxess-arena.de/",
+     "notiz": "eigener Ticketshop und KölnTicket",
+     "stadt": "Köln",
+     "land": "Deutschland"
+    },
+    {
+     "name": "Barclays Arena Hamburg",
+     "url": "https://www.barclays-arena.de/events",
+     "notiz": "Tickets über AXS",
+     "stadt": "Hamburg",
+     "land": "Deutschland"
+    },
+    {
+     "name": "Olympiapark München",
+     "url": "https://www.olympiapark.de/de",
+     "notiz": "Olympiahalle und Olympiastadion, Veranstaltungskalender",
+     "stadt": "München",
+     "land": "Deutschland"
+    },
+    {
+     "name": "SAP Garden München",
+     "url": "https://www.sapgarden.com/de/kalender/events",
+     "notiz": "Veranstaltungskalender",
+     "stadt": "München",
+     "land": "Deutschland"
+    },
+    {
+     "name": "The O2 London",
+     "url": "https://www.theo2.co.uk/",
+     "notiz": "Tickets über AXS",
+     "stadt": "London",
+     "land": "Großbritannien"
+    },
+    {
+     "name": "OVO Arena Wembley London",
+     "url": "https://www.ovoarena.co.uk/events",
+     "notiz": "früher Wembley Arena, Tickets über AXS (Pritam 2014)",
+     "stadt": "London",
+     "land": "Großbritannien"
+    },
+    {
+     "name": "Co-op Live Manchester",
+     "url": "https://www.cooplive.com/events",
+     "notiz": "A. R. Rahman 2025, Arijit Singh 2024",
+     "stadt": "Manchester",
+     "land": "Großbritannien"
+    },
+    {
+     "name": "Utilita Arena Birmingham",
+     "url": "https://www.utilitaarenabham.co.uk/events",
+     "notiz": "A. R. Rahman 2025",
+     "stadt": "Birmingham",
+     "land": "Großbritannien"
+    },
+    {
+     "name": "Hallenstadion Zürich",
+     "url": "https://hallenstadion.ch/events/",
+     "notiz": "Veranstaltungskalender",
+     "stadt": "Zürich",
+     "land": "Schweiz"
+    },
+    {
+     "name": "Accor Arena Paris",
+     "url": "https://www.accorarena.com/fr",
+     "notiz": "eigene Ticketkasse (billetterie.accorarena.com)",
+     "stadt": "Paris",
+     "land": "Frankreich"
+    },
+    {
+     "name": "Ziggo Dome Amsterdam",
+     "url": "https://www.ziggodome.nl/",
+     "notiz": "Halle von Live Nation, Veranstaltungskalender",
+     "stadt": "Amsterdam",
+     "land": "Niederlande"
+    },
+    {
+     "name": "Rotterdam Ahoy",
+     "url": "https://www.ahoy.nl/en/events",
+     "notiz": "Veranstaltungskalender, dort trat Arijit Singh schon auf",
+     "stadt": "Rotterdam",
+     "land": "Niederlande"
+    },
+    {
+     "name": "AFAS Dome Antwerpen",
+     "url": "https://www.afas-dome.be/",
+     "notiz": "früher Sportpaleis, Veranstaltungskalender",
+     "stadt": "Antwerpen",
+     "land": "Belgien"
+    },
+    {
+     "name": "Movistar Arena Madrid",
+     "url": "https://www.movistararena.es/",
+     "notiz": "Konzertkalender mit Ticketlinks",
+     "stadt": "Madrid",
+     "land": "Spanien"
+    }
+   ]
+  },
+  {
+   "kategorie": "Hallen und Clubs in Berlin",
+   "art": "halle",
+   "hinweis": "Eigener Spielplan je Halle.",
+   "eintraege": [
+    {
+     "name": "Tempodrom",
+     "url": "https://www.tempodrom.de/programm-und-tickets/",
+     "notiz": "Kreuzberg",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Uber Eats Music Hall",
+     "url": "https://www.uber-eats-music-hall.de/events",
+     "notiz": "Friedrichshain, neben der Uber Arena",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Columbiahalle",
+     "url": "https://www.columbiahalle.berlin/veranstaltungen.html",
+     "notiz": "Tempelhof",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Velodrom",
+     "url": "https://www.velodrom.de/",
+     "notiz": "Prenzlauer Berg",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Max-Schmeling-Halle",
+     "url": "https://www.max-schmeling-halle.de/",
+     "notiz": "Prenzlauer Berg",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Waldbühne",
+     "url": "https://www.waldbuehne-berlin.de/",
+     "notiz": "Open Air, Sommer",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Olympiastadion",
+     "url": "https://olympiastadion.berlin/",
+     "notiz": "Stadionkonzerte",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Huxleys Neue Welt",
+     "url": "https://huxleysneuewelt.de/",
+     "notiz": "Neukölln",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Astra Kulturhaus",
+     "url": "https://www.astra-berlin.de/",
+     "notiz": "Friedrichshain",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Festsaal Kreuzberg",
+     "url": "https://festsaal-kreuzberg.de/de",
+     "notiz": "Treptow, Club",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "SO36",
+     "url": "https://www.so36.com/tickets",
+     "notiz": "Kreuzberg, Club",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    }
+   ]
+  },
+  {
+   "kategorie": "Hallen und Clubs in Deutschland",
+   "art": "halle",
+   "hinweis": "Eigener Spielplan je Halle.",
+   "eintraege": [
+    {
+     "name": "Palladium Köln",
+     "url": "https://www.palladium-koeln.de/",
+     "stadt": "Köln",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "E-Werk Köln",
+     "url": "https://www.e-werk-cologne.com/",
+     "stadt": "Köln",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Live Music Hall Köln",
+     "url": "https://www.livemusichall.de/",
+     "stadt": "Köln",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Große Freiheit 36 Hamburg",
+     "url": "https://grossefreiheit36.de/",
+     "notiz": "Club",
+     "stadt": "Hamburg",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Backstage München",
+     "url": "https://www.backstage.eu/",
+     "notiz": "Club",
+     "stadt": "München",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Jahrhunderthalle Frankfurt",
+     "url": "https://www.myticket-jahrhunderthalle.de/",
+     "notiz": "Tickets über myticket",
+     "stadt": "Frankfurt",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Batschkapp Frankfurt",
+     "url": "https://www.batschkapp.net/",
+     "notiz": "Club",
+     "stadt": "Frankfurt",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Mitsubishi Electric Halle Düsseldorf",
+     "url": "https://www.mitsubishi-electric-halle.de/",
+     "stadt": "Düsseldorf",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Porsche-Arena und Schleyerhalle Stuttgart",
+     "url": "https://www.hallenduo.de/de/home",
+     "notiz": "gemeinsamer Spielplan",
+     "stadt": "Stuttgart",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Quarterback Immobilien Arena Leipzig",
+     "url": "https://www.quarterback-immobilien-arena.de/startseite",
+     "stadt": "Leipzig",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "SAP Arena Mannheim",
+     "url": "https://saparena.de/",
+     "stadt": "Mannheim",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Rudolf Weber-Arena Oberhausen",
+     "url": "https://www.rudolf-weber-arena.de/events-tickets/events/",
+     "stadt": "Oberhausen",
+     "land": "Deutschland",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    }
+   ]
+  },
+  {
+   "kategorie": "Hallen und Clubs in UK, Niederlande, Frankreich und Spanien",
+   "art": "halle",
+   "hinweis": "Eigener Spielplan je Halle.",
+   "eintraege": [
+    {
+     "name": "Wembley Stadium London",
+     "url": "https://www.wembleystadium.com/events",
+     "notiz": "Stadionkonzerte",
+     "stadt": "London",
+     "land": "Großbritannien",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Eventim Apollo London",
+     "url": "https://www.eventimapollo.com/",
+     "stadt": "London",
+     "land": "Großbritannien",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Roundhouse London",
+     "url": "https://www.roundhouse.org.uk/whats-on/",
+     "stadt": "London",
+     "land": "Großbritannien",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "AO Arena Manchester",
+     "url": "https://www.ao-arena.com/",
+     "stadt": "Manchester",
+     "land": "Großbritannien",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "AFAS Live Amsterdam",
+     "url": "https://www.afaslive.nl/agenda",
+     "stadt": "Amsterdam",
+     "land": "Niederlande",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Johan Cruijff ArenA Amsterdam",
+     "url": "https://www.johancruijffarena.nl/home/",
+     "notiz": "Stadionkonzerte",
+     "stadt": "Amsterdam",
+     "land": "Niederlande",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Melkweg Amsterdam",
+     "url": "https://www.melkweg.nl/nl/",
+     "notiz": "Club",
+     "stadt": "Amsterdam",
+     "land": "Niederlande",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Plenitude Arena Paris",
+     "url": "https://www.plenitudearena.com/",
+     "notiz": "früher Paris La Défense Arena",
+     "stadt": "Paris",
+     "land": "Frankreich",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Zénith Paris",
+     "url": "https://le-zenith.com/",
+     "stadt": "Paris",
+     "land": "Frankreich",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "L'Olympia Paris",
+     "url": "https://www.olympiahall.com/",
+     "stadt": "Paris",
+     "land": "Frankreich",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Stade de France",
+     "url": "https://www.stadefrance.com/fr",
+     "notiz": "Saint-Denis bei Paris, Stadionkonzerte",
+     "stadt": "Paris",
+     "land": "Frankreich",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Roig Arena Valencia",
+     "url": "https://www.roigarena.com/es/",
+     "stadt": "Valencia",
+     "land": "Spanien",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Razzmatazz Barcelona",
+     "url": "https://www.salarazzmatazz.com/",
+     "notiz": "Club",
+     "stadt": "Barcelona",
+     "land": "Spanien",
+     "geprueft": "2026-12-20",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    }
+   ]
+  },
+  {
+   "kategorie": "Fan- und Künstlershops",
+   "art": "shop",
+   "eintraege": [
+    {
+     "name": "Krasser Stoff",
+     "url": "https://www.krasserstoff.com/"
+    },
+    {
+     "name": "Love Your Artist",
+     "url": "https://www.loveyourartist.com/"
+    },
+    {
+     "name": "tickettoaster",
+     "url": "https://www.tickettoaster.de/"
+    }
+   ]
+  },
+  {
+   "kategorie": "Österreich und Schweiz",
+   "art": "ausland",
+   "eintraege": [
+    {
+     "name": "oeticket",
+     "url": "https://www.oeticket.com/",
+     "notiz": "Eventim Österreich"
+    },
+    {
+     "name": "Wien Ticket",
+     "url": "https://www.wien-ticket.at/"
+    },
+    {
+     "name": "Ticketcorner",
+     "url": "https://www.ticketcorner.ch/",
+     "notiz": "Schweiz"
+    },
+    {
+     "name": "Ticketino",
+     "url": "https://www.ticketino.com/",
+     "notiz": "Schweiz"
+    },
+    {
+     "name": "See Tickets Schweiz",
+     "url": "https://www.seetickets.ch/"
+    }
+   ]
+  },
+  {
+   "kategorie": "Wiederverkauf (Zweitmarkt)",
+   "art": "wiederverkauf",
+   "hinweis": "Nur nutzen, wenn ein Konzert beim Erstanbieter ausverkauft ist.",
+   "eintraege": [
+    {
+     "name": "fanSALE",
+     "url": "https://www.fansale.de/",
+     "notiz": "Eventim, offizieller Weiterverkauf"
+    },
+    {
+     "name": "Ticketmaster Resale",
+     "url": "https://www.ticketmaster.de/",
+     "notiz": "offizieller Weiterverkauf, auf der Eventseite"
+    },
+    {
+     "name": "TicketSwap",
+     "url": "https://www.ticketswap.de/",
+     "notiz": "Preisaufschlag gedeckelt"
+    },
+    {
+     "name": "Twickets",
+     "url": "https://www.twickets.live/",
+     "notiz": "zum Originalpreis, vor allem UK"
+    },
+    {
+     "name": "viagogo",
+     "url": "https://www.viagogo.de/",
+     "notiz": "Vorsicht: Preise oft weit über dem Originalpreis, Verbraucherzentralen warnen vor ungültigen oder personalisierten Tickets",
+     "warnung": true
+    },
+    {
+     "name": "StubHub",
+     "url": "https://www.stubhub.de/",
+     "notiz": "Vorsicht: Preise oft weit über dem Originalpreis, Verbraucherzentralen warnen vor ungültigen oder personalisierten Tickets",
+     "warnung": true
+    }
+   ]
+  },
+  {
+   "kategorie": "International (Europa)",
+   "art": "international",
+   "eintraege": [
+    {
+     "name": "AXS",
+     "url": "https://www.axs.com/uk",
+     "notiz": "UK, teils auch Deutschland"
+    },
+    {
+     "name": "Gigantic",
+     "url": "https://www.gigantic.com/",
+     "notiz": "UK"
+    },
+    {
+     "name": "Skiddle",
+     "url": "https://www.skiddle.com/",
+     "notiz": "UK"
+    },
+    {
+     "name": "Fnac Spectacles",
+     "url": "https://www.fnacspectacles.com/",
+     "notiz": "Frankreich"
+    },
+    {
+     "name": "TicketOne",
+     "url": "https://www.ticketone.it/",
+     "notiz": "Italien"
+    },
+    {
+     "name": "Entradas.com",
+     "url": "https://www.entradas.com/",
+     "notiz": "Spanien"
+    },
+    {
+     "name": "Ticketmaster Spanien",
+     "url": "https://www.ticketmaster.es/",
+     "notiz": "Erstverkauf, Spanien"
+    },
+    {
+     "name": "Ticketmaster Frankreich",
+     "url": "https://www.ticketmaster.fr/",
+     "notiz": "Erstverkauf, Frankreich"
+    },
+    {
+     "name": "Ticketmaster Niederlande",
+     "url": "https://www.ticketmaster.nl/",
+     "notiz": "Erstverkauf, Niederlande"
+    },
+    {
+     "name": "Ticketmaster Belgien",
+     "url": "https://www.ticketmaster.be/",
+     "notiz": "Erstverkauf, Belgien"
+    }
+   ]
+  },
+  {
+   "kategorie": "Nur zur Referenz (außerhalb des Gebiets)",
+   "art": "referenz",
+   "hinweis": "USA und Australien, für Termine hier nicht relevant.",
+   "eintraege": [
+    {
+     "name": "SeatGeek",
+     "url": "https://seatgeek.com/",
+     "notiz": "USA"
+    },
+    {
+     "name": "Vivid Seats",
+     "url": "https://www.vividseats.com/",
+     "notiz": "USA"
+    },
+    {
+     "name": "Tixr",
+     "url": "https://www.tixr.com/",
+     "notiz": "USA"
+    },
+    {
+     "name": "Ticketek",
+     "url": "https://premier.ticketek.com.au/",
+     "notiz": "Australien"
+    }
+   ]
+  }
+ ]
+}
