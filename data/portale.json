@@ -163,6 +163,83 @@
      "name": "AEG Presents",
      "url": "https://www.aegpresents.co.uk/",
      "notiz": "Konzertveranstalter (Großbritannien und Europa), Tickets über AXS"
+    },
+    {
+     "name": "Landstreicher Booking",
+     "url": "https://landstreicher-booking.de/termine",
+     "notiz": "Agentur für Rap und Indie, Termine ihrer Künstler in allen Städten",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Chimperator Live",
+     "url": "https://www.chimperator-live.de/konzerte",
+     "notiz": "Rap und Pop, Stuttgart",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Trinity Music",
+     "url": "https://trinitymusic.de/events/list",
+     "notiz": "Konzerte in Berlin, auch in kleinen Clubs",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Loft Concerts",
+     "url": "https://loft.de/",
+     "notiz": "Konzerte in Berlin",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "MAWI Concert",
+     "url": "https://www.mawi-concert.de/",
+     "notiz": "Konzerte in Leipzig und Mitteldeutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Concertbüro Franken",
+     "url": "https://www.concertbuero-franken.de/",
+     "notiz": "Konzerte in Nürnberg und Franken",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Music Circus",
+     "url": "https://www.musiccircus.de/",
+     "notiz": "Konzerte in Stuttgart und Umgebung",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "C2 Concerts",
+     "url": "https://www.c2concerts.de/tickets",
+     "notiz": "Konzerte in Stuttgart und Umgebung",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Concert Team NRW",
+     "url": "https://www.concertteam.de/",
+     "notiz": "Konzerte in Nordrhein-Westfalen",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Club Zwei",
+     "url": "https://www.clubzwei.de/",
+     "notiz": "Konzerte in München",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Vaddi Concerts",
+     "url": "https://www.vaddi-concerts.de/events-tickets/events-tickets",
+     "notiz": "Konzerte in Freiburg und Umgebung",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
     }
    ]
   },
@@ -384,6 +461,69 @@
      "land": "Deutschland",
      "geprueft": "2026-12-20",
      "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Lido",
+     "url": "https://www.lido-berlin.de/",
+     "notiz": "Kreuzberg",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Hole 44",
+     "url": "https://hole-berlin.de/",
+     "notiz": "Neukölln",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Frannz Club",
+     "url": "https://frannz.eu/",
+     "notiz": "Prenzlauer Berg, Kulturbrauerei",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Cassiopeia",
+     "url": "https://cassiopeia-berlin.de/club",
+     "notiz": "Friedrichshain",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Bi Nuu",
+     "url": "https://binuu.de/en/events",
+     "notiz": "Kreuzberg",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Privatclub",
+     "url": "https://privatclub-berlin.de/",
+     "notiz": "Kreuzberg",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Kein Konzert der Künstler, nur eine Party auch mit Musik von Bad Bunny."
+    },
+    {
+     "name": "Columbia Theater",
+     "url": "https://columbia-theater.de/",
+     "notiz": "Tempelhof, neben der Columbiahalle",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
     }
    ]
   },
@@ -493,6 +633,210 @@
      "land": "Deutschland",
      "geprueft": "2026-12-20",
      "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Mojo Club Hamburg",
+     "url": "https://www.mojo.de/programm/",
+     "stadt": "Hamburg",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Molotow Hamburg",
+     "url": "https://molotowclub.com/programm/programm.php",
+     "stadt": "Hamburg",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Markthalle Hamburg",
+     "url": "https://markthalle-hamburg.de/programm/",
+     "stadt": "Hamburg",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Gebäude 9 Köln",
+     "url": "https://www.gebaeude9.de/programmn25.html",
+     "stadt": "Köln",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Luxor Köln",
+     "url": "https://www.luxor-koeln.de/programm/",
+     "stadt": "Köln",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "zakk Düsseldorf",
+     "url": "https://zakk.de/programm/musik",
+     "stadt": "Düsseldorf",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Turbinenhalle Oberhausen",
+     "url": "https://turbinenhalle.de/programm/",
+     "stadt": "Oberhausen",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "FZW Dortmund",
+     "url": "https://fzw.de/events/kategorie/konzert/",
+     "stadt": "Dortmund",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Skaters Palace Münster",
+     "url": "https://www.skaters-palace.de/events/kategorie/konzerte/",
+     "stadt": "Münster",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Kulturzentrum Faust Hannover",
+     "url": "https://www.kulturzentrum-faust.de/veranstaltungen.html",
+     "stadt": "Hannover",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "musa Göttingen",
+     "url": "https://www.musa.de/konzerte-partys/",
+     "stadt": "Göttingen",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "WERK 2 Leipzig",
+     "url": "https://www.werk-2.de/programm",
+     "stadt": "Leipzig",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Felsenkeller Leipzig",
+     "url": "https://www.felsenkeller-leipzig.com/programm/",
+     "notiz": "mit Naumanns Tanzlokal",
+     "stadt": "Leipzig",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Täubchenthal Leipzig",
+     "url": "https://www.taeubchenthal.com/programm",
+     "stadt": "Leipzig",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Conne Island Leipzig",
+     "url": "https://conne-island.de/termin/2027.html",
+     "notiz": "Adresse gilt nur für 2027",
+     "stadt": "Leipzig",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Beatpol Dresden",
+     "url": "https://beatpol.de/",
+     "stadt": "Dresden",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "GrooveStation Dresden",
+     "url": "https://www.groovestation.de/konzerte",
+     "stadt": "Dresden",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Feierwerk München",
+     "url": "https://www.feierwerk.de/konzert-kulturprogramm/kalender/",
+     "notiz": "mit Hansa 39 und Kranhalle",
+     "stadt": "München",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Muffatwerk München",
+     "url": "https://www.muffatwerk.de/de/events/concert",
+     "notiz": "Muffathalle und Ampere",
+     "stadt": "München",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Im Wizemann Stuttgart",
+     "url": "https://www.imwizemann.de/veranstaltungen",
+     "stadt": "Stuttgart",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "LKA Longhorn Stuttgart",
+     "url": "https://lka-longhorn.de/konzerte/",
+     "stadt": "Stuttgart",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Wagenhallen Stuttgart",
+     "url": "https://wagenhallen.de/programm/",
+     "stadt": "Stuttgart",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Zoom Frankfurt",
+     "url": "https://zoomfrankfurt.com/programm",
+     "stadt": "Frankfurt",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Kein Konzert der Künstler, nur Partys mit Musik von Bad Bunny am 15.01. und 15.05.2027."
+    },
+    {
+     "name": "Schlachthof Wiesbaden",
+     "url": "https://schlachthof-wiesbaden.de/",
+     "stadt": "Wiesbaden",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Z-Bau Nürnberg",
+     "url": "https://z-bau.com/",
+     "stadt": "Nürnberg",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
     }
    ]
   },

@@ -33,7 +33,7 @@ TIMEOUT = 20  # Sekunden ohne ein einziges Datenpaket
 GESAMT = 60  # Sekunden für den Inhalt einer Seite, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 11  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 12  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 MAX_SEITEN = 8  # so viele Seiten eines Programms, das sich auf mehrere verteilt
@@ -136,11 +136,21 @@ def muster(name):
     return re.compile(r"(?<!\w)" + r"[\s.-]*".join(map(re.escape, re.split(r"[\s.]+", norm(name)))) + r"(?!\w)")
 
 
+# „Abba, bekannt durch ’Titel’ (feat. X)“ ist kein Konzert von X, „Abba (feat. X)“ schon
+_IM_TITEL = re.compile(r"['’‘\"”“»] \((?:feat|ft)\.? [^()]{0,60}\Z")
+
+
+def auftritte(name, text):
+    """[(Anfang, Ende)] jeder Nennung des Namens, die ein Konzert sein kann."""
+    return [m.span() for m in muster(name).finditer(text) if not _IM_TITEL.search(text, max(m.start() - 80, 0), m.start())]
+
+
 def nennt(name, text):
-    return muster(name).search(text) is not None
+    return bool(auftritte(name, text))
 
 
 LEER = {"area", "base", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+_NACHLADEN = re.compile(r"load-?more|nachlad")  # Klasse eines Knopfs „mehr laden“, der auch als Link geht
 
 
 class _Seite(HTMLParser):
@@ -177,9 +187,13 @@ class _Seite(HTMLParser):
         a = dict(attrs)
         if tag == "a":
             self.links.append(a.get("href") or "")
-        if "next" in norm(a.get("rel")).split() and tag in ("a", "link"):
-            self.weiter = self.weiter or a.get("href") or ""
-        self.weiter = self.weiter or a.get("data-next-page") or ""
+        ziel = a.get("href") or ""
+        if tag in ("a", "link") and "next" in norm(a.get("rel")).split():
+            self.weiter = self.weiter or ziel
+        elif tag == "a" and ziel[:1] != "#" and _NACHLADEN.search(norm(a.get("class"))):
+            self.weiter = self.weiter or ziel
+        naechste = a.get("data-next-page") or ""
+        self.weiter = self.weiter or ("" if naechste.isdecimal() else naechste)  # „2“ ist keine Adresse
         if tag in ("script", "style", "noscript"):
             self._stumm += 1
             self._skript = tag == "script"
@@ -258,6 +272,9 @@ def termine_ld(roh, heute):
 # Feiern mit der Musik eines Künstlers heißen oft wie er: „Bad Bunny Party“, „Tribute to Kendrick Lamar“
 _FEIER = re.compile(r"(?:party|parties|partys|tribute|tributo|hommage|homenaje|covers?|coverband|night|nacht|karaoke"
                     r"|candlelight|aftershow)\b")
+_FEIER_VOR = re.compile(r"(?<!\w)(?:tribute|tributo|hommage|homenaje)(?: \w+){0,2}:? \Z")
+_FEIER_NACH = re.compile(rf"(?:['’]s)?[ –|-]{{1,3}}{_FEIER.pattern}")
+VIELLEICHT = "vielleicht nur eine Party oder ein Tribute, bitte prüfen"
 
 
 def _tag_ld(s):
@@ -291,7 +308,7 @@ def funde_ld(bloecke, namen, quelle, heute):
                         saubere_url(url, quelle["url"]),
                         # Ende nach Mitternacht ist kein zweiter Abend
                         bis.isoformat() if bis and (bis - d).days > 1 else "", sicher=not feier,
-                        info="vielleicht nur eine Party oder ein Tribute, bitte prüfen" if feier else "")
+                        info=VIELLEICHT if feier else "")
                     if weg:
                         verworfen.update(f.schluessel())
                     else:
@@ -347,6 +364,24 @@ def _dazwischen(von, bis, wort):
     """Die Tage ab `von`, ohne `bis`. Lange Zeiträume sind selten Konzerte an jedem Abend, dort zählt nur der erste."""
     n = (bis - von).days
     return [von + timedelta(days=i) for i in range(n if wort in _BIS and n <= 4 else 1)]
+
+
+# „Januar 2027“ als Überschrift, darunter nur „Freitag 08“: zählt nur, wenn der Wochentag zu Monat und Jahr passt
+_RUBRIK = re.compile(rf"(?<![\d.])(?<!\d )(?P<m>{'|'.join(MONATSWORT)}) (?P<j>20\d\d)(?!\d)"
+                     rf"|(?<!\w)(?P<w>{'|'.join(WOCHENTAGE)})[.,]? (?P<t>\d{{1,2}})\.?(?![\w.:/-]|\s*(?:uhr|h)\b)")
+
+
+def _daten_unter_monat(text):
+    raus, monat = [], None
+    for m in _RUBRIK.finditer(text):
+        if m["m"]:
+            monat = int(m["j"]), _monat(m["m"])
+        elif monat:
+            with contextlib.suppress(ValueError):
+                d = date(*monat, int(m["t"]))
+                if d.weekday() == WOCHENTAGE[m["w"]]:
+                    raus.append((*m.span(), d, True))
+    return raus
 
 
 def _monat(wort):
@@ -405,6 +440,13 @@ def daten_im_text(text, heute):
             stelle, davor = _tage_davor(text, a, raus[-1][1] if raus else 0, d)
             raus += [(stelle, stelle, x, bool(jahr)) for x in davor]
         raus.append((a, b, d, bool(jahr)))
+    if unter_monat := _daten_unter_monat(text):
+        anfaenge = [x[0] for x in raus]
+        for x in unter_monat:  # ein volles Datum an derselben Stelle geht vor
+            i = bisect.bisect(anfaenge, x[1])
+            if not i or max(e for _, e, *_ in raus[max(i - 3, 0):i]) <= x[0]:
+                raus.append(x)
+        raus.sort()
     return raus
 
 
@@ -458,11 +500,12 @@ def funde_text(seite, text, alle, namen, quelle, heute):
     Daten („12.07. + 13.07.“), zählen sie mit."""
     funde, hinweise, abgesagt, anfaenge = [], [], set(), [x[0] for x in alle]
     for k, name in namen.items():
-        stellen = [m.span() for m in muster(name).finditer(text)]
+        stellen = auftritte(name, text)
         if not stellen:
             continue
-        tage, weg = {}, set()
+        tage, weg, konzert = {}, set(), set()
         for von, bis in stellen:
+            feier = _FEIER_NACH.match(text, bis) or _FEIER_VOR.search(text, max(von - 40, 0), von)
             nah = [(-seite.naehe(alle[i][0], von), not alle[i][3], abstand, alle[i][2], i)
                    for i in range(bisect.bisect_left(anfaenge, von - 200), bisect.bisect(anfaenge, bis + 120))
                    if (abstand := max(alle[i][0] - bis, von - alle[i][1])) <= 120]
@@ -475,9 +518,12 @@ def funde_text(seite, text, alle, namen, quelle, heute):
                 for d, geschaetzt in reihe.items():
                     if heute <= d <= heute + timedelta(days=1100):
                         tage[d] = tage.get(d, True) and geschaetzt
+                        if not feier:
+                            konzert.add(d)
         funde += [Fund(k, d.isoformat(), quelle["stadt"], quelle["land"], quelle["name"] if quelle["halle"] else "",
                        quelle["name"], quelle["url"], sicher=False, geschaetzt=geschaetzt,
-                       info="aus dem Seitentext gelesen, Jahr geschätzt, bitte prüfen" if geschaetzt else "")
+                       info=VIELLEICHT if d not in konzert else
+                       "aus dem Seitentext gelesen, Jahr geschätzt, bitte prüfen" if geschaetzt else "")
                   for d, geschaetzt in sorted(tage.items())]
         if not tage:
             hinweise.append(k)
@@ -843,7 +889,7 @@ def _weitere_seiten(q, erste, weiter, namen, n, cache, jetzt, warten, schlafen):
                 raise NichtErlaubt(f"HTTP {code}", code)
             *teil, weiter = lies_seite(inhalt.decode("utf-8", "replace"), namen, q, jetzt.date())
             if teil == (raus or [erste])[-1]:  # manche Seiten verlinken endlos weiter und zeigen immer dasselbe
-                n["text"] = f"nur {anzahl_seiten(len(gesehen))} gelesen, die nächste zeigt dasselbe"
+                n["text"] = "" if raus else "nur die erste Seite gelesen, die nächste zeigt dasselbe"
                 break
             raus.append(teil)
         except Exception as e:  # die Funde der ersten Seiten bleiben gültig
