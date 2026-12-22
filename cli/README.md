@@ -10,7 +10,7 @@ Braucht nur Python ab 3.9, keine weiteren Pakete.
 2. Auf der Seedbox:
 
    ```sh
-   sudo apt install git python3
+   sudo apt install git python3 python3-brotli
    git clone https://github.com/dazzah87/dpKonzertRadar
    sudo dpKonzertRadar/cli/seedbox/install.sh
    ```

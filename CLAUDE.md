@@ -132,7 +132,7 @@ Neue Datenfelder: zuerst hier beschreiben, dann in `app.js` auswerten, in `tools
 
 ## Kommandozeile (`cli/`)
 
-Eigenes Teilprojekt neben der Webseite, nur Python-Standardbibliothek (ab 3.9), Anleitung in `cli/README.md`. Die Webseite hängt nicht davon ab, `pages.yml` veröffentlicht den Ordner nicht. Die tägliche Prüfung ändert hier nichts.
+Eigenes Teilprojekt neben der Webseite, nur Python-Standardbibliothek (ab 3.9; einzige Ausnahme ist das freiwillige `brotli`, ohne das einzelne Hallen wie die Uber Arena unlesbar bleiben), Anleitung in `cli/README.md`. Die Webseite hängt nicht davon ab, `pages.yml` veröffentlicht den Ordner nicht. Die tägliche Prüfung ändert hier nichts.
 
 - `konzertradar.py`: Befehle, Ausgabe, Gedächtnis, Push-Lauf (`wache`). `konzertradar_live.py`: Abruf der Quellen, Erkennen von Tourdaten, Discord. `seedbox/`: systemd-Dienst, Zeitgeber und `install.sh` für Debian.
 - Künstler, Quellen und belegte Termine lädt das Programm von der veröffentlichten Seite. Es gelten dieselben Regeln: nur feste Künstler (keine Suche), nur Gebiet, nur Termine mit Beleg.

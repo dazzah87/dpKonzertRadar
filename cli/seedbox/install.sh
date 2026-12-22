@@ -3,6 +3,9 @@
 set -eu
 [ "$(id -u)" = 0 ] || { echo "Bitte mit sudo oder als root ausführen." >&2; exit 1; }
 command -v python3 >/dev/null || { echo "python3 fehlt: apt install python3" >&2; exit 1; }
+# Einige Hallen schicken ihre Seite nur mit Brotli gepackt. Ohne das Paket läuft alles andere trotzdem.
+python3 -c 'import brotli' 2>/dev/null || apt-get install -y python3-brotli ||
+  echo "python3-brotli fehlt: Hallen wie die Uber Arena lassen sich so nicht lesen." >&2
 hier=$(cd "$(dirname "$0")" && pwd)
 
 install -d -m 755 /opt/konzertradar

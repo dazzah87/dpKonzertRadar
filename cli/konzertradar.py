@@ -24,7 +24,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import konzertradar_live as live
 
-__version__ = "1.1.1"
+__version__ = "1.1.2"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 TIMEOUT = 15

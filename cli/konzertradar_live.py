@@ -4,7 +4,7 @@ Regeln, damit es keinen Ärger mit den Quellen gibt:
 - Seiten, deren Bedingungen Programme verbieten (GESPERRT), werden nie abgerufen, auch nicht über Umwege.
 - robots.txt gilt. Lehnt eine Seite ab (401, 403, 429), ist Pause. Nichts gibt sich als Browser aus.
 - Jede Adresse höchstens einmal je MIN_ALTER, je Server nacheinander.
-Was nicht geprüft wurde, steht mit Grund im Ergebnis. Nur Standardbibliothek.
+Was nicht geprüft wurde, steht mit Grund im Ergebnis. Nur Standardbibliothek, brotli ist freiwillig.
 """
 import json
 import re
@@ -12,6 +12,7 @@ import time
 import unicodedata
 import urllib.error
 import urllib.request
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
@@ -19,11 +20,16 @@ from html.parser import HTMLParser
 from urllib.parse import quote, urlencode, urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
+try:
+    import brotli  # freiwillig (Debian: python3-brotli): einige Hallen wie die Uber Arena schicken nur so gepackt
+except ImportError:
+    brotli = None
+
 AGENT = "konzertradar-cli"
 TIMEOUT = 20
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 3  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 4  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 
@@ -301,12 +307,34 @@ class _KeineWeiterleitung(urllib.request.HTTPRedirectHandler):
 _oeffner = urllib.request.build_opener(_KeineWeiterleitung)
 
 
+def entpacken(inhalt, art):
+    """Manche Server schicken gepackt, auch wenn niemand danach fragt. Höchstens MAX_BYTES auspacken."""
+    if art in ("", "identity"):
+        return inhalt
+    if art == "br" and not brotli:
+        raise OSError("Seite kommt nur mit Brotli gepackt, dafür fehlt das Paket python3-brotli")
+    if art not in ("gzip", "x-gzip", "br"):
+        raise OSError(f"Seite kommt in unbekannter Kompression ({art[:20]})")
+    try:
+        if art == "br":
+            d, raus = brotli.Decompressor(), bytearray()
+            for i in range(0, len(inhalt), 256):  # kleine Stücke, damit eine Packbombe früh auffällt
+                raus += d.process(inhalt[i:i + 256])
+                if len(raus) > MAX_BYTES:
+                    break
+            return bytes(raus[:MAX_BYTES])
+        return zlib.decompressobj(31).decompress(inhalt, MAX_BYTES)
+    except (zlib.error, brotli.error if brotli else zlib.error) as e:
+        raise OSError("Seite nicht entpackbar") from e
+
+
 def http(url, kopf=None):
     """Ein GET ohne Weiterleitung: (Code, Kopfzeilen, Inhalt)."""
-    anfrage = urllib.request.Request(url, headers={"User-Agent": AGENT, **(kopf or {})})
+    kopf = {"User-Agent": AGENT, "Accept-Encoding": "gzip, br" if brotli else "gzip", **(kopf or {})}
+    anfrage = urllib.request.Request(url, headers=kopf)
     try:
         with _oeffner.open(anfrage, timeout=TIMEOUT) as r:
-            return r.status, r.headers, r.read(MAX_BYTES)
+            return r.status, r.headers, entpacken(r.read(MAX_BYTES), norm(r.headers.get("Content-Encoding")))
     except urllib.error.HTTPError as e:
         with e:
             return e.code, e.headers, b""
