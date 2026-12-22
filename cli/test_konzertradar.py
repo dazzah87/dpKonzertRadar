@@ -285,6 +285,43 @@ class Auswerten(unittest.TestCase):
         for t in ("Abba, bekannt durch ’Hawái’ (feat. Maluma & Queen)", "Abba mit 'Hawái' (ft. Queen, Maluma)"):
             self.assertEqual(self.funde(f"<li>9.7.2027 {t}</li>")[:2], ([], []), t)
 
+    # Schreibweisen von den Programmseiten der Clubs, der Name jeweils ersetzt
+    PARTYS = ("A Tribute to Maluma Party", "Maluma Party", "Maluma-Party 2027", "Maluma Tribute UK", "Maluma Night",
+              "Die grosse Maluma Tribute Party", "The Big 80s & Maluma Party", "Maluma Partynacht",
+              "Hommage an Maluma", "One Step Closer – A Tribute to Maluma", "A Night about Adele & Maluma Night",
+              "A Night About Maluma", "Candlelight: The Best of Maluma", "Homenaje a Maluma", "Maluma's Night",
+              "Maluma Coverband", "Eine Party mit Hits von Maluma. Maluma Party")
+    KONZERTE = ("Maluma", "Maluma + Aftershowparty", "Maluma – Party Tour 2027", "Maluma Party Tour", "Maluma Night 2",
+                "Maluma Night Shift Tour", "Maluma: Eine Nacht", "Maluma – Nacht", "One Night with Maluma",
+                "Maluma & Party", "Maluma: A Tribute to Queen", "Maluma Tribute to Queen", "Maluma, danach Maluma Party",
+                "Tribute Maluma", "Die Hits von Maluma")
+
+    def test_nur_eindeutige_partys_sind_still(self):
+        for titel, still in [(t, True) for t in self.PARTYS] + [(t, False) for t in self.KONZERTE]:
+            skript = json.dumps({"title": titel, "startDate": "2027-07-09T20:00", "description": "Maluma, Maluma!"})
+            for html in (f"<li><p>9.7.2027</p><h3>{titel}</h3></li>", ld(name=titel, datum="2027-07-09T20:00"),
+                         f"<script>{skript}</script>"):
+                (f,), *_ = self.funde(html)
+                self.assertEqual((f.datum, f.feier), ("2027-07-09", still), html)
+
+    def test_schild_neben_dem_namen_macht_keine_party(self):
+        for html in ("<li>9.7.2027 <h3>Maluma</h3><span>Party</span></li>",
+                     "<li><span>Tribute to</span><h3>Maluma</h3> 9.7.2027</li>",
+                     "<li>9.7.2027 <h3>Maluma</h3></li><li>Party 10.7.2027</li>"):
+            self.assertFalse(self.funde(html)[0][0].feier, html)
+        # Umgekehrt gehört „Tour“ aus dem nächsten Eintrag nicht zur Party
+        (f,), *_ = self.funde("<li>9.7.2027 <h3>Maluma Party</h3></li><li>Europa Tour, Abba 10.7.2027</li>")
+        self.assertTrue(f.feier)
+
+    def test_konzert_geht_vor_party_am_selben_abend(self):
+        party = "<li>9.7.2027 <h3>Maluma Party</h3></li>"
+        for mehr in ("<li>9.7.2027 <h3>Maluma</h3></li>", ld(datum="2027-07-09T20:00"),
+                     '<script>{"title": "Maluma live", "startDate": "2027-07-09T20:00"}</script>'):
+            (f,), *_ = self.funde(party + mehr)
+            self.assertFalse(f.feier, mehr)
+        (f,), *_ = self.funde(ld(name="Maluma Party", datum="2027-07-09T20:00", performer={"name": "Maluma"}))
+        self.assertFalse(f.feier)
+
     def test_monat_als_ueberschrift(self):
         html = ("<h2>Juni 2027</h2><p>Freitag 11</p><p>Abba 20:00 Uhr</p><h2>Juli 2027</h2><div><p>Freitag 09</p>"
                 "<p>Maluma 20:00 Uhr</p></div><div><p>Sa 10</p><p>Queen</p></div>")
@@ -916,13 +953,43 @@ class Wache(MitPush):
                 self.seiten[HALLE["url"]] = party
                 self.tag(2)
                 self.lauf([], "wache")
-                self.assertEqual(len(self.gesendet), 2)
+                self.assertEqual(len(self.gesendet), 1)  # nur die Begrüßung, die Party löst nichts aus
                 self.seiten[oly["url"]] = konzert
                 for n in (3, 4):  # einmal melden, dann Ruhe
                     self.tag(n)
                     self.lauf([], "wache")
-                    self.assertEqual(len(self.gesendet), 3)
-                self.assertRegex(self.gesendet[2][2], "Köln|Hamburg")
+                    self.assertEqual(len(self.gesendet), 2)
+                self.assertRegex(self.gesendet[1][2], "Köln|Hamburg")
+
+    def test_party_wird_in_derselben_halle_zum_konzert(self):
+        self.seiten[HALLE["url"]] = "leer"
+        self.lauf([], "wache")
+        for n, html, meldungen in ((2, "<li>Maluma Party 01.07.2027</li>", 1), (3, "<li>Maluma 01.07.2027</li>", 2)):
+            self.seiten[HALLE["url"]] = html
+            self.tag(n)
+            self.lauf([], "wache")
+            self.assertEqual(len(self.gesendet), meldungen, html)
+
+    def test_party_bleibt_in_der_ausgabe_sichtbar(self):
+        self.seiten[HALLE["url"]] = "<li>Maluma Party 01.07.2027</li><li>Maluma 02.07.2027</li>"
+        raus = self.lauf([])[1]
+        konzert, party = raus.split(kr.NUR_PARTY)
+        self.assertIn("2.7.2027", konzert)
+        self.assertNotIn("1.7.2027", konzert)
+        self.assertIn("1.7.2027", party)
+
+    def test_partys_an_allen_clubs_still_konzerte_nicht(self):
+        with open(os.path.join(os.path.dirname(HIER), "data", "portale.json"), encoding="utf-8") as f:
+            gruppen = [g for g in json.load(f)["portale"] if g["art"] in ("halle", "veranstalter")]
+        self.portale = gruppen
+        leer = mock.Mock(kuenstler={})
+        quellen = [q for q in live.quellenliste(leer, {"portale": gruppen}) if not q["grund"]]
+        self.assertGreater(len(quellen), 80)
+        self.assertLessEqual({"Zoom Frankfurt", "Privatclub", "Lido", "Trinity Music"}, {q["name"] for q in quellen})
+        for q in quellen:
+            for titel, still in (("A Tribute to Maluma Party", True), ("Maluma + Aftershowparty", False)):
+                (f,), *_ = live.auswerten(f"<li>9.7.2027 <h3>{titel}</h3></li>", {"maluma": "Maluma"}, q, JETZT.date())
+                self.assertEqual(f.feier, still, (q["name"], titel))
 
     def test_selbe_stadt_meldet_nur_einmal(self):
         self.lauf([], "wache")
@@ -1194,6 +1261,18 @@ class Dauerbetrieb(MitPush):
         self.woche("2027-05-11T09:00", [termin()])  # Sonntag war der Server aus: Bericht kommt nach
         self.assertEqual(self.titel()[-1], "Wochenbericht: 1 Quelle gestört")
         self.assertIn("Keine neuen Tourdaten.", self.gesendet[-1][2])
+
+    def test_wochenbericht_nennt_jede_party_einmal(self):
+        self.woche("2027-05-01T15:00", [])
+        self.seiten[HALLE["url"]] = "<li>Maluma Party 01.07.2027</li>"
+        self.woche("2027-05-02T15:00", [])
+        text = self.gesendet[-1][2]
+        self.assertIn("Keine neuen Tourdaten.", text)
+        self.assertIn(f"{kr.NUR_PARTY}:\nMaluma, Do 1.7.2027: Berlin", text)
+        self.assertNotIn("Nächste Konzerte", text)
+        self.woche("2027-05-09T15:00", [])
+        self.assertIn("Wochenbericht", self.titel()[-1])
+        self.assertNotIn(kr.NUR_PARTY, self.gesendet[-1][2])
 
     def test_neue_version_einmal(self):
         self.seiten[kr.VERSIONEN] = "# X\n\nText\n\n## 99.10.0\n\n- Neu\n\n## 99.9.0\n\n- Auch\n\n## 0.1.0\n\n- Alt\n"

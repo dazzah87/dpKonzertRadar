@@ -27,7 +27,7 @@ from http.client import HTTPException
 
 import konzertradar_live as live
 
-__version__ = "1.6.0"
+__version__ = "1.7.0"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 VERSIONEN = "https://raw.githubusercontent.com/dazzah87/dpKonzertRadar/main/cli/CHANGELOG.md"
@@ -323,7 +323,7 @@ def pruefe_live(R, cfg, status):
     # Zwischengespeicherte Funde können inzwischen vorbei sein; je Konzert zählt die verlässlichste Quelle.
     # Unsichere Funde in verschiedenen Städten bleiben getrennt: einer kann eine Party sein, der andere das Konzert
     eindeutig, sicher, mit_ort, orte = {}, set(), set(), set()
-    for f in sorted(R.funde, key=lambda f: (not f.sicher, not f.stadt)):
+    for f in sorted(R.funde, key=lambda f: (not f.sicher, f.feier, not f.stadt)):
         tag_ = f.kuenstler, f.datum
         if (f.bis or f.datum) < R.heute.isoformat():
             continue
@@ -333,7 +333,8 @@ def pruefe_live(R, cfg, status):
         elif tag_ in sicher or (not f.stadt and tag_ in mit_ort):
             continue
         eindeutig.setdefault((*tag_, "" if f.sicher else live.norm(f.stadt)), f)
-        (sicher if f.sicher else mit_ort).add(tag_)
+        if not f.feier:
+            (sicher if f.sicher else mit_ort).add(tag_)
         if f.sicher:
             orte.update((s, live.norm(f.stadt)) for s in f.schluessel())
     R.funde = sorted(eindeutig.values(), key=lambda f: f.datum)
@@ -369,9 +370,12 @@ def auftritt_bekannt(R, f):
                               for e in R.termine)
 
 
+NUR_PARTY = "Wohl nur Party oder Tribute, wird nicht gemeldet"
+
+
 def fund_zeile(f):
     ort = ", ".join(x for x in (f.stadt, f.land, f.halle) if x) or "Ort unbekannt"
-    zusatz = f.info or ("" if f.sicher else "aus dem Seitentext gelesen, bitte prüfen")
+    zusatz = "" if f.feier else f.info or ("" if f.sicher else "aus dem Seitentext gelesen, bitte prüfen")
     return f"{wann({'datum_iso': f.datum, 'datum_bis': f.bis})}: {ort}" + (f" ({zusatz})" if zusatz else "")
 
 
@@ -417,12 +421,13 @@ def fuss(R):
 def live_block(R, k):
     """Was die Live-Prüfung über die Webseite hinaus gefunden hat."""
     z = []
-    funde = [f for f in nur_live(R) if not k or f.kuenstler == k]
-    if funde:
-        z.append(farbe("Live gefunden, noch nicht auf der Webseite", "1"))
-        for f in funde:
-            z += [f"  {R.name(f.kuenstler)}, {fund_zeile(f)}", f"      {f.quelle}: {f.url}"]
-        z.append("")
+    alle = [f for f in nur_live(R) if not k or f.kuenstler == k]
+    for titel, feier in (("Live gefunden, noch nicht auf der Webseite", False), (NUR_PARTY, True)):
+        if funde := [f for f in alle if f.feier == feier]:
+            z.append(farbe(titel, "1"))
+            for f in funde:
+                z += [f"  {R.name(f.kuenstler)}, {fund_zeile(f)}", f"      {f.quelle}: {f.url}"]
+            z.append("")
     hinweise = [h for h in R.hinweise if not k or h["kuenstler"] == k]
     if hinweise:
         z.append(farbe("Name ohne lesbares Datum gefunden, bitte selbst nachsehen", "1"))
@@ -734,7 +739,7 @@ def melde_version(cfg, status):
         status["version_gemeldet"] = L[0][0]
 
 
-def melde_woche(R, cfg, status, funde):
+def melde_woche(R, cfg, status, funde, feiern):
     """Einmal pro Woche, im ersten Lauf ab Sonntag 12 Uhr: So heißt Stille wirklich „nichts Neues“."""
     w = status["woche"]
     sonntag = datetime.combine(R.heute - timedelta(days=(R.heute.weekday() + 1) % 7), datetime.min.time())
@@ -758,11 +763,18 @@ def melde_woche(R, cfg, status, funde):
     if funde:
         z += ["Nächste Konzerte:", liste([f"{R.name(f.kuenstler)}, {fund_zeile(f)}"
                                           for f in sorted(funde, key=lambda f: f.datum)], 3)]
+    # Jede Party nur einmal nennen, damit der Bericht kurz bleibt
+    genannt = set(status.get("feiern") or [])
+    neu = [f for f in feiern if not (genannt | set(status["gesehen"])).issuperset(f.schluessel())]
+    if neu:
+        z += [f"{NUR_PARTY}:", liste([f"{R.name(f.kuenstler)}, {fund_zeile(f)}" for f in neu], 5)]
     if probleme:
         z += ["Liefern gerade nichts:", liste([f"{a['name']}: {a['grund']}" for a in probleme], 5)]
     titel = f"{anzahl(len(probleme), 'Quelle', 'Quellen')} gestört" if probleme else "alles läuft"
     sende(cfg, f"Wochenbericht: {titel}", "\n".join(z), SEITE)
     status["woche"] = neue_woche(R.jetzt)
+    status["feiern"] = sorted({s for s in genannt if s[-10:] >= R.heute.isoformat()}.union(
+        *(f.schluessel() for f in neu)))
 
 
 def neue_woche(jetzt):
@@ -927,7 +939,10 @@ def cmd_wache(args):
         schreibe_status(status)  # vor dem Senden: Scheitert das, gelten Abrufpausen und Stundenabstand trotzdem
         erster = "gesehen" not in status
         gesehen = status.setdefault("gesehen", {})
-        funde = belegte_funde(R) + nur_live(R)
+        live_funde = nur_live(R)
+        # Partys und Tributes nicht merken: Wird später ein Konzert daraus, soll es sich noch melden
+        feiern = [f for f in live_funde if f.feier]
+        funde = belegte_funde(R) + [f for f in live_funde if not f.feier]
         neu = [f for f in funde if any(ist_neu(s, f, gesehen) for s in f.schluessel()) and not altes_konzert(f, gesehen)]
 
         def merke(L):
@@ -961,7 +976,7 @@ def cmd_wache(args):
                 status["woche"]["neu"] += [f"{R.name(k)}, {fund_zeile(f)}" for f in L]
                 merke(L)
             for melde in (lambda: melde_ausfaelle(cfg, status), lambda: melde_version(cfg, status),
-                          lambda: melde_woche(R, cfg, status, funde)):
+                          lambda: melde_woche(R, cfg, status, funde, feiern)):
                 try:
                     melde()
                 except Fehler as e:

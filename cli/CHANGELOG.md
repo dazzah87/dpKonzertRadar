@@ -2,6 +2,12 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst.
 
+## 1.7.0
+
+- Partys und Tributes wie „A Tribute to Bad Bunny Party“ lösen keine Meldung mehr aus.
+- Sie verschwinden nicht: „konzertradar“ zeigt sie in einem eigenen Abschnitt, und der Wochenbericht nennt jede einmal.
+- Ist nicht eindeutig, ob es ein Konzert ist, etwa bei „Maluma + Aftershowparty“, kommt die Meldung weiterhin.
+
 ## 1.6.0
 
 - Mit der Webseite kommen 43 neue Quellen dazu: 32 Clubs in Deutschland und elf Veranstalter, vor allem für kleinere Konzerte wie die von Chefket.
