@@ -12,7 +12,7 @@ Statische Übersichtsseite mit kommenden Konzerten fester Lieblingskünstler. L�
 
 ## Aufbau der Seite (Menü und Unterseiten)
 
-Gerüst und Styles stehen in **einer** `index.html`, die gesamte Logik in `app.js` (ein normales Skript, kein Modul, kein Build). Ein Menü oben (Reihenfolge: Termine, Tipps, Ticketportale, Quellen, Was ist neu?) schaltet zwischen fünf Unterseiten um, über den Anker in der Adresse (Hash-Routing, funktioniert auf GitHub Pages ohne Server-Regeln, Zurück-Button und Lesezeichen gehen):
+Gerüst und Styles stehen in **einer** `index.html`, die gesamte Logik in `app.js` (ein normales Skript, kein Modul, kein Build). Ein Menü oben (Reihenfolge: Termine, Tipps, Ticketportale, Quellen, Was ist neu?; am Handy steht „Was ist neu?“ neben dem Logo, die anderen vier darunter in einer Reihe) schaltet zwischen fünf Unterseiten um, über den Anker in der Adresse (Hash-Routing, funktioniert auf GitHub Pages ohne Server-Regeln, Zurück-Button und Lesezeichen gehen):
 
 - `#termine` (Start, auch ohne Anker): Kopfzeile nur mit der Ticket-Karte, zentriert, darunter klein „Stand … · täglich geprüft“ (Überschrift und Untertitel bleiben für Screenreader im Code, sichtbar nur wenn es kein Ticket gibt); eine ruhige Filterleiste (kleine Künstler-Knöpfe in Archivo, Trennstrich, Land und Stufe als Auswahlfeld, alles 40px hoch; darunter eine Zeile mit Zähler, „Filter zurücksetzen“ und „Was bedeuten die Stufen?“ zum Aufklappen; am Handy Künstler wischbar), Terminliste, „Bald im Vorverkauf“, „Vorbei“. Auf Tipps, Ticketportalen und Quellen gibt es keine Leiste. Keine Hinweistexte wie „Tippe auf …“ in der Leiste.
 - `#neu`: Änderungsprotokoll und RSS-Link. Das Menü zeigt die Zahl neuer Einträge.
@@ -22,7 +22,7 @@ Gerüst und Styles stehen in **einer** `index.html`, die gesamte Logik in `app.j
 
 Jede Unterseite ist ein `<section data-view="…">` in `<main>`. Ein Anker auf ein Element darin (z. B. `#q-maluma`, `#vorschlag`, `#neu-h`) öffnet die passende Unterseite und springt dorthin. Neue Inhalte immer in die passende `data-view`-Sektion setzen, nicht dazwischen. Die Künstlerleiste filtert nur die Termine (gespeichert in `kr-f`). Anker-Namen nur aus Buchstaben, Ziffern und Bindestrich, keine `#/pfad`-Form.
 
-**Gestaltung:** Keine Emoji oder Unicode-Zeichen als Symbole, sondern eigene Inline-SVGs (Klasse `ic`, 24er-Raster, Strich 1.75). Kein halbtransparentes Weiß als Textfarbe auf Rot, sondern feste, getönte Farben (z. B. `#f3c9d2`) mit mindestens 4,5:1 Kontrast.
+**Gestaltung:** Keine Emoji oder Unicode-Zeichen als Symbole, sondern eigene Inline-SVGs (Klasse `ic`, 24er-Raster, Strich 1.75). Kein halbtransparentes Weiß als Textfarbe auf Rot, sondern feste, getönte Farben (z. B. `#f3c9d2`) mit mindestens 4,5:1 Kontrast. Alles zum Aufklappen (`summary`) zeigt einen Pfeil. Gestrichelter Rand heißt „unsicher“ oder „Wiederverkauf“, normale Knöpfe haben einen durchgezogenen. Der Fokusrahmen ist gelb nur im roten Kopf, sonst `--redtx`.
 
 **Künstlerfotos:** nur Bilder mit freier Lizenz (CC0, CC BY, CC BY-SA, z. B. von Wikimedia Commons), quadratisch zugeschnitten auf 320 px, als WebP lokal in `img/` (Dateiname = Schlüssel des Künstlers). Nie von fremden Servern einbinden. Der Bildnachweis (Urheber, Lizenz mit Link, „zugeschnitten“) steht klein unter der Karte und ist Pflicht; `tools/check.py` prüft das. Gibt es kein freies Foto, bleibt der farbige Punkt.
 

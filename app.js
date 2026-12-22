@@ -595,7 +595,7 @@
         const P = Array.isArray(PO.portale) ? PO.portale : [];
         $('portale-list').innerHTML = P.map(
           c =>
-            `<details class="sc pk"><summary><h3>${esc(c.kategorie)} <span class="meta">(${(c.eintraege || []).length})</span></h3><svg class="ic chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></summary>${c.hinweis ? `<div class="meta">${esc(c.hinweis)}</div>` : ''}<ul class="ql">${(c.eintraege || []).map(x => `<li>${lk(x.url, x.name)}${x.notiz ? `<span class="${x.warnung ? 'hit' : ''}">${x.warnung ? '<svg class="ic" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false" style="vertical-align:-2px;margin-right:4px"><path d="M12 3 2 20h20zM12 9v5M12 17v.01"/></svg><span class="sr">Achtung: </span>' : ''}${esc(x.notiz)}</span>` : ''}</li>`).join('')}</ul></details>`
+            `<details class="sc pk"><summary><h3>${esc(c.kategorie)}</h3><span class="meta">${(c.eintraege || []).length}<span class="sr"> Einträge</span></span><svg class="ic chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></summary>${c.hinweis ? `<div class="meta">${esc(c.hinweis)}</div>` : ''}<ul class="ql">${(c.eintraege || []).map(x => `<li>${lk(x.url, x.name)}${x.notiz ? `<span class="${x.warnung ? 'hit' : ''}">${x.warnung ? '<svg class="ic" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false" style="vertical-align:-2px;margin-right:4px"><path d="M12 3 2 20h20zM12 9v5M12 17v.01"/></svg><span class="sr">Achtung: </span>' : ''}${esc(x.notiz)}</span>` : ''}</li>`).join('')}</ul></details>`
         ).join('');
         $('portale-i').hidden = !P.length;
       }
@@ -747,7 +747,7 @@
     ${e.status === 'versch' && e.verschoben_von ? `<p class="note"><b>Ursprünglich:</b> ${dfmt(e.verschoben_von)}</p>` : ''}
     ${notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
     ${ss.length ? `<div class="sale">${ss.map(v => `<span class="${saleState(v)}">${saleTxt(v)}</span>`).join('')}</div>` : ''}
-    ${tks.length || canIcs ? `<div class="links"><span>Tickets</span>${prim.map(t => lk(t.url, t.name, 'tk')).join('')}${rs.map(t => lk(t.url, t.name, 'tk rs')).join('')}${canIcs ? `<button class="ics" data-ics="${ALL.indexOf(e)}">In den Kalender</button>` : ''}</div>` : ''}
+    ${tks.length || canIcs ? `<div class="links"><span>Tickets</span>${prim.map(t => lk(t.url, t.name, 'tk')).join('')}${rs.map(t => lk(t.url, t.name, 'tk rs')).join('')}${canIcs ? `<button class="ics" data-ics="${ALL.indexOf(e)}"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>In den Kalender</button>` : ''}</div>` : ''}
     <div class="links"><span>Quellen</span>${bel.map(k => qlk(src[k])).join('')}${weak ? '<em class="weak">nur schwache Quelle</em>' : ''}</div>
    </div>
   </article>`;
