@@ -24,7 +24,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import konzertradar_live as live
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 TIMEOUT = 15
@@ -198,7 +198,10 @@ def lies_config():
             c.read_file(f)
     except FileNotFoundError:
         pass
-    except (OSError, configparser.Error, UnicodeDecodeError) as e:
+    except configparser.Error as e:  # die Meldung zitiert die Zeile, darin kann der geheime Webhook stehen
+        raise Fehler(f"{config_pfad()} nicht lesbar ({type(e).__name__}). Aufbau: erste Zeile [konzertradar], "
+                     "dann discord_webhook = …") from None
+    except (OSError, UnicodeDecodeError) as e:
         raise Fehler(f"{config_pfad()} nicht lesbar ({e})") from e
     cfg = {"discord_webhook": "", "ticketmaster_key": ""}
     if c.has_section("konzertradar"):

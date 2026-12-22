@@ -188,6 +188,15 @@ class Auswerten(unittest.TestCase):
     def test_kaputtes_json_stoert_nicht(self):
         self.assertEqual(len(self.funde('<script type="application/ld+json">{kaputt</script>' + ld())[0]), 1)
 
+    def test_fremde_adresse_kann_nichts_steuern(self):
+        for u, soll in (("/e?a=1&b=%20#x", "https://halle.de/e?a=1&b=%20#x"), ("/köln", "https://halle.de/k%C3%B6ln"),
+                        ("/e\x1b[2J\x9b", "https://halle.de/e%1B[2J%C2%9B"),
+                        ("/e> [x](https://b.de)", "https://halle.de/e%3E%20[x](https://b.de)"),
+                        ("/" + "a" * 3000, HALLE["url"]), ("http://a.de/", HALLE["url"]),
+                        ("javascript:1", HALLE["url"]), ("https://[", HALLE["url"]), (None, HALLE["url"])):
+            (f,), _ = self.funde(ld(url=u))
+            self.assertEqual(f.url, soll)
+
     def test_text_mit_datum(self):
         for t in ("12.07.2027", "12. Juli 2027", "July 12, 2027", "12 de julio de 2027", "12 juillet 2027",
                   "2027-07-12", "12.07.27", "12/07/2027", "Fr., 12. Juli '27 20:15 Uhr", "Sa, 12. Jul. 2027 | 20:00 Uhr"):
@@ -363,6 +372,15 @@ class Wache(Basis):
             self.assertIn("/12/a-B_c", f.read())
         self.assertEqual(os.stat(self.pfad("config.ini")).st_mode & 0o777, 0o600)
         self.assertEqual(len(self.gesendet), 1)
+
+    def test_kaputte_einstellungen_verraten_webhook_nicht(self):
+        geheim = "discord_webhook = https://discord.com/api/webhooks/1/GEHEIM\n"
+        for text in (geheim, "[konzertradar]\n" + geheim * 2, "[konzertradar\n" + geheim):
+            with open(self.pfad("config.ini"), "w") as f:
+                f.write(text)
+            c, raus, err = self.aufruf("push-test")
+            self.assertEqual(c, 1)
+            self.assertNotIn("GEHEIM", raus + err)
 
 
 class Discord(unittest.TestCase):
