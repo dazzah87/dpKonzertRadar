@@ -27,7 +27,7 @@ from http.client import HTTPException
 
 import konzertradar_live as live
 
-__version__ = "1.3.2"
+__version__ = "1.3.3"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 VERSIONEN = "https://raw.githubusercontent.com/dazzah87/dpKonzertRadar/main/cli/CHANGELOG.md"

@@ -8,6 +8,10 @@ python3 -c 'import brotli' 2>/dev/null || apt-get install -y python3-brotli ||
   echo "python3-brotli fehlt: Hallen wie die Uber Arena lassen sich so nicht lesen." >&2
 hier=$(cd "$(dirname "$0")" && pwd)
 
+version() { python3 /opt/konzertradar/konzertradar.py --version | cut -d' ' -f2; }
+vorher=
+[ ! -e /opt/konzertradar/konzertradar.py ] || vorher=$(version)
+
 install -d -m 755 /opt/konzertradar
 install -m 644 "$hier/../konzertradar.py" "$hier/../konzertradar_live.py" /opt/konzertradar/
 install -m 755 "$hier/update.sh" /opt/konzertradar/
@@ -29,6 +33,17 @@ chmod 755 /usr/local/bin/konzertradar
 systemctl daemon-reload
 systemctl enable --now konzertradar.timer konzertradar-erinnern.timer
 echo "Erste Prüfung läuft, das dauert ein paar Minuten ..."
-systemctl start konzertradar.service
+pruefung=ok
+systemctl start konzertradar.service || pruefung=fehler
 systemctl list-timers "konzertradar*" --no-pager
-echo "Fertig. Protokoll: journalctl -u konzertradar"
+echo "Protokoll: journalctl -u konzertradar"
+echo
+neu=$(version)
+if [ "$vorher" = "$neu" ]; then
+  echo "Version $neu ist schon die neueste, es gab nichts Neues."
+elif [ -n "$vorher" ]; then
+  echo "Neue Version $neu erfolgreich installiert (vorher $vorher)."
+else
+  echo "Version $neu erfolgreich installiert."
+fi
+[ "$pruefung" = ok ] || { echo "Die erste Prüfung ist aber fehlgeschlagen, der Grund steht im Protokoll." >&2; exit 1; }

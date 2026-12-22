@@ -2,6 +2,10 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst.
 
+## 1.3.3
+
+- „sudo konzertradar update“ zeigt am Anfang die aktuelle Version und am Ende, welche neue Version erfolgreich installiert wurde.
+
 ## 1.3.2
 
 - Sicherheit: Adressen in Texten fremder Seiten sind in Discord nicht mehr anklickbar. Links kommen nur noch vom Programm selbst.
