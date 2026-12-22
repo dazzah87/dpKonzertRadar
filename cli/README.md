@@ -37,7 +37,7 @@ Danach läuft die Prüfung viermal am Tag, auch nach einem Neustart. Dazwischen 
 | `konzertradar` | prüft alle erlaubten Quellen und zeigt die Termine |
 | `konzertradar -k maluma -l Deutschland --details` | nur ein Künstler und ein Land, mit Quellen und Ticketlinks |
 | `konzertradar --gespeichert` | nur den Stand der Webseite, ohne Live-Prüfung |
-| `konzertradar quellen` | Ergebnis der letzten Prüfung je Quelle |
+| `konzertradar quellen` | Ergebnis der letzten Prüfung je Quelle, auch ob dort überhaupt Termine erkannt wurden |
 | `konzertradar vorverkauf` | angekündigte Verkaufsstarts |
 | `konzertradar neu --tage 14` | Änderungen auf der Webseite |
 | `konzertradar tipps -k maluma` | Presale-Tipps |
@@ -50,7 +50,7 @@ Danach läuft die Prüfung viermal am Tag, auch nach einem Neustart. Dazwischen 
 
 Ein neues Tourdatum kommt auf drei Wegen herein:
 
-1. **Seiten, die Programme zulassen:** vor allem Hallen, Veranstalter und regionale Portale. Erkannt werden strukturierte Veranstaltungsdaten und Künstlernamen mit einem Datum daneben. Letzteres ist unsicher und in der Nachricht mit „bitte prüfen“ markiert.
+1. **Seiten, die Programme zulassen:** vor allem Hallen, Veranstalter und regionale Portale. Erkannt werden strukturierte Veranstaltungsdaten und Künstlernamen mit einem Datum daneben. Letzteres ist unsicher und in der Nachricht mit „bitte prüfen“ markiert; fehlt auf der Seite das Jahr, wird das nächste passende angenommen.
 2. **Die Termine der Webseite**, die täglich recherchiert werden.
 3. **Ticketmaster**, freiwillig: Mit einem kostenlosen Schlüssel von [developer.ticketmaster.com](https://developer.ticketmaster.com/) fragt das Programm die offizielle Schnittstelle. Als `ticketmaster_key` in `/etc/konzertradar/config.ini` eintragen.
 

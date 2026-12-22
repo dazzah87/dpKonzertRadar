@@ -23,6 +23,7 @@ AGENT = "konzertradar-cli"
 TIMEOUT = 20
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
+FASSUNG = 3  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 
@@ -54,10 +55,16 @@ _ENGLISCH = {
     "poland": "PL", "czech republic": "CZ", "czechia": "CZ", "slovakia": "SK", "hungary": "HU", "romania": "RO",
     "bulgaria": "BG", "greece": "GR", "croatia": "HR", "slovenia": "SI", "estonia": "EE", "latvia": "LV",
     "lithuania": "LT", "cyprus": "CY"}
-MONATE = {"jan": 1, "gen": 1, "ene": 1, "feb": 2, "fév": 2, "mar": 3, "mär": 3, "maa": 3, "mrt": 3, "apr": 4,
+MONATE = {"jan": 1, "gen": 1, "ene": 1, "feb": 2, "fév": 2, "mar": 3, "mär": 3, "mrz": 3, "maa": 3, "mrt": 3, "apr": 4,
           "avr": 4, "abr": 4, "mai": 5, "may": 5, "mei": 5, "mag": 5, "jun": 6, "giu": 6, "juin": 6, "jul": 7,
           "lug": 7, "juil": 7, "aug": 8, "ago": 8, "aoû": 8, "sep": 9, "set": 9, "okt": 10, "oct": 10, "ott": 10,
           "nov": 11, "dez": 12, "dec": 12, "déc": 12, "dic": 12}
+# Datum ohne Jahr: nur ganze Monatsnamen und übliche Kürzel, sonst würde aus „12 Marktplatz“ der 12. März
+MONATSWORT = """jan januar january januari janvier janv enero ene gennaio gen feb februar february februari février
+févr febrero febbraio mär mrz märz mar march mars marzo maart mrt apr april avril avr abril abr aprile mai may mei mayo
+maggio mag jun juni june juin junio giugno giu jul juli july juillet juil julio luglio lug aug august augustus août
+agosto ago sep sept september septembre septiembre settembre set okt oktober oct october octobre octubre ottobre ott
+nov november novembre noviembre dez dezember dec december décembre déc diciembre dicembre dic""".split()
 
 
 @dataclass
@@ -167,14 +174,21 @@ def land_name(wert):
     return LAENDER.get(w.upper()) or LAENDER.get(_ENGLISCH.get(norm(w), "")) or (w if w in LAENDER.values() else None)
 
 
+def _ld(roh):
+    try:
+        return list(_events(json.loads(roh, strict=False)))
+    except (ValueError, RecursionError):
+        return []
+
+
+def termine_ld(roh, heute):
+    return sum((_tag(e.get("startDate")) or date.min) >= heute for e in _ld(roh))
+
+
 def funde_ld(bloecke, namen, quelle, heute):
     raus = []
     for roh in bloecke:
-        try:
-            daten = json.loads(roh, strict=False)
-        except (ValueError, RecursionError):
-            continue
-        for e in _events(daten):
+        for e in _ld(roh):
             d, bis = _tag(e.get("startDate")), _tag(e.get("endDate"))
             if not d or (bis or d) < heute or "Cancelled" in str(e.get("eventStatus")):
                 continue
@@ -200,62 +214,77 @@ def funde_ld(bloecke, namen, quelle, heute):
 
 
 _DATUM = re.compile(
-    r"(?P<iso>20\d\d-\d\d-\d\d)|(?<!\d)(?P<t>\d{1,2})[./]\s?(?P<m>\d{1,2})[./]\s?(?P<j>20\d\d)"
-    r"|(?<!\d)(?P<t2>\d{1,2})\.?\s+(?:de\s+)?(?P<m2>[^\W\d_]{3,10})\.?,?\s+(?:de\s+)?(?P<j2>20\d\d)"
-    r"|(?P<m3>[^\W\d_]{3,10})\.?\s+(?P<t3>\d{1,2})(?:st|nd|rd|th)?,?\s+(?P<j3>20\d\d)")
+    r"(?P<iso>20\d\d-\d\d-\d\d)|(?<!\d)(?P<t>\d{1,2})[./]\s?(?P<m>\d{1,2})[./](?P<j>\s?20\d\d|\d\d(?!\d|[:.]\d))"
+    r"|(?<!\d)(?P<t2>\d{1,2})\.?\s*(?:de\s+)?(?P<m2>[^\W\d_]{3,10})\.?,?\s+(?:de\s+)?(?P<j2>20\d\d|['’]\d\d(?!\d))"
+    r"|(?P<m3>[^\W\d_]{3,10})\.?\s+(?P<t3>\d{1,2})(?:st|nd|rd|th)?,?\s+(?P<j3>20\d\d)"
+    r"|(?<!\d)(?P<t4>\d{1,2})\.\s?(?P<m4>\d{1,2})\.(?!\d)"
+    rf"|(?<!\d)(?P<t5>\d{{1,2}})\.?\s*(?:de\s+)?(?P<m5>{'|'.join(MONATSWORT)})(?!\w)"
+    rf"|(?<!\w)(?P<m6>{'|'.join(MONATSWORT)})\.?\s+(?P<t6>\d{{1,2}})(?!\d)")
 
 
-def daten_im_text(text):
-    """(Position, Datum) für jedes vollständige Datum im normalisierten Text."""
+def _monat(wort):
+    return int(wort) if wort.isdecimal() else MONATE.get(wort[:4]) or MONATE[wort[:3]]
+
+
+def daten_im_text(text, heute):
+    """(Position, Datum, Jahr stand da) für jedes Datum im normalisierten Text. Ohne Jahr gilt das nächste."""
     raus = []
     for m in _DATUM.finditer(text):
         g = m.groupdict()
         try:
             if g["iso"]:
-                d = date.fromisoformat(g["iso"])
-            elif g["t"]:
-                d = date(int(g["j"]), int(g["m"]), int(g["t"]))
-            else:
-                n = "2" if g["t2"] else "3"
-                wort = g["m" + n]
-                d = date(int(g["j" + n]), MONATE.get(wort[:4]) or MONATE[wort[:3]], int(g["t" + n]))
+                raus.append((m.start(), date.fromisoformat(g["iso"]), True))
+                continue
+            n = next(n for n in ("", "2", "3", "4", "5", "6") if g["t" + n])
+            monat, tag, jahr = _monat(g["m" + n]), int(g["t" + n]), g.get("j" + n)
+            d = date(2000 + int(jahr[-2:]) if jahr else heute.year, monat, tag)
+            if not jahr and d < heute:
+                d = date(heute.year + 1, monat, tag)
         except (ValueError, KeyError):
             continue
-        raus.append((m.start(), d))
+        raus.append((m.start(), d, bool(jahr)))
     return raus
 
 
-def funde_text(text, namen, quelle, heute):
-    """Künstlername im Programm einer Halle oder eines Portals: (Funde mit nahem Datum, Namen ohne Datum)."""
-    text = norm(text)
-    alle = daten_im_text(text)
+def funde_text(text, alle, namen, quelle, heute):
+    """Künstlername im Programm einer Halle oder eines Portals: (Funde mit nahem Datum, Namen ohne Datum).
+
+    `alle` sind die Daten aus daten_im_text; ein Datum mit Jahr geht vor."""
     funde, hinweise = [], []
     for k, name in namen.items():
         stellen = [m.start() for m in re.finditer(rf"(?<!\w){re.escape(norm(name))}(?!\w)", text)]
         if not stellen:
             continue
-        tage = set()
+        tage = {}
         for s in stellen:
-            nah = min(alle, key=lambda x: abs(x[0] - s), default=None)
-            if nah and abs(nah[0] - s) <= 120 and heute <= nah[1] <= heute + timedelta(days=1100):
-                tage.add(nah[1])
+            nah = min((x for x in alle if abs(x[0] - s) <= 120), key=lambda x: (not x[2], abs(x[0] - s)), default=None)
+            if nah and heute <= nah[1] <= heute + timedelta(days=1100):
+                tage[nah[1]] = tage.get(nah[1]) or nah[2]
         funde += [Fund(k, d.isoformat(), quelle["stadt"], quelle["land"], quelle["name"] if quelle["halle"] else "",
-                       quelle["name"], quelle["url"], sicher=False) for d in sorted(tage)]
+                       quelle["name"], quelle["url"], sicher=False,
+                       info="" if mit_jahr else "aus dem Seitentext gelesen, Jahr geschätzt, bitte prüfen")
+                  for d, mit_jahr in sorted(tage.items())]
         if not tage:
             hinweise.append(k)
     return funde, hinweise
 
 
 def auswerten(html, namen, quelle, heute):
+    """(Funde, Namen ohne Datum, Zahl kommender Termine beliebiger Künstler auf der Seite).
+
+    Die Zahl zeigt, ob das Programm die Seite überhaupt lesen kann: 0 heißt, auch ein neuer Termin fiele nicht auf."""
     s = _Seite()
     s.feed(html)
     funde = funde_ld(s.ld, namen, quelle, heute)
-    hinweise = []
+    hinweise, gesehen = [], sum(termine_ld(b, heute) for b in s.ld)
     if quelle["portal"]:  # Artikel über einen Künstler nennen ihn immer, dort zählt nur das strukturierte Datum
         rest = {k: n for k, n in namen.items() if k not in {f.kuenstler for f in funde}}
-        mehr, hinweise = funde_text(" ".join(s.text), rest, quelle, heute)
+        text = norm(" ".join(s.text))
+        alle = daten_im_text(text, heute)
+        mehr, hinweise = funde_text(text, alle, rest, quelle, heute)
         funde += mehr
-    return funde, hinweise
+        gesehen = max(gesehen, len({d for _, d, _ in alle if d > heute}))
+    return funde, hinweise, gesehen
 
 
 # --- Abrufen ----------------------------------------------------------------------------------------------------
@@ -338,7 +367,7 @@ def quellenliste(R, portale):
     raus = {}
     for k, x in R.kuenstler.items():
         for q in x.get("quellen") or []:
-            grund = "leitet auf eine andere Seite" if q.get("link") is False else ""
+            grund = "nicht mehr erreichbar oder leitet weiter" if q.get("link") is False else ""
             raus.setdefault(q.get("url"), {"name": f"{R.name(k)}: {q.get('name')}", "url": q.get("url"), "stadt": "",
                                            "land": "", "halle": False, "portal": False, "grund": grund})
     for kat in portale.get("portale") or []:
@@ -356,14 +385,14 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep):
     raus, cache, warten = {}, {}, 0
     for q in quellen:
         a = alt.get(q["url"]) or {}
-        gleich = a.get("kuenstler") == sorted(namen)
+        gleich = a.get("kuenstler") == sorted(namen) and a.get("fassung") == FASSUNG
         if a.get("pause_bis", "") > jetzt.isoformat() or (
                 gleich and a.get("ok") and jetzt - datetime.fromisoformat(a["zeit"]) < MIN_ALTER):
             raus[q["url"]] = a
             continue
         schlafen(warten)
         n = {"zeit": jetzt.isoformat(), "kuenstler": sorted(namen), "ok": False, "text": "", "funde": [],
-             "hinweise": []}
+             "hinweise": [], "termine": 0, "fassung": FASSUNG}
         # Nichts verändert? Dann schickt der Server keine Seite, das spart beiden Seiten Last
         kopf = {}
         if gleich and "inhalt_ok" in a:
@@ -378,8 +407,8 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep):
                     html = inhalt.decode(art, "replace")
                 except LookupError:
                     html = inhalt.decode("utf-8", "replace")
-                funde, hinweise = auswerten(html, namen, q, jetzt.date())
-                n.update(ok=True, inhalt_ok=True, funde=[asdict(f) for f in funde], hinweise=hinweise,
+                funde, hinweise, gesehen = auswerten(html, namen, q, jetzt.date())
+                n.update(ok=True, inhalt_ok=True, funde=[asdict(f) for f in funde], hinweise=hinweise, termine=gesehen,
                          etag=k.get("ETag") or "", geaendert=k.get("Last-Modified") or "")
             else:
                 n["text"] = f"Seite antwortet mit HTTP {code}"

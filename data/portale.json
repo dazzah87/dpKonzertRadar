@@ -146,7 +146,7 @@
     },
     {
      "name": "Semmel Concerts",
-     "url": "https://semmel.de/",
+     "url": "https://semmel.de/kalender.html",
      "notiz": "Konzertveranstalter (Bayreuth), Ticketlinks je Tour"
     },
     {
@@ -180,7 +180,7 @@
     },
     {
      "name": "LANXESS arena Köln",
-     "url": "https://www.lanxess-arena.de/",
+     "url": "https://www.lanxess-arena.de/events-tickets/eventkalender",
      "notiz": "eigener Ticketshop und KölnTicket",
      "stadt": "Köln",
      "land": "Deutschland"
@@ -243,7 +243,7 @@
     },
     {
      "name": "Accor Arena Paris",
-     "url": "https://www.accorarena.com/fr",
+     "url": "https://www.accorarena.com/fr/programmation",
      "notiz": "eigene Ticketkasse (billetterie.accorarena.com)",
      "stadt": "Paris",
      "land": "Frankreich"
@@ -271,7 +271,7 @@
     },
     {
      "name": "Movistar Arena Madrid",
-     "url": "https://www.movistararena.es/",
+     "url": "https://www.movistararena.es/programacion/",
      "notiz": "Konzertkalender mit Ticketlinks",
      "stadt": "Madrid",
      "land": "Spanien"
@@ -312,7 +312,7 @@
     },
     {
      "name": "Velodrom",
-     "url": "https://www.velodrom.de/",
+     "url": "https://www.velodrom.de/events",
      "notiz": "Prenzlauer Berg",
      "stadt": "Berlin",
      "land": "Deutschland",
@@ -321,7 +321,7 @@
     },
     {
      "name": "Max-Schmeling-Halle",
-     "url": "https://www.max-schmeling-halle.de/",
+     "url": "https://www.max-schmeling-halle.de/events",
      "notiz": "Prenzlauer Berg",
      "stadt": "Berlin",
      "land": "Deutschland",
@@ -330,7 +330,7 @@
     },
     {
      "name": "Waldbühne",
-     "url": "https://www.waldbuehne-berlin.de/",
+     "url": "https://www.waldbuehne-berlin.de/programm-und-tickets/",
      "notiz": "Open Air, Sommer",
      "stadt": "Berlin",
      "land": "Deutschland",
@@ -339,7 +339,7 @@
     },
     {
      "name": "Olympiastadion",
-     "url": "https://olympiastadion.berlin/",
+     "url": "https://olympiastadion.berlin/termine-und-tickets/",
      "notiz": "Stadionkonzerte",
      "stadt": "Berlin",
      "land": "Deutschland",
@@ -348,7 +348,7 @@
     },
     {
      "name": "Huxleys Neue Welt",
-     "url": "https://huxleysneuewelt.de/",
+     "url": "https://huxleysneuewelt.de/events",
      "notiz": "Neukölln",
      "stadt": "Berlin",
      "land": "Deutschland",
@@ -391,7 +391,7 @@
    "eintraege": [
     {
      "name": "Palladium Köln",
-     "url": "https://www.palladium-koeln.de/",
+     "url": "https://www.palladium-koeln.de/programm/",
      "stadt": "Köln",
      "land": "Deutschland",
      "geprueft": "2026-12-20",
@@ -399,7 +399,7 @@
     },
     {
      "name": "E-Werk Köln",
-     "url": "https://www.e-werk-cologne.com/",
+     "url": "https://www.e-werk-cologne.com/programm/",
      "stadt": "Köln",
      "land": "Deutschland",
      "geprueft": "2026-12-20",
@@ -407,7 +407,7 @@
     },
     {
      "name": "Live Music Hall Köln",
-     "url": "https://www.livemusichall.de/",
+     "url": "https://www.livemusichall.de/veranstaltungen",
      "stadt": "Köln",
      "land": "Deutschland",
      "geprueft": "2026-12-20",
@@ -415,7 +415,7 @@
     },
     {
      "name": "Große Freiheit 36 Hamburg",
-     "url": "https://grossefreiheit36.de/",
+     "url": "https://grossefreiheit36.de/events",
      "notiz": "Club",
      "stadt": "Hamburg",
      "land": "Deutschland",
@@ -459,7 +459,7 @@
     },
     {
      "name": "Porsche-Arena und Schleyerhalle Stuttgart",
-     "url": "https://www.hallenduo.de/de/home",
+     "url": "https://www.hallenduo.de/de/home/veranstaltungen",
      "notiz": "gemeinsamer Spielplan",
      "stadt": "Stuttgart",
      "land": "Deutschland",
@@ -468,7 +468,7 @@
     },
     {
      "name": "Quarterback Immobilien Arena Leipzig",
-     "url": "https://www.quarterback-immobilien-arena.de/startseite",
+     "url": "https://www.quarterback-immobilien-arena.de/events-tickets/events",
      "stadt": "Leipzig",
      "land": "Deutschland",
      "geprueft": "2026-12-20",
@@ -476,7 +476,7 @@
     },
     {
      "name": "SAP Arena Mannheim",
-     "url": "https://saparena.de/",
+     "url": "https://saparena.de/events/",
      "stadt": "Mannheim",
      "land": "Deutschland",
      "geprueft": "2026-12-20",
@@ -508,7 +508,7 @@
     },
     {
      "name": "Eventim Apollo London",
-     "url": "https://www.eventimapollo.com/",
+     "url": "https://www.eventimapollo.com/events",
      "stadt": "London",
      "land": "Großbritannien",
      "geprueft": "2026-12-20",
@@ -524,7 +524,7 @@
     },
     {
      "name": "AO Arena Manchester",
-     "url": "https://www.ao-arena.com/",
+     "url": "https://www.ao-arena.com/events",
      "stadt": "Manchester",
      "land": "Großbritannien",
      "geprueft": "2026-12-20",
@@ -558,7 +558,7 @@
     },
     {
      "name": "Plenitude Arena Paris",
-     "url": "https://www.plenitudearena.com/",
+     "url": "https://www.plenitudearena.com/billetterie/",
      "notiz": "früher Paris La Défense Arena",
      "stadt": "Paris",
      "land": "Frankreich",

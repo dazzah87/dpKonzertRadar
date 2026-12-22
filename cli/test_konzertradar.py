@@ -173,7 +173,7 @@ class Auswerten(unittest.TestCase):
     NAMEN = {"maluma": "Maluma", "pritam": "Pritam"}
 
     def funde(self, html, **q):
-        return live.auswerten(html, self.NAMEN, {**self.Q, **q}, JETZT.date())
+        return live.auswerten(html, self.NAMEN, {**self.Q, **q}, JETZT.date())[:2]
 
     def test_strukturierte_daten(self):
         (f,), _ = self.funde(ld())
@@ -199,9 +199,28 @@ class Auswerten(unittest.TestCase):
 
     def test_text_mit_datum(self):
         for t in ("12.07.2027", "12. Juli 2027", "July 12, 2027", "12 de julio de 2027", "12 juillet 2027",
-                  "2027-07-12"):
+                  "2027-07-12", "12.07.27", "12/07/2027", "Fr., 12. Juli '27 20:15 Uhr", "Sa, 12. Jul. 2027 | 20:00 Uhr"):
             (f,), h = self.funde(f"<li><b>{t}</b> <a>MALUMA</a></li>")
             self.assertEqual((f.datum, f.sicher, h), ("2027-07-12", False, []), t)
+
+    def test_text_ohne_jahr_nimmt_das_naechste(self):
+        for t, d in (("12.07.", "2027-07-12"), ("Sa 12. Juli", "2027-07-12"), ("Jul 12", "2027-07-12"),
+                     ("12.07. 20:00", "2027-07-12"), ("3 avril", "2028-04-03"), ("16Jan.", "2028-01-16"), ("12 mrt", "2028-03-12")):
+            (f,), _ = self.funde(f"<li>{t}</li><li>Maluma, 20.00 Uhr</li>")
+            self.assertEqual(f.datum, d, t)
+            self.assertIn("Jahr geschätzt", f.info)
+        for t in ("20.00 Uhr", "12 Marktplatz", "Version 3.12", "31.02."):
+            self.assertEqual(self.funde(f"{t} Maluma"), ([], ["maluma"]), t)
+
+    def test_datum_mit_jahr_geht_vor(self):
+        self.assertEqual([f.datum for f in self.funde("03.06. Maluma 12.07.2027")[0]], ["2027-07-12"])
+
+    def test_zahl_erkannter_termine(self):
+        def n(html):
+            return live.auswerten(html, self.NAMEN, self.Q, JETZT.date())[2]
+        self.assertEqual(n("<p>1.6.2027 Abba</p><p>2.6.2027 Queen</p><p>1.1.2020 alt</p>"), 2)
+        self.assertEqual(n(ld(name="Andere", land="US")), 1)
+        self.assertEqual(n("<div id=app></div>"), 0)
 
     def test_text_ohne_datum_ist_nur_hinweis(self):
         self.assertEqual(self.funde("<p>Maluma kommt</p>"), ([], ["maluma"]))
@@ -259,6 +278,22 @@ class Abrufen(Basis):
         self.seiten[HALLE["url"]] = (304, {}, "")
         self.jetzt = datetime(2027, 5, 2)
         self.assertIn("Köln", self.lauf([])[1])
+
+    def test_neue_auswertung_holt_seite_neu(self):
+        self.seiten[HALLE["url"]] = (200, {"ETag": "a"}, "leer")
+        self.lauf([])
+        with mock.patch.object(live, "FASSUNG", live.FASSUNG + 1):
+            self.lauf([])
+        self.assertEqual(self.abrufe.count(HALLE["url"]), 2)
+
+    def test_quellen_zeigt_ob_termine_lesbar_sind(self):
+        self.seiten[HALLE["url"]] = "1.6.2027 Abba"
+        self.lauf([])
+        self.assertIn("Termine erkannt: 1\n  Halle X: 1 Termin", self.aufruf("quellen")[1])
+        self.jetzt = datetime(2027, 5, 2)
+        self.seiten[HALLE["url"]] = "<div id=app></div>"
+        self.lauf([])
+        self.assertIn("keine kommenden Termine erkannt: 1\n  Halle X", self.aufruf("quellen")[1])
 
     def test_ticketmaster(self):
         def e(land="DE", wer="Maluma", status="onsale"):
