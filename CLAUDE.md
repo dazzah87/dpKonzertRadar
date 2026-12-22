@@ -146,6 +146,15 @@ Eigenes Teilprojekt neben der Webseite, nur Python-Standardbibliothek (ab 3.9; e
 - Neuer Status oder neues Land: auch in `STATUS` bzw. `LAENDER` nachtragen, die Tests vergleichen mit `tools/check.py`.
 - Tests: `python3 -m unittest discover -s cli -p "test_*.py"`, ohne Netz, laufen auch auf GitHub. Eigene Version in `__version__`, unabhängig von `version.json`. Jede neue Version bekommt einen Abschnitt in `cli/CHANGELOG.md`: Den Text schickt das Programm wörtlich nach Discord, also kurz und verständlich.
 
+## Design-Skills (`.claude/skills/`)
+
+Fremde Skills für die Arbeit an der Seite, kein Teil der Seite: `pages.yml` veröffentlicht den Ordner nicht, und nichts daraus wird in `index.html` oder `app.js` eingebunden.
+
+- `design-taste-frontend` (Gestaltung) und `taste-copywriting` (Texte): Taste Skill 2.6.0 von https://github.com/Leonxlnx/taste-skill, Commit `bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb`, MIT (`LICENSE` liegt je Skill dabei, Schriften unter SIL OFL). Es ist das kompakte Paket aus `node tools/pack.mjs` ohne den Stop-Hook und die Vorlagen des vollen Pakets.
+- **Die Regeln dieser Datei gehen vor**, wo der Skill etwas anderes sagt: Er plant z. B. mindestens acht Abschnitte, eigene Schriften und Menü-Skripte (`menu.js`). Aufbau, Schriften, CSP und Layout der Seite bleiben, wie sie hier stehen. Vorschläge des Skills nur umsetzen, wenn der Besitzer eine Änderung am Aussehen möchte.
+- Seine Skripte brauchen Node 22 und schreiben nach `.taste-skill/` (steht in `.gitignore`). Seite ansehen: lokalen Server starten, dann `node .claude/skills/design-taste-frontend/scripts/look.mjs http://127.0.0.1:8765/ --kind site`; Chromium über `CHROME_PATH` angeben, falls er es nicht findet. In der Cloud (als root) bricht der Browser sonst ab; dort zeigt `CHROME_PATH` auf ein kleines Skript außerhalb des Repos: `#!/bin/sh` und `exec /opt/pw-browsers/chromium --no-sandbox "$@"`. So nur die eigene Seite ansehen.
+- Aktualisieren nur von Hand: neuen Stand lesen, kompaktes Paket bauen, beide Ordner ersetzen, Commit hier eintragen. Kein `npx skills add` und kein `install.sh`, sie holen das volle Paket mit Hook.
+
 ## Version
 
 `version.json` = `{"version": "MAJOR.MINOR.PATCH", "commit": ""}`. Die Seite zeigt unten „Version … · <Hash>“ und verlinkt den Hash auf den Commit; ist `commit` leer, steht „dev“ da. **`commit` im Repo immer leer lassen**: den echten Hash (`GITHUB_SHA`) trägt `.github/workflows/pages.yml` beim Veröffentlichen ein. Die Versionsnummer wird von Hand erhöht (semantische Versionierung):
