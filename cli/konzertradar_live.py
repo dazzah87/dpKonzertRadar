@@ -6,6 +6,7 @@ Regeln, damit es keinen Ärger mit den Quellen gibt:
 - Jede Adresse höchstens einmal je MIN_ALTER, je Server nacheinander.
 Was nicht geprüft wurde, steht mit Grund im Ergebnis. Nur Standardbibliothek, brotli ist freiwillig.
 """
+import bisect
 import json
 import re
 import time
@@ -29,7 +30,7 @@ AGENT = "konzertradar-cli"
 TIMEOUT = 20
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 4  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 5  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 
@@ -65,12 +66,19 @@ MONATE = {"jan": 1, "gen": 1, "ene": 1, "feb": 2, "fév": 2, "mar": 3, "mär": 3
           "avr": 4, "abr": 4, "mai": 5, "may": 5, "mei": 5, "mag": 5, "jun": 6, "giu": 6, "juin": 6, "jul": 7,
           "lug": 7, "juil": 7, "aug": 8, "ago": 8, "aoû": 8, "sep": 9, "set": 9, "okt": 10, "oct": 10, "ott": 10,
           "nov": 11, "dez": 12, "dec": 12, "déc": 12, "dic": 12}
-# Datum ohne Jahr: nur ganze Monatsnamen und übliche Kürzel, sonst würde aus „12 Marktplatz“ der 12. März
+# Datum ohne Jahr: nur ganze Monatsnamen und übliche Kürzel, sonst würde aus „12 Marktplatz“ der 12. März.
+# Ohne das italienische „set“ (DJ Set 22:00); Monat zuerst nur auf Englisch, „Juli 27“ meint oft das Jahr
 MONATSWORT = """jan januar january januari janvier janv enero ene gennaio gen feb februar february februari février
 févr febrero febbraio mär mrz märz mar march mars marzo maart mrt apr april avril avr abril abr aprile mai may mei mayo
 maggio mag jun juni june juin junio giugno giu jul juli july juillet juil julio luglio lug aug august augustus août
-agosto ago sep sept september septembre septiembre settembre set okt oktober oct october octobre octubre ottobre ott
+agosto ago sep sept september septembre septiembre settembre okt oktober oct october octobre octubre ottobre ott
 nov november novembre noviembre dez dezember dec december décembre déc diciembre dicembre dic""".split()
+MONATSWORT_EN = """jan january feb february mar march apr april may jun june jul july aug august sep sept september
+oct october nov november dec december""".split()
+WOCHENTAGE = {w: i for i, L in enumerate((
+    "mo montag mon monday", "di dienstag tue tues tuesday", "mi mittwoch wed wednesday", "do donnerstag thu thur thurs "
+    "thursday", "fr freitag fri friday", "sa samstag sat saturday", "so sonntag sun sunday")) for w in L.split()}
+VORBEI = timedelta(days=90)  # so lange gilt ein Datum ohne Jahr als vergangen, danach als das im nächsten Jahr
 
 
 @dataclass
@@ -86,6 +94,7 @@ class Fund:
     bis: str = ""
     sicher: bool = True
     info: str = ""
+    geschaetzt: bool = False  # das Jahr stand nicht auf der Seite
 
     def schluessel(self):
         """Künstler und Tag: ein Konzert meldet sich nur einmal, egal wie viele Quellen es nennen."""
@@ -115,17 +124,45 @@ def saubere_url(url, ersatz):
     return url if url.startswith("https://") and len(url) <= 500 else ersatz
 
 
+def muster(name):
+    """Regex für den Namen als ganzes Wort im normalisierten Text, auch „A.R. Rahman“ oder „AR Rahman“."""
+    return re.compile(r"(?<!\w)" + r"[\s.-]*".join(map(re.escape, re.split(r"[\s.]+", norm(name)))) + r"(?!\w)")
+
+
 def nennt(name, text):
-    """True, wenn der Name als ganzes Wort im (normalisierten) Text steht."""
-    return re.search(rf"(?<!\w){re.escape(norm(name))}(?!\w)", text) is not None
+    return muster(name).search(text) is not None
+
+
+LEER = {"area", "base", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
 
 class _Seite(HTMLParser):
+    """Sichtbarer Text und JSON-LD. Merkt sich die Verschachtelung, um Name und Datum eines Eintrags zuzuordnen."""
+
     def __init__(self):
         super().__init__()
-        self.ld, self.text, self._stumm, self._ld = [], [], 0, False
+        self.ld, self._stumm, self._ld = [], 0, False
+        self._stuecke, self._anfang, self._laenge = [], [], 0
+        self._tiefe, self._flachste, self._grenzen = 0, 0, []  # _grenzen: flachste Ebene seit dem Stück davor
+
+    def text(self):
+        """Der ganze Text, normalisiert."""
+        return " ".join(self._stuecke)
+
+    def naehe(self, a, b):
+        """Ebene des kleinsten Elements mit beiden Textstellen: je höher, desto eher gehören sie zusammen."""
+        i, j = sorted(bisect.bisect(self._anfang, x) - 1 for x in (a, b))
+        return min(self._grenzen[i + 1:j + 1], default=float("inf"))
+
+    def handle_startendtag(self, tag, attrs):
+        if tag == "br":
+            self.handle_starttag(tag, attrs)
 
     def handle_starttag(self, tag, attrs):
+        if tag == "br":  # trennt schwächer als ein eigenes Element
+            self._flachste = min(self._flachste, self._tiefe - 0.5)
+        elif tag not in LEER:
+            self._tiefe += 1
         if tag in ("script", "style", "noscript"):
             self._stumm += 1
             self._ld = tag == "script" and norm(dict(attrs).get("type")) == "application/ld+json"
@@ -133,6 +170,9 @@ class _Seite(HTMLParser):
                 self.ld.append("")
 
     def handle_endtag(self, tag):
+        if tag != "br" and tag not in LEER:
+            self._tiefe = max(self._tiefe - 1, 0)
+            self._flachste = min(self._flachste, self._tiefe)
         if tag in ("script", "style", "noscript") and self._stumm:
             self._stumm -= 1
             self._ld = False
@@ -140,8 +180,12 @@ class _Seite(HTMLParser):
     def handle_data(self, data):
         if self._ld:
             self.ld[-1] += data
-        elif not self._stumm:
-            self.text.append(data)
+        elif not self._stumm and norm(data):
+            self._stuecke.append(norm(data))
+            self._anfang.append(self._laenge)
+            self._laenge += len(self._stuecke[-1]) + 1
+            self._grenzen.append(self._flachste)
+            self._flachste = self._tiefe
 
 
 def _liste(x):
@@ -188,7 +232,7 @@ def _ld(roh):
 
 
 def termine_ld(roh, heute):
-    return sum((_tag(e.get("startDate")) or date.min) >= heute for e in _ld(roh))
+    return sum((_tag(e.get("endDate")) or _tag(e.get("startDate")) or date.min) >= heute for e in _ld(roh))
 
 
 def funde_ld(bloecke, namen, quelle, heute):
@@ -219,77 +263,107 @@ def funde_ld(bloecke, namen, quelle, heute):
     return raus
 
 
+_VORNE = r"(?<!\d)(?<!\d[:.])(?<![£€$])(?<!strasse des )(?<!str\. des )"  # weder Uhrzeit, Preis noch Adresse
 _DATUM = re.compile(
     r"(?P<iso>20\d\d-\d\d-\d\d)|(?<!\d)(?P<t>\d{1,2})[./]\s?(?P<m>\d{1,2})[./](?P<j>\s?20\d\d|\d\d(?!\d|[:.]\d))"
-    r"|(?<!\d)(?P<t2>\d{1,2})\.?\s*(?:de\s+)?(?P<m2>[^\W\d_]{3,10})\.?,?\s+(?:de\s+)?(?P<j2>20\d\d|['’]\d\d(?!\d))"
+    rf"|{_VORNE}(?P<t2>\d{{1,2}})\.?\s*(?:de\s+)?(?P<m2>[^\W\d_]{{3,10}})\.?,?\s+(?:de\s+)?"
+    r"(?P<j2>20\d\d|['’]\d\d(?!\d))"
     r"|(?P<m3>[^\W\d_]{3,10})\.?\s+(?P<t3>\d{1,2})(?:st|nd|rd|th)?,?\s+(?P<j3>20\d\d)"
-    r"|(?<!\d)(?P<t4>\d{1,2})\.\s?(?P<m4>\d{1,2})\.(?!\d)"
-    rf"|(?<!\d)(?P<t5>\d{{1,2}})\.?\s*(?:de\s+)?(?P<m5>{'|'.join(MONATSWORT)})(?!\w)"
-    rf"|(?<!\w)(?P<m6>{'|'.join(MONATSWORT)})\.?\s+(?P<t6>\d{{1,2}})(?!\d)")
+    r"|(?<!\d)(?P<t4>\d{1,2})\.\s?(?P<m4>\d{1,2})\.(?:(?!\d)|(?=\d{1,2}:\d\d))"
+    # „7 March 13, 2028“: die 7 gehört nicht zum Datum
+    rf"|{_VORNE}(?P<t5>\d{{1,2}})\.?\s*(?:de\s+)?(?P<m5>{'|'.join(MONATSWORT)})(?!\w)"
+    r"(?!\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+20\d\d)"
+    rf"|(?<!\w)(?P<m6>{'|'.join(MONATSWORT_EN)})\.?\s+(?P<t6>\d{{1,2}})(?!\d|[:.]\d)")
+_WOCHENTAG = re.compile(r"([^\W\d_]+)\.?,?\s*$")
 
 
 def _monat(wort):
     return int(wort) if wort.isdecimal() else MONATE.get(wort[:4]) or MONATE[wort[:3]]
 
 
+def _mit_jahr(tag, monat, wochentag, heute):
+    """Das wahrscheinlichste Datum zu einer Angabe ohne Jahr. Hallen lassen alte Termine oft noch stehen.
+
+    Ein passender Wochentag entscheidet. Sonst ist es vergangen, wenn es höchstens VORBEI her ist, sonst das nächste."""
+    tage = []
+    for jahr in range(heute.year - 1, heute.year + 3):
+        try:
+            tage.append(date(jahr, monat, tag))
+        except ValueError:  # 29. Februar, oder kein Datum
+            pass
+    for d in tage:
+        if d.weekday() == wochentag and d.year <= heute.year + 1:
+            return d
+    return next((d for d in tage if d >= heute - VORBEI), None)
+
+
 def daten_im_text(text, heute):
-    """(Position, Datum, Jahr stand da) für jedes Datum im normalisierten Text. Ohne Jahr gilt das nächste."""
+    """(Anfang, Ende, Datum, Jahr stand da) für jedes Datum im normalisierten Text."""
     raus = []
     for m in _DATUM.finditer(text):
         g = m.groupdict()
         try:
             if g["iso"]:
-                raus.append((m.start(), date.fromisoformat(g["iso"]), True))
+                raus.append((*m.span(), date.fromisoformat(g["iso"]), True))
                 continue
             n = next(n for n in ("", "2", "3", "4", "5", "6") if g["t" + n])
             monat, tag, jahr = _monat(g["m" + n]), int(g["t" + n]), g.get("j" + n)
-            d = date(2000 + int(jahr[-2:]) if jahr else heute.year, monat, tag)
-            if not jahr and d < heute:
-                d = date(heute.year + 1, monat, tag)
+            if jahr:
+                d = date(2000 + int(jahr[-2:]), monat, tag)
+            else:
+                w = _WOCHENTAG.search(text[max(m.start() - 20, 0):m.start()])
+                d = _mit_jahr(tag, monat, w and WOCHENTAGE.get(w[1]), heute)
         except (ValueError, KeyError):
             continue
-        raus.append((m.start(), d, bool(jahr)))
+        if d:
+            raus.append((*m.span(), d, bool(jahr)))
     return raus
 
 
-def funde_text(text, alle, namen, quelle, heute):
+def funde_text(seite, text, alle, namen, quelle, heute):
     """Künstlername im Programm einer Halle oder eines Portals: (Funde mit nahem Datum, Namen ohne Datum).
 
-    `alle` sind die Daten aus daten_im_text; ein Datum mit Jahr geht vor."""
-    funde, hinweise = [], []
+    `text` ist seite.text(), `alle` sind die Daten daraus. Im Umkreis von 120 Zeichen zählt das Datum aus demselben
+    Eintrag der Seite; stehen dort mehrere, geht eines mit Jahr vor, dann das nächste."""
+    funde, hinweise, anfaenge = [], [], [x[0] for x in alle]
     for k, name in namen.items():
-        stellen = [m.start() for m in re.finditer(rf"(?<!\w){re.escape(norm(name))}(?!\w)", text)]
+        stellen = [m.span() for m in muster(name).finditer(text)]
         if not stellen:
             continue
         tage = {}
-        for s in stellen:
-            nah = min((x for x in alle if abs(x[0] - s) <= 120), key=lambda x: (not x[2], abs(x[0] - s)), default=None)
-            if nah and heute <= nah[1] <= heute + timedelta(days=1100):
-                tage[nah[1]] = tage.get(nah[1]) or nah[2]
+        for von, bis in stellen:
+            nah = [(-seite.naehe(a, von), not jahr, abstand, d) for a, e, d, jahr
+                   in alle[bisect.bisect_left(anfaenge, von - 200):bisect.bisect(anfaenge, bis + 120)]
+                   if (abstand := max(a - bis, von - e)) <= 120]
+            if nah:
+                _, geschaetzt, _, d = min(nah)
+                if heute <= d <= heute + timedelta(days=1100):
+                    tage[d] = tage.get(d, True) and geschaetzt
         funde += [Fund(k, d.isoformat(), quelle["stadt"], quelle["land"], quelle["name"] if quelle["halle"] else "",
-                       quelle["name"], quelle["url"], sicher=False,
-                       info="" if mit_jahr else "aus dem Seitentext gelesen, Jahr geschätzt, bitte prüfen")
-                  for d, mit_jahr in sorted(tage.items())]
+                       quelle["name"], quelle["url"], sicher=False, geschaetzt=geschaetzt,
+                       info="aus dem Seitentext gelesen, Jahr geschätzt, bitte prüfen" if geschaetzt else "")
+                  for d, geschaetzt in sorted(tage.items())]
         if not tage:
             hinweise.append(k)
     return funde, hinweise
 
 
 def auswerten(html, namen, quelle, heute):
-    """(Funde, Namen ohne Datum, Zahl kommender Termine beliebiger Künstler auf der Seite).
+    """(Funde, Namen ohne Datum, Zahl erkannter kommender Termine beliebiger Künstler).
 
-    Die Zahl zeigt, ob das Programm die Seite überhaupt lesen kann: 0 heißt, auch ein neuer Termin fiele nicht auf."""
+    Die Zahl ist ein Anhaltspunkt, ob das Programm eine Halle oder ein Portal lesen kann: Veranstaltungen aus JSON-LD
+    oder verschiedene Tage im Text, der größere Wert. Bei Artikeln zählt nur JSON-LD, dort ist 0 normal."""
     s = _Seite()
     s.feed(html)
     funde = funde_ld(s.ld, namen, quelle, heute)
     hinweise, gesehen = [], sum(termine_ld(b, heute) for b in s.ld)
     if quelle["portal"]:  # Artikel über einen Künstler nennen ihn immer, dort zählt nur das strukturierte Datum
         rest = {k: n for k, n in namen.items() if k not in {f.kuenstler for f in funde}}
-        text = norm(" ".join(s.text))
+        text = s.text()
         alle = daten_im_text(text, heute)
-        mehr, hinweise = funde_text(text, alle, rest, quelle, heute)
+        mehr, hinweise = funde_text(s, text, alle, rest, quelle, heute)
         funde += mehr
-        gesehen = max(gesehen, len({d for _, d, _ in alle if d > heute}))
+        gesehen = max(gesehen, len({d for _, _, d, _ in alle if d > heute}))
     return funde, hinweise, gesehen
 
 

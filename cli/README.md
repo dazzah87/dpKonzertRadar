@@ -50,7 +50,7 @@ Danach läuft die Prüfung viermal am Tag, auch nach einem Neustart. Dazwischen 
 
 Ein neues Tourdatum kommt auf drei Wegen herein:
 
-1. **Seiten, die Programme zulassen:** vor allem Hallen, Veranstalter und regionale Portale. Erkannt werden strukturierte Veranstaltungsdaten und Künstlernamen mit einem Datum daneben. Letzteres ist unsicher und in der Nachricht mit „bitte prüfen“ markiert; fehlt auf der Seite das Jahr, wird das nächste passende angenommen.
+1. **Seiten, die Programme zulassen:** vor allem Hallen, Veranstalter und regionale Portale. Erkannt werden strukturierte Veranstaltungsdaten und Künstlernamen mit einem Datum daneben. Letzteres ist unsicher und in der Nachricht mit „bitte prüfen“ markiert; fehlt auf der Seite das Jahr, wird es geschätzt (steht dann dabei). Was höchstens 90 Tage her ist, gilt dabei als vorbei.
 2. **Die Termine der Webseite**, die täglich recherchiert werden.
 3. **Ticketmaster**, freiwillig: Mit einem kostenlosen Schlüssel von [developer.ticketmaster.com](https://developer.ticketmaster.com/) fragt das Programm die offizielle Schnittstelle. Als `ticketmaster_key` in `/etc/konzertradar/config.ini` eintragen.
 

@@ -24,7 +24,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import konzertradar_live as live
 
-__version__ = "1.1.2"
+__version__ = "1.1.3"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 TIMEOUT = 15
@@ -280,17 +280,18 @@ def pruefe_live(R, cfg, status):
         a = status["abruf"].get(q["url"]) or {}
         zustand = "nicht abgefragt" if q["grund"] else "geprüft" if a.get("ok") else "fehlgeschlagen"
         bericht.append({"name": q["name"], "url": q["url"], "zustand": zustand,
-                        "grund": q["grund"] or a.get("text", ""), "termine": a.get("termine", 0)})
+                        "grund": q["grund"] or a.get("text", ""), "termine": a.get("termine", 0),
+                        "portal": q["portal"]})
         if a.get("ok"):
             R.funde += [live.Fund(**f) for f in a["funde"]]
             R.hinweise += [{"kuenstler": k, "quelle": q["name"], "url": q["url"]} for k in a["hinweise"]]
     if cfg["ticketmaster_key"]:
         b = {"name": "Ticketmaster (offizielle Schnittstelle)", "url": "https://developer.ticketmaster.com/",
-             "zustand": "geprüft", "grund": "", "termine": 0}
+             "zustand": "geprüft", "grund": ""}
         try:
             tm = live.ticketmaster(namen, cfg["ticketmaster_key"], jetzt)
             R.funde += tm
-            b["termine"] = len(tm)
+            b["ergebnis"] = anzahl(len(tm), "Termin", "Termine") + " der festen Künstler"
         except (OSError, ValueError) as e:
             b.update(zustand="fehlgeschlagen", grund=str(e))
         bericht.append(b)
@@ -536,16 +537,20 @@ def cmd_quellen(args):
     if not status.get("bericht"):
         return "Noch nichts geprüft. Erst „konzertradar“ oder „konzertradar wache“ ausführen."
     z = [f"Letzte Prüfung: {status['bericht_zeit'].replace('T', ' ')} UTC", ""]
-    gruppen = {"Geprüft, Termine erkannt": [], "Gelesen, aber keine kommenden Termine erkannt": [],
-               "Fehlgeschlagen": [], "Nicht abgefragt": []}
+    gut, blind = "Geprüft, Termine erkannt", "Gelesen, aber kaum oder keine kommenden Termine erkannt"
+    artikel = "Artikel und Künstlerseiten ohne Termin (normal)"
+    gruppen = {gut: [], blind: [], artikel: [], "Fehlgeschlagen": [], "Nicht abgefragt": []}
     for b in status["bericht"]:
-        n = b.get("termine") or 0
+        n, portal = b.get("termine") or 0, b.get("portal", True)
+        text = anzahl(n, "kommendes Datum", "kommende Termine") if n else ""
         if b["zustand"] != "geprüft":
             titel, text = b["zustand"].capitalize(), b["grund"]
-        elif n:
-            titel, text = "Geprüft, Termine erkannt", anzahl(n, "Termin", "Termine") + " aller Künstler"
+        elif b.get("ergebnis"):
+            titel, text = gut, b["ergebnis"]
+        elif portal:  # ein, zwei Daten können auch aus einer Meldung oder der Fußzeile stammen
+            titel = gut if n >= 3 else blind
         else:
-            titel, text = "Gelesen, aber keine kommenden Termine erkannt", ""
+            titel = gut if n else artikel
         gruppen[titel].append(f"  {b['name']}{': ' + text if text else ''}")
     for titel, L in gruppen.items():
         z += [farbe(f"{titel}: {len(L)}", "1"), *L, ""]
@@ -576,6 +581,11 @@ def liste(zeilen, hoechstens=12):
     return "\n".join(zeilen[:hoechstens] + ([f"… und {mehr} weitere"] if mehr > 0 else []))
 
 
+def altes_konzert(f, gesehen):
+    """Jahr nur geschätzt und derselbe Tag im Vorjahr schon bekannt: Die Seite zeigt noch das alte Konzert."""
+    return f.geschaetzt and f"{f.kuenstler}|{int(f.datum[:4]) - 1}{f.datum[4:]}" in gesehen
+
+
 def cmd_wache(args):
     """Ein Lauf für den Zeitgeber: prüfen, neue Tourdaten melden, merken."""
     cfg = lies_config_push()
@@ -596,7 +606,7 @@ def cmd_wache(args):
         erster = "gesehen" not in status
         gesehen = status.setdefault("gesehen", {})
         funde = belegte_funde(R) + nur_live(R)
-        neu = [f for f in funde if any(s not in gesehen for s in f.schluessel())]
+        neu = [f for f in funde if any(s not in gesehen for s in f.schluessel()) and not altes_konzert(f, gesehen)]
 
         def merke(L):
             for f in L:
