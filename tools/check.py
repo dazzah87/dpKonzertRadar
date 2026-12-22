@@ -185,12 +185,12 @@ def pruefe_kuenstler(K):
 
 
 # Arten der Portale; tools/plan.py ordnet ihnen die Prüftage zu
-ARTEN = {"erstanbieter", "regional", "club", "veranstalter", "halle", "shop", "ausland", "wiederverkauf",
+ARTEN = {"festival", "erstanbieter", "regional", "club", "veranstalter", "halle", "shop", "ausland", "wiederverkauf",
          "international", "referenz"}
 
 
-def pruefe_portale(P):
-    """data/portale.json: Kategorien mit art, Einträge mit https-Adresse, Hallen mit Stadt und Land."""
+def pruefe_portale(P, stand=""):
+    """data/portale.json: Kategorien mit art, Einträge mit https-Adresse, Hallen und Festivals mit Ort."""
     kats = P.get("portale")
     if not isinstance(kats, list) or not kats:
         err("data/portale.json", "portale fehlt oder ist leer")
@@ -213,11 +213,18 @@ def pruefe_portale(P):
             url_optional(wo, e.get("daten"))
             if e.get("daten") and host(e["daten"]) != host(e.get("url")):
                 err(wo, "daten muss auf demselben Server liegen wie url")
-            if c.get("art") == "halle":
+            if c.get("art") in ("halle", "festival"):
                 if not e.get("stadt"):
-                    err(wo, "stadt fehlt (Hallen brauchen Stadt und Land für den Prüfplan)")
+                    err(wo, "stadt fehlt (Hallen und Festivals brauchen Stadt und Land)")
                 if e.get("land") not in GEBIET:
                     err(wo, f"land fehlt oder liegt außerhalb des Gebiets ({e.get('land')!r})")
+            if c.get("art") == "festival":
+                von = datum(wo, "datum_iso", e.get("datum_iso"), pflicht=True)
+                bis = datum(wo, "datum_bis", e.get("datum_bis"))
+                if von and bis and bis < von:
+                    err(wo, "datum_bis liegt vor datum_iso")
+                if von and stand and (bis or von) < stand:
+                    warn(wo, "Festival ist vorbei: Datum der nächsten Ausgabe eintragen, sobald es feststeht")
             if "geprueft" in e:
                 datum(wo, "geprueft", e.get("geprueft"))
                 if not e.get("ergebnis"):
@@ -426,7 +433,7 @@ def main():
     if T:
         pruefe_termine(T, A, stand)
     if P:
-        pruefe_portale(P)
+        pruefe_portale(P, stand)
     pruefe_formular(A)
     pruefe_format()
     pruefe_seite()

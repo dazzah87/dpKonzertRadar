@@ -32,7 +32,7 @@ TIMEOUT = 20  # Sekunden ohne ein einziges Datenpaket
 GESAMT = 60  # Sekunden für den Inhalt einer Seite, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 8  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 9  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 
@@ -40,10 +40,12 @@ _VERBOT = "Nutzungsbedingungen verbieten automatische Abfragen"
 _VORSICHT = "vorsorglich nicht abgefragt, Erlaubnis nicht geklärt"
 # Teil des Servernamens -> Grund. _VERBOT nur, wenn die Bedingungen gelesen wurden (Stand 22.12.2026).
 GESPERRT = {
-    **dict.fromkeys(("songkick", "bandsintown", "axs", "ticketmaster", "livenation", "setlist"), _VERBOT),
+    **dict.fromkeys(("songkick", "bandsintown", "axs", "ticketmaster", "livenation", "setlist",
+                     "lollapaloozade", "i-ticketz"), _VERBOT),
     **dict.fromkeys(("eventim", "eventim-light", "ticketonline", "koelnticket", "bonnticket", "seetickets", "oeticket",
                      "ticketcorner", "ticketone", "entradas", "eventbrite", "dice", "ra", "hellotickets",
-                     "eventworld", "viagogo", "stubhub", "ticketswap", "twickets", "fansale"), _VORSICHT),
+                     "eventworld", "viagogo", "stubhub", "ticketswap", "twickets", "fansale",
+                     "royalarena", "unipolforum", "veltins-arena"), _VORSICHT),
     **dict.fromkeys(("instagram", "facebook", "tiktok", "twitter", "x", "youtube", "threads"),
                     "ohne Anmeldung nicht lesbar"),
 }
@@ -291,7 +293,10 @@ def funde_ld(bloecke, namen, quelle, heute):
 
 _VORNE = r"(?<!\d)(?<!\d[:.])(?<![£€$])(?<!strasse des )(?<!str\. des )"  # weder Uhrzeit, Preis noch Adresse
 _DATUM = re.compile(
-    r"(?P<iso>20\d\d-\d\d-\d\d)|(?<!\d)(?P<t>\d{1,2})[./]\s?(?P<m>\d{1,2})[./](?P<j>\s?20\d\d|\d\d(?!\d|[:.]\d))"
+    r"(?P<iso>20\d\d-\d\d-\d\d)"
+    # „2027. 03. 09.“ (Ungarn): sonst würde daraus der 3. September
+    r"|(?<!\d)(?P<j7>20\d\d)\.\s?(?P<m7>\d{1,2})\.\s?(?P<t7>\d{1,2})(?!\d)"
+    r"|(?<!\d)(?P<t>\d{1,2})[./]\s?(?P<m>\d{1,2})[./](?P<j>\s?20\d\d|\d\d(?!\d|[:.]\d))"
     rf"|{_VORNE}(?P<t2>\d{{1,2}})\.?\s*(?:de\s+)?(?P<m2>[^\W\d_]{{3,10}})\.?,?\s+(?:de\s+)?"
     r"(?P<j2>20\d\d|['’]\d\d(?!\d))"
     r"|(?P<m3>[^\W\d_]{3,10})\.?\s+(?P<t3>\d{1,2})(?:st|nd|rd|th)?,?\s+(?P<j3>20\d\d)"
@@ -332,7 +337,7 @@ def daten_im_text(text, heute):
             if g["iso"]:
                 raus.append((*m.span(), date.fromisoformat(g["iso"]), True))
                 continue
-            n = next(n for n in ("", "2", "3", "4", "5", "6") if g["t" + n])
+            n = next(n for n in ("", "2", "3", "4", "5", "6", "7") if g["t" + n])
             monat, tag, jahr = _monat(g["m" + n]), int(g["t" + n]), g.get("j" + n)
             if jahr:
                 d = date(2000 + int(jahr[-2:]), monat, tag)
@@ -481,6 +486,15 @@ def funde_versteckt(eintraege, namen, quelle, heute):
             if heute <= d <= heute + timedelta(days=1100)]
 
 
+def funde_festival(text, namen, quelle, heute):
+    """Künstlername im Line-up eines Festivals. Das Datum steht in portale.json, neben den Namen fehlt es meist."""
+    if (quelle.get("bis") or quelle["datum"]) < heute.isoformat():  # das Line-up vom letzten Mal
+        return []
+    return [Fund(k, quelle["datum"], quelle["stadt"], quelle["land"], quelle["name"], quelle["name"], quelle["url"],
+                 quelle.get("bis") or "", sicher=False, info="Name steht auf der Festivalseite, bitte prüfen")
+            for k, name in namen.items() if nennt(name, text)]
+
+
 def auswerten(html, namen, quelle, heute):
     """(Funde, Namen ohne Datum, Zahl erkannter kommender Termine beliebiger Künstler).
 
@@ -494,6 +508,9 @@ def auswerten(html, namen, quelle, heute):
         s.skripte.append(html)
     else:
         s.feed(html)
+    if quelle.get("datum"):
+        funde = funde_festival(s.text(), namen, quelle, heute)
+        return funde, [], len(funde)
     funde, bekannt = funde_ld(s.ld, namen, quelle, heute)
     hinweise, gesehen = [], sum(termine_ld(b, heute) for b in s.ld)
     if quelle["portal"]:  # Artikel über einen Künstler nennen ihn immer, dort zählt nur das strukturierte Datum
@@ -702,7 +719,9 @@ def quellenliste(R, portale):
         for e in kat.get("eintraege") or []:
             raus[e.get("url")] = {"name": e.get("name") or "?", "url": e.get("url"), "daten": e.get("daten"),
                                   "stadt": e.get("stadt") or "", "land": e.get("land") or "",
-                                  "halle": kat.get("art") == "halle", "portal": True,
+                                  "halle": kat.get("art") == "halle", "portal": kat.get("art") != "festival",
+                                  "datum": e.get("datum_iso") if kat.get("art") == "festival" else "",
+                                  "bis": e.get("datum_bis") or "",
                                   "grund": UEBERSPRINGEN.get(kat.get("art"), "")}
     for url, q in raus.items():
         q["grund"] = sperrgrund(url or "") or q["grund"]

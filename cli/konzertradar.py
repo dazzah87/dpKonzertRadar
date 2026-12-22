@@ -27,7 +27,7 @@ from http.client import HTTPException
 
 import konzertradar_live as live
 
-__version__ = "1.3.3"
+__version__ = "1.4.0"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 VERSIONEN = "https://raw.githubusercontent.com/dazzah87/dpKonzertRadar/main/cli/CHANGELOG.md"
@@ -566,7 +566,7 @@ def cmd_quellen(args):
         return "Noch nichts geprüft. Erst „konzertradar“ oder „konzertradar wache“ ausführen."
     z = [f"Letzte Prüfung: {status['bericht_zeit'].replace('T', ' ')} UTC", ""]
     gut, blind = "Geprüft, Termine erkannt", "Gelesen, aber kaum oder keine kommenden Termine erkannt"
-    artikel = "Artikel und Künstlerseiten ohne Termin (normal)"
+    artikel = "Artikel, Künstlerseiten und Festivals ohne Treffer (normal)"
     gruppen = {gut: [], blind: [], artikel: [], "Fehlgeschlagen": [], "Nicht abgefragt": []}
     for b in status["bericht"]:
         n, portal = b.get("termine") or 0, b.get("portal", True)

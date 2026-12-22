@@ -87,6 +87,18 @@ class Portale(Basis):
         f, _ = self.portale({"kategorie": "X", "art": "kiosk", "eintraege": []})
         self.assertTrue(any("art unbekannt" in x for x in f))
 
+    def test_festival_braucht_ort_und_datum(self):
+        e = {"name": "Fest", "url": "https://f.de/", "stadt": "Köln", "land": "Deutschland"}
+        f, _ = self.portale({"kategorie": "F", "art": "festival", "eintraege": [e]})
+        self.assertTrue(any("datum_iso" in x for x in f))
+        check.fehler.clear()
+        f, w = self.portale({"kategorie": "F", "art": "festival", "eintraege": [
+            {**e, "datum_iso": "2027-07-08", "datum_bis": "2027-07-10"}]})
+        self.assertEqual((f, w), ([], []))
+        f, _ = self.portale({"kategorie": "F", "art": "festival", "eintraege": [
+            {**e, "datum_iso": "2027-07-08", "datum_bis": "2027-07-01"}]})
+        self.assertEqual(len(f), 1)
+
     def test_halle_ohne_land(self):
         f, _ = self.portale({"kategorie": "Hallen", "art": "halle", "eintraege": [
             {"name": "Halle", "url": "https://example.org/", "stadt": "Berlin"}]})
