@@ -214,7 +214,23 @@
     "tiktok": "",
     "facebook": ""
    },
-   "axs": "https://www.axs.com/nz/artists/1011716/maluma-tickets"
+   "axs": "https://www.axs.com/nz/artists/1011716/maluma-tickets",
+   "websuche": {
+    "sprachen": [
+     "es",
+     "en",
+     "de"
+    ],
+    "medien": [
+     "laganzua.net",
+     "billboard.com",
+     "consequence.net"
+    ],
+    "namen": [
+     "Maluma",
+     "Loco x Volver World Tour"
+    ]
+   }
   },
   "bunny": {
    "name": "Bad Bunny",
@@ -337,7 +353,23 @@
     "tiktok": "",
     "facebook": ""
    },
-   "axs": "https://www.axs.com/artists/1104593/bad-bunny-tickets"
+   "axs": "https://www.axs.com/artists/1104593/bad-bunny-tickets",
+   "websuche": {
+    "sprachen": [
+     "es",
+     "en",
+     "de"
+    ],
+    "medien": [
+     "laganzua.net",
+     "billboard.com",
+     "consequence.net"
+    ],
+    "namen": [
+     "Bad Bunny",
+     "Benito Antonio Martínez"
+    ]
+   }
   },
   "danny": {
    "name": "Danny Ocean",
@@ -448,6 +480,21 @@
     "youtube": "",
     "tiktok": "",
     "facebook": ""
+   },
+   "websuche": {
+    "sprachen": [
+     "es",
+     "en",
+     "de"
+    ],
+    "medien": [
+     "laganzua.net",
+     "billboard.com",
+     "consequence.net"
+    ],
+    "namen": [
+     "Danny Ocean"
+    ]
    }
   },
   "guit": {
@@ -535,6 +582,22 @@
     "youtube": "",
     "tiktok": "",
     "facebook": ""
+   },
+   "websuche": {
+    "sprachen": [
+     "es",
+     "en",
+     "de"
+    ],
+    "medien": [
+     "laganzua.net",
+     "billboard.com",
+     "consequence.net"
+    ],
+    "namen": [
+     "Guitarricadelafuente",
+     "Guitarrica de la Fuente"
+    ]
    }
   },
   "arijit": {
@@ -641,7 +704,22 @@
     "tiktok": "",
     "facebook": ""
    },
-   "axs": "https://www.axs.com/artists/1090943/arijit-singh-tickets"
+   "axs": "https://www.axs.com/artists/1090943/arijit-singh-tickets",
+   "websuche": {
+    "sprachen": [
+     "en",
+     "de"
+    ],
+    "medien": [
+     "bollywoodhungama.com",
+     "bizasialive.com",
+     "easterneye.biz",
+     "hindustantimes.com"
+    ],
+    "namen": [
+     "Arijit Singh"
+    ]
+   }
   },
   "pritam": {
    "name": "Pritam",
@@ -703,6 +781,22 @@
     "youtube": "",
     "tiktok": "",
     "facebook": "Pritam"
+   },
+   "websuche": {
+    "sprachen": [
+     "en",
+     "de"
+    ],
+    "medien": [
+     "bollywoodhungama.com",
+     "bizasialive.com",
+     "easterneye.biz",
+     "hindustantimes.com"
+    ],
+    "namen": [
+     "Pritam",
+     "Pritam Chakraborty"
+    ]
    }
   },
   "himesh": {
@@ -737,6 +831,21 @@
     "youtube": "",
     "tiktok": "",
     "facebook": "HimeshReshammiyaOnline"
+   },
+   "websuche": {
+    "sprachen": [
+     "en",
+     "de"
+    ],
+    "medien": [
+     "bollywoodhungama.com",
+     "bizasialive.com",
+     "easterneye.biz",
+     "hindustantimes.com"
+    ],
+    "namen": [
+     "Himesh Reshammiya"
+    ]
    }
   },
   "rahman": {
@@ -818,6 +927,22 @@
     "youtube": "",
     "tiktok": "allahrakka_rahman",
     "facebook": "arrahman"
+   },
+   "websuche": {
+    "sprachen": [
+     "en",
+     "de"
+    ],
+    "medien": [
+     "bollywoodhungama.com",
+     "bizasialive.com",
+     "easterneye.biz",
+     "hindustantimes.com"
+    ],
+    "namen": [
+     "A. R. Rahman",
+     "AR Rahman"
+    ]
    }
   },
   "kendrick": {
@@ -883,6 +1008,20 @@
     "youtube": "",
     "tiktok": "kendricklamar",
     "facebook": "kendricklamar"
+   },
+   "websuche": {
+    "sprachen": [
+     "en",
+     "de"
+    ],
+    "medien": [
+     "billboard.com",
+     "consequence.net",
+     "nme.com"
+    ],
+    "namen": [
+     "Kendrick Lamar"
+    ]
    }
   },
   "chefket": {
@@ -934,6 +1073,19 @@
     "youtube": "",
     "tiktok": "",
     "facebook": "chefket.official"
+   },
+   "websuche": {
+    "sprachen": [
+     "de"
+    ],
+    "medien": [
+     "regioactive.de",
+     "laut.de",
+     "rap.de"
+    ],
+    "namen": [
+     "Chefket"
+    ]
    }
   }
  }

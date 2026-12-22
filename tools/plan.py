@@ -10,6 +10,7 @@ Drei Teile (siehe CLAUDE.md, „Tägliche Prüfung: Ablauf“):
 1. Täglich je Künstler: Songkick, Bandsintown, AXS, Eventim, Ticketmaster DE und UK, alle Quellen mit Treffer.
 2. Portale nach Wochentag (ROTATION, Hallen in Deutschland donnerstags, übrige Hallen freitags).
 3. Überfällig: Quellen und Portale, die länger als UEBERFAELLIG Tage nicht geprüft wurden.
+4. Websuche: feste Suchanfragen je Künstler aus dem Feld `websuche` (Portale, Sprachen, Medien, Vorverkauf).
 """
 import json
 import os
@@ -33,6 +34,57 @@ ROTATION = {
 }
 # Nur am Sonntag zusätzlich von Hand: Festival-Line-ups und Musik-News (keine festen Adressen)
 EXTRA = {6: "Festival-Line-ups (Lollapalooza Berlin, Splash, Summerjam, Primavera Sound, Mad Cool) und Musik-News"}
+
+
+# Suchanfragen je Sprache; {n} = Name, {j} = Tourjahr. Nur Gebiet: Deutschland, große EU-Städte, UK, Schweiz.
+SPRACHEN = {
+    "es": '"{n}" gira {j} Europa fechas conciertos España entradas',
+    "en": '"{n}" tour {j} UK Europe dates London tickets',
+    "de": '"{n}" Tour {j} Deutschland Konzert Tickets',
+}
+VORVERKAUF = {
+    "es": '"{n}" preventa entradas España Madrid Barcelona fecha hora',
+    "en": '"{n}" presale UK Europe date time tickets on sale',
+    "de": '"{n}" Vorverkauf Deutschland Start Uhr Presale',
+}
+PORTALE = [
+    "site:eventim.de OR site:ticketmaster.de OR site:ticketmaster.co.uk",
+    "site:songkick.com OR site:bandsintown.com OR site:axs.com",
+]
+FRISCH = 14  # Tage: ältere Artikel nur, wenn sie etwas Neues belegen
+
+
+def tourjahr(tag):
+    """Ab Oktober zählt schon das nächste Jahr, vorher das laufende."""
+    return f"{tag.year} {tag.year + 1}" if tag.month >= 10 else str(tag.year)
+
+
+def suchanfragen(x, tag):
+    """Feste Suchanfragen für einen Künstler (Liste von (Zweck, Anfrage))."""
+    w = x.get("websuche") or {}
+    namen = w.get("namen") or [x.get("suchbegriff") or x.get("name", "")]
+    n, j = namen[0], tourjahr(tag)
+    sprachen = [s for s in w.get("sprachen") or ["en", "de"] if s in SPRACHEN]
+    q = [("Portale", f'"{n}" ({p})') for p in PORTALE]
+    q += [(f"Tour ({s})", SPRACHEN[s].format(n=n, j=j)) for s in sprachen]
+    q += [("Anderer Name", f'"{a}" tour {j}') for a in namen[1:]]
+    if w.get("medien"):
+        q.append(("Medien", f'"{n}" (' + " OR ".join("site:" + m for m in w["medien"]) + ")"))
+    q += [(f"Vorverkauf ({s})", VORVERKAUF[s].format(n=n)) for s in sprachen]
+    return q
+
+
+def websuche(A, tag):
+    raus = []
+    for k, x in A.items():
+        raus.append(f"- **{x.get('name', k)}**")
+        raus += [f"  - {zweck}: `{anfrage}`" for zweck, anfrage in suchanfragen(x, tag)]
+    raus += ["", "Regeln für Treffer: nur Artikel und Einträge der letzten "
+             f"{FRISCH} Tage oder neuer als das `geprueft` der Quelle zählen, alte Tourartikel aussortieren (Datum im Artikel prüfen). "
+             "Ein Treffer wird erst mit Beleg von offizieller Seite, Veranstalter, Halle oder Erstverkäufer ein fester Termin, "
+             "sonst höchstens `unb` oder `ger`. Verkaufsstarts nur mit Datum und Uhrzeit (`start` JJJJ-MM-TTTHH:MM, deutsche Zeit) "
+             "eintragen; fehlt die Uhrzeit, im `hinweis` nennen und weitersuchen. Ein Suchtreffer ersetzt kein `geprueft`."]
+    return raus
 
 
 def lade(name):
@@ -88,6 +140,8 @@ def taeglich(A):
 def plan(tag, A, P):
     raus = [f"# Prüfplan {tag.isoformat()} ({TAGE[tag.weekday()]})", "", "## Täglich, für jeden Künstler", ""]
     raus += taeglich(A)
+    raus += ["", "## Websuche, für jeden Künstler", ""]
+    raus += websuche(A, tag)
     arten = ROTATION[tag.weekday()]
     raus += ["", f"## Heute im Wechsel: {', '.join(sorted(arten))}", ""]
     for kat in P:
