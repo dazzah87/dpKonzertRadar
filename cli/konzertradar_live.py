@@ -33,7 +33,7 @@ TIMEOUT = 20  # Sekunden ohne ein einziges Datenpaket
 GESAMT = 60  # Sekunden für den Inhalt einer Seite, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 12  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 13  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 MAX_SEITEN = 8  # so viele Seiten eines Programms, das sich auf mehrere verteilt
@@ -102,6 +102,7 @@ class Fund:
     info: str = ""
     geschaetzt: bool = False  # das Jahr stand nicht auf der Seite
     festival: bool = False  # datum bis bis ist das ganze Festival, der Tag des Auftritts ist offen
+    feier: bool = False  # Party oder Tribute mit der Musik des Künstlers: nur anzeigen, nicht melden
 
     def schluessel(self):
         """Künstler und Tag: ein Konzert meldet sich nur einmal, egal wie viele Quellen es nennen."""
@@ -174,6 +175,11 @@ class _Seite(HTMLParser):
         """Ebene des kleinsten Elements mit beiden Textstellen: je höher, desto eher gehören sie zusammen."""
         i, j = sorted(bisect.bisect(self._anfang, x) - 1 for x in (a, b))
         return min(self._grenzen[i + 1:j + 1], default=float("inf"))
+
+    def stueck(self, a):
+        """(Anfang, Ende) des Textstücks an dieser Stelle. Ein Schildchen „Party“ hinter dem Namen ist ein eigenes."""
+        i = bisect.bisect(self._anfang, a) - 1
+        return self._anfang[i], self._anfang[i] + len(self._stuecke[i])
 
     def handle_startendtag(self, tag, attrs):
         if tag in ("br", "link"):
@@ -275,6 +281,35 @@ _FEIER = re.compile(r"(?:party|parties|partys|tribute|tributo|hommage|homenaje|c
 _FEIER_VOR = re.compile(r"(?<!\w)(?:tribute|tributo|hommage|homenaje)(?: \w+){0,2}:? \Z")
 _FEIER_NACH = re.compile(rf"(?:['’]s)?[ –|-]{{1,3}}{_FEIER.pattern}")
 VIELLEICHT = "vielleicht nur eine Party oder ein Tribute, bitte prüfen"
+# Eindeutig ist nur, was den Künstler direkt nennt. „Maluma + Aftershowparty“, „Maluma: Party Tour“ und „Maluma Night 2“
+# können Konzerte sein und werden weiter gemeldet
+_NUR_FEIER_NACH = re.compile(r"(?:['’]s)?[ -](?:(?:tribute|tributo|homenaje|hommage)(?! (?:to|a|al|an|à)\b)"
+                             r"|(?:party\w*|parties|night|nacht)(?! (?:\w+ ){0,2}tour\b| \d\b)"
+                             r"|coverband|karaoke|candlelight)\b")
+_NUR_FEIER_VOR = re.compile(r"(?<!\w)(?:(?:tribute|tributo|homenaje|hommage) (?:to|a|al|an|à|für|for)|a night about"
+                            r"|candlelight:?)(?: (?:the|best|music|musik|música|songs|of|von|de)){0,4}:? \Z")
+_MUSIK_VON = re.compile(r"(?<!\w)(?:songs?|hits?|musik|music|música|sounds?)(?: \w+){0,2} (?:von|of|de|by) \Z")
+NUR_FEIER, UNKLAR, NUR_MUSIK, KONZERT = range(4)
+
+
+def nennung(text, von, bis, stueck=None):
+    """Was eine Nennung des Künstlers an dieser Stelle bedeutet. Eindeutig ist nur, was im selben Textstück steht."""
+    anfang, ende = stueck or (0, len(text))
+    if _NUR_FEIER_NACH.match(text, bis, ende) or _NUR_FEIER_VOR.search(text, max(von - 80, anfang), von):
+        return NUR_FEIER
+    if _FEIER_NACH.match(text, bis) or _FEIER_VOR.search(text, max(von - 40, 0), von):
+        return UNKLAR
+    return NUR_MUSIK if _MUSIK_VON.search(text, max(von - 60, 0), von) else KONZERT
+
+
+def urteil(arten):
+    """Gesamturteil über alle Nennungen eines Abends: Eine, die nach Konzert klingt, genügt.
+
+    „Die Hits von Maluma“ in der Beschreibung macht aus einer Party kein Konzert, ohne Party zählt es wie bisher."""
+    arten = set(arten)
+    if NUR_MUSIK in arten:
+        arten = arten - {NUR_MUSIK} or {KONZERT}
+    return max(arten, default=KONZERT)
 
 
 def _tag_ld(s):
@@ -301,14 +336,17 @@ def funde_ld(bloecke, namen, quelle, heute):
                 url = ""
             for k, name in namen.items():
                 if nennt(name, wer):
-                    feier = _FEIER.search(norm(e.get("name")))
+                    # Jeden Namen für sich ansehen: Steht der Künstler selbst auf der Bühne, bleibt es ein Konzert
+                    teile = [norm(_name(p)) for p in [e, *_liste(e.get("performer"))]]
+                    nur_feier = urteil(nennung(t, *x) for t in teile for x in auftritte(name, t)) == NUR_FEIER
+                    feier = nur_feier or _FEIER.search(teile[0])
                     f = Fund(
                         k, d.isoformat(), sauber(adr.get("addressLocality")) or quelle["stadt"],
                         land or quelle["land"], sauber(ort.get("name")), quelle["name"],
                         saubere_url(url, quelle["url"]),
                         # Ende nach Mitternacht ist kein zweiter Abend
                         bis.isoformat() if bis and (bis - d).days > 1 else "", sicher=not feier,
-                        info=VIELLEICHT if feier else "")
+                        info=VIELLEICHT if feier else "", feier=nur_feier)
                     if weg:
                         verworfen.update(f.schluessel())
                     else:
@@ -497,15 +535,16 @@ def funde_text(seite, text, alle, namen, quelle, heute):
 
     `text` ist seite.text(), `alle` sind die Daten daraus. Im Umkreis von 120 Zeichen zählt das Datum aus demselben
     Eintrag der Seite; stehen dort mehrere, geht eines mit Jahr vor, dann das nächste. Folgen darauf direkt weitere
-    Daten („12.07. + 13.07.“), zählen sie mit."""
+    Daten („12.07. + 13.07.“), zählen sie mit. Partys und Tributes sind nur dann eindeutig, wenn Name und „Party“ im
+    selben Textstück stehen."""
     funde, hinweise, abgesagt, anfaenge = [], [], set(), [x[0] for x in alle]
     for k, name in namen.items():
         stellen = auftritte(name, text)
         if not stellen:
             continue
-        tage, weg, konzert = {}, set(), set()
+        tage, weg, arten = {}, set(), {}
         for von, bis in stellen:
-            feier = _FEIER_NACH.match(text, bis) or _FEIER_VOR.search(text, max(von - 40, 0), von)
+            art = nennung(text, von, bis, seite.stueck(von))
             nah = [(-seite.naehe(alle[i][0], von), not alle[i][3], abstand, alle[i][2], i)
                    for i in range(bisect.bisect_left(anfaenge, von - 200), bisect.bisect(anfaenge, bis + 120))
                    if (abstand := max(alle[i][0] - bis, von - alle[i][1])) <= 120]
@@ -518,12 +557,12 @@ def funde_text(seite, text, alle, namen, quelle, heute):
                 for d, geschaetzt in reihe.items():
                     if heute <= d <= heute + timedelta(days=1100):
                         tage[d] = tage.get(d, True) and geschaetzt
-                        if not feier:
-                            konzert.add(d)
+                        arten.setdefault(d, []).append(art)
         funde += [Fund(k, d.isoformat(), quelle["stadt"], quelle["land"], quelle["name"] if quelle["halle"] else "",
                        quelle["name"], quelle["url"], sicher=False, geschaetzt=geschaetzt,
-                       info=VIELLEICHT if d not in konzert else
-                       "aus dem Seitentext gelesen, Jahr geschätzt, bitte prüfen" if geschaetzt else "")
+                       info=VIELLEICHT if urteil(arten[d]) < KONZERT else
+                       "aus dem Seitentext gelesen, Jahr geschätzt, bitte prüfen" if geschaetzt else "",
+                       feier=urteil(arten[d]) == NUR_FEIER)
                   for d, geschaetzt in sorted(tage.items())]
         if not tage:
             hinweise.append(k)
@@ -581,12 +620,24 @@ def eintraege_versteckt(seite, adresse):
     return raus
 
 
+_TITEL_TEXT = re.compile(r'"(?:\w*title|\w*name)"\s*:\s*"([^"]*)"')
+
+
 def funde_versteckt(eintraege, namen, quelle, heute):
-    return [Fund(k, d.isoformat(), quelle["stadt"], quelle["land"], quelle["name"] if quelle["halle"] else "",
-                 quelle["name"], quelle["url"], sicher=False)
-            for k, name in namen.items()
-            for d in sorted({d for d, text in eintraege if nennt(name, text)})
-            if heute <= d <= heute + timedelta(days=1100)]
+    funde = []
+    for k, name in namen.items():
+        arten = {}
+        for d, text in eintraege:
+            if heute <= d <= heute + timedelta(days=1100) and nennt(name, text):
+                # Nennt der Titel den Künstler, zählt der Titel und nicht Beschreibung oder Bildname
+                teile = [t for t in _TITEL_TEXT.findall(text) if nennt(name, t)] or [text]
+                arten.setdefault(d, []).extend(nennung(t, *x) for t in teile for x in auftritte(name, t))
+        for d, a in sorted(arten.items()):
+            u = urteil(a)
+            funde.append(Fund(k, d.isoformat(), quelle["stadt"], quelle["land"],
+                              quelle["name"] if quelle["halle"] else "", quelle["name"], quelle["url"], sicher=False,
+                              info=VIELLEICHT if u < KONZERT else "", feier=u == NUR_FEIER))
+    return funde
 
 
 _COPYRIGHT = re.compile(r"(?:©|\(c\)|copyright)\D{0,20}(?:20\d\d\s*[-–]\s*)?20\d\d")
@@ -642,7 +693,8 @@ def lies_seite(html, namen, quelle, heute):
             raise ValueError("Seite zeigt ohne Browser fast keinen Text")
         funde, hinweise = funde_festival(s.text(), namen, quelle, heute)
         return funde, hinweise, len(funde), None, ""
-    funde, bekannt = funde_ld(s.ld, namen, quelle, heute)
+    funde, verworfen = funde_ld(s.ld, namen, quelle, heute)
+    bekannt = verworfen.union(*(f.schluessel() for f in funde))
     hinweise, gesehen, letzter = [], sum(termine_ld(b, heute) for b in s.ld), None
     if quelle["portal"]:  # Artikel über einen Künstler nennen ihn immer, dort zählt nur das strukturierte Datum
         text = s.text()
@@ -653,7 +705,10 @@ def lies_seite(html, namen, quelle, heute):
                          if abgesagt.isdisjoint(f.schluessel())]
         # Jeder Weg darf weitere Tage beitragen: eine Seite zeichnet oft nur einen Teil ihrer Termine aus
         for mehr in (aus_text, versteckt_neu):
-            bekannt.update(s for f in funde for s in f.schluessel())
+            # Klingt derselbe Abend auf einem anderen Weg nach Konzert, gilt das
+            konzert = {s for f in mehr if not f.feier for s in f.schluessel()}
+            funde = [f for f in funde if not f.feier or konzert.isdisjoint(f.schluessel())]
+            bekannt = verworfen.union(*(f.schluessel() for f in funde))
             funde += [f for f in mehr if bekannt.isdisjoint(f.schluessel())]
         hinweise = [k for k in hinweise if not any(s.startswith(k + "|") for s in bekannt)
                     and k not in {f.kuenstler for f in funde}]
