@@ -57,6 +57,8 @@ class Basis(unittest.TestCase):
         for p in (mock.patch.object(live, "http", side_effect=self.http),
                   mock.patch.object(live, "push", side_effect=lambda *a: self.gesendet.append(a)),
                   mock.patch.object(live.time, "sleep"),
+                  # Der Vorgabewert zeigt schon auf das echte sleep: Sonst wartet jede weitere Seite 3 Sekunden
+                  mock.patch.object(live._pruefe_server, "__defaults__", (lambda s: None,)),
                   mock.patch.dict(os.environ, {"STATE_DIRECTORY": self.pfad("status"),
                                                "KONZERTRADAR_CONFIG": self.pfad("config.ini")})):
             p.start()
@@ -285,6 +287,18 @@ class Auswerten(unittest.TestCase):
         for t in ("Abba, bekannt durch ’Hawái’ (feat. Maluma & Queen)", "Abba mit 'Hawái' (ft. Queen, Maluma)"):
             self.assertEqual(self.funde(f"<li>9.7.2027 {t}</li>")[:2], ([], []), t)
 
+        for html in ("<li>9.7.2027 <h3>„Latin Summer“ (feat. Maluma)</h3></li>", '<li>9.7.2027 "Latin" (ft. Maluma)</li>',
+                     ld(name='"Latin Summer" (feat. Maluma)', datum="2027-07-09")):
+            self.assertEqual([f.datum for f in self.funde(html)[0]], ["2027-07-09"], html)
+        self.assertEqual(self.funde("<li>9.7.2027 Abba, bekannt durch <em>’Hawái’</em> (feat. Maluma)</li>")[0], [])
+
+    def test_zahlen_neben_dem_datum_sind_keine_abende(self):
+        for t, tage in (("Maluma Jul 9 - 18+", [9]), ("Maluma July 9 - 16 years and over", [9]),
+                        ("Maluma Halle 4 - 8. Juli 2027", [8]), ("Maluma, Theater 11 – 12. Juli 2027", [12]),
+                        ("Maluma Halle 7. - 8. Juli 2027", [7, 8]), ("Maluma Jul 9 - 10", [9, 10]),
+                        ("Maluma Halle 7 und 8. Juli 2027", [7, 8])):
+            self.assertEqual([int(f.datum[-2:]) for f in self.funde(f"<li>{t}</li>")[0]], tage, t)
+
     # Schreibweisen von den Programmseiten der Clubs, der Name jeweils ersetzt
     PARTYS = ("A Tribute to Maluma Party", "Maluma Party", "Maluma-Party 2027", "Maluma Tribute UK", "Maluma Night",
               "Die grosse Maluma Tribute Party", "The Big 80s & Maluma Party", "Maluma Partynacht",
@@ -294,7 +308,8 @@ class Auswerten(unittest.TestCase):
     KONZERTE = ("Maluma", "Maluma + Aftershowparty", "Maluma – Party Tour 2027", "Maluma Party Tour", "Maluma Night 2",
                 "Maluma Night Shift Tour", "Maluma: Eine Nacht", "Maluma – Nacht", "One Night with Maluma",
                 "Maluma & Party", "Maluma: A Tribute to Queen", "Maluma Tribute to Queen", "Maluma, danach Maluma Party",
-                "Tribute Maluma", "Die Hits von Maluma")
+                "Tribute Maluma", "Die Hits von Maluma", "Maluma Party-Tour 2027", "Maluma Partytour", "Maluma Night - Tour 2027",
+                "Maluma Night-Tour", "Maluma Night II", "Maluma Night #2", "Maluma Tribute for Shakira")
 
     def test_nur_eindeutige_partys_sind_still(self):
         for titel, still in [(t, True) for t in self.PARTYS] + [(t, False) for t in self.KONZERTE]:
@@ -612,6 +627,50 @@ class Abrufen(Basis):
         self.assertIn("2.8.2027", self.lauf([])[1])
         self.assertIn("3 kommende Termine\n", self.aufruf("quellen")[1])
         self.assertEqual([u for u in self.abrufe if "programm" in u], [HALLE["url"] + x for x in ("", "/2", "/3")])
+
+    def lies(self, *seiten, start=HALLE["url"]):
+        """Eine Halle mit den Seiten /programm, /programm/2 …: (Tage der Funde, sind es Partys, Text)."""
+        for i, s in enumerate(seiten, 1):
+            self.seiten[start + (f"/{i}" if i > 1 else "")] = s
+        q = {**HALLE, "halle": True, "portal": True, "grund": ""}
+        (a,) = live.pruefe([q], {"maluma": "Maluma"}, {}, JETZT).values()
+        return [f["datum"] for f in a["funde"]], [f["feier"] for f in a["funde"]], a["text"]
+
+    ZWEI, DREI = ('<a rel="next" href="/programm/%d">x</a>' % i for i in (2, 3))
+
+    def test_konzert_auf_spaeterer_seite_geht_vor_party(self):
+        party, konzert = "<li>9.7.2027 <h3>Maluma Party</h3></li>", "<li>9.7.2027 <h3>Maluma</h3></li>"
+        for seiten in ((self.ZWEI + party, konzert), (self.ZWEI + konzert, party)):
+            self.assertEqual(self.lies(*seiten), (["2027-07-09"], [False], ""))
+
+    def test_verschiedene_seiten_mit_gleicher_zahl(self):
+        fest = "<p>Highlight 31.12.2027</p>"
+        self.assertEqual(self.lies(self.ZWEI + fest + "<p>1.8.2027 Abba</p>", self.DREI + fest + "<p>2.8.2027 Abba</p>",
+                                   fest + "<p>9.7.2027 Maluma</p>")[0], ["2027-07-09"])
+
+    def test_zeichensatz_der_weiteren_seite(self):
+        self.lies(self.ZWEI + "<p>1.8.2027 Abba</p>")
+        k = Message()
+        k["Content-Type"] = "text/html; charset=iso-8859-1"
+        zwei = (200, k, "<p>12. März 2028 Maluma</p>".encode("latin-1"))
+        echt = live.http.side_effect
+        live.http.side_effect = lambda url, kopf=None: zwei if url.endswith("/2") else echt(url, kopf)
+        self.assertEqual(self.lies(self.ZWEI + "<p>1.8.2027 Abba</p>")[0], ["2028-03-12"])
+
+    def test_weitere_seiten_nach_weiterleitung(self):
+        www = "https://www.halle.de/programm"
+        self.lies(self.ZWEI + "<p>1.8.2027 Abba</p>", "<p>9.7.2027 Maluma</p>", start=www)
+        self.assertEqual(self.lies((301, {"Location": www}, ""))[0], ["2027-07-09"])
+
+    def test_weitere_seite_leitet_auf_fremden_server(self):
+        self.seiten["https://andere.de/x"] = "<p>9.7.2027 Maluma</p>"
+        tage, _, text = self.lies(self.ZWEI + "<p>1.8.2027 Abba</p>", (302, {"Location": "https://andere.de/x"}, ""))
+        self.assertEqual((tage, text), ([], "nur die erste Seite gelesen (leitet auf einen anderen Server)"))
+        self.assertNotIn("https://andere.de/x", self.abrufe)
+
+    def test_javascript_knopf_verdeckt_naechste_seite_nicht(self):
+        knopf = '<a class="load-more" href="javascript:void(0)">x</a>'
+        self.assertEqual(self.lies(knopf + self.ZWEI + "<p>1.8.2027 Abba</p>", "<p>9.7.2027 Maluma</p>")[0], ["2027-07-09"])
 
     def test_mehr_laden_als_link(self):
         self.seiten[HALLE["url"]] = ('<ol data-next-page="2"></ol><a class="load-more" href="#">x</a>'
@@ -1273,6 +1332,16 @@ class Dauerbetrieb(MitPush):
         self.woche("2027-05-09T15:00", [])
         self.assertIn("Wochenbericht", self.titel()[-1])
         self.assertNotIn(kr.NUR_PARTY, self.gesendet[-1][2])
+
+    def test_wochenbericht_nennt_auch_die_sechste_party(self):
+        self.woche("2027-05-01T15:00", [])
+        self.seiten[HALLE["url"]] = "".join(f"<li>Maluma Party {t:02}.07.2027</li>" for t in range(1, 8))
+        self.woche("2027-05-02T15:00", [])
+        self.assertIn("5.7.2027: Berlin", self.gesendet[-1][2])
+        self.assertIn("… und 2 weitere, im nächsten Bericht", self.gesendet[-1][2])
+        self.woche("2027-05-09T15:00", [])
+        self.assertIn("7.7.2027: Berlin", self.gesendet[-1][2])
+        self.assertNotIn("5.7.2027: Berlin", self.gesendet[-1][2])
 
     def test_neue_version_einmal(self):
         self.seiten[kr.VERSIONEN] = "# X\n\nText\n\n## 99.10.0\n\n- Neu\n\n## 99.9.0\n\n- Auch\n\n## 0.1.0\n\n- Alt\n"

@@ -33,7 +33,7 @@ TIMEOUT = 20  # Sekunden ohne ein einziges Datenpaket
 GESAMT = 60  # Sekunden für den Inhalt einer Seite, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 13  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 14  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 MAX_SEITEN = 8  # so viele Seiten eines Programms, das sich auf mehrere verteilt
@@ -139,11 +139,15 @@ def muster(name):
 
 # „Abba, bekannt durch ’Titel’ (feat. X)“ ist kein Konzert von X, „Abba (feat. X)“ schon
 _IM_TITEL = re.compile(r"['’‘\"”“»] \((?:feat|ft)\.? [^()]{0,60}\Z")
+# Beginnt das Textstück mit dem Titel, heißt die Veranstaltung so: „„Latin Summer“ (feat. X)“
+_TITEL_VORN = re.compile(r"[\W\d_]*['’‘\"„“”«»][^()]{1,60}['’‘\"”“»] \((?:feat|ft)\.? [^()]{0,60}")
 
 
-def auftritte(name, text):
+def auftritte(name, text, stueck=lambda a: (0, 0)):
     """[(Anfang, Ende)] jeder Nennung des Namens, die ein Konzert sein kann."""
-    return [m.span() for m in muster(name).finditer(text) if not _IM_TITEL.search(text, max(m.start() - 80, 0), m.start())]
+    return [m.span() for m in muster(name).finditer(text)
+            if not _IM_TITEL.search(text, max(m.start() - 80, 0), m.start())
+            or _TITEL_VORN.fullmatch(text, stueck(m.start())[0], m.start())]
 
 
 def nennt(name, text):
@@ -194,6 +198,8 @@ class _Seite(HTMLParser):
         if tag == "a":
             self.links.append(a.get("href") or "")
         ziel = a.get("href") or ""
+        if norm(ziel).startswith("javascript:"):  # ein Knopf, keine Adresse
+            ziel = ""
         if tag in ("a", "link") and "next" in norm(a.get("rel")).split():
             self.weiter = self.weiter or ziel
         elif tag == "a" and ziel[:1] != "#" and _NACHLADEN.search(norm(a.get("class"))):
@@ -282,9 +288,9 @@ _FEIER_VOR = re.compile(r"(?<!\w)(?:tribute|tributo|hommage|homenaje)(?: \w+){0,
 _FEIER_NACH = re.compile(rf"(?:['’]s)?[ –|-]{{1,3}}{_FEIER.pattern}")
 VIELLEICHT = "vielleicht nur eine Party oder ein Tribute, bitte prüfen"
 # Eindeutig ist nur, was den Künstler direkt nennt. „Maluma + Aftershowparty“, „Maluma: Party Tour“ und „Maluma Night 2“
-# können Konzerte sein und werden weiter gemeldet
-_NUR_FEIER_NACH = re.compile(r"(?:['’]s)?[ -](?:(?:tribute|tributo|homenaje|hommage)(?! (?:to|a|al|an|à)\b)"
-                             r"|(?:party\w*|parties|night|nacht)(?! (?:\w+ ){0,2}tour\b| \d\b)"
+# können Konzerte sein und werden weiter gemeldet, ebenso „Maluma Party-Tour“ und „Maluma Partytour“
+_NUR_FEIER_NACH = re.compile(r"(?:['’]s)?[ -](?:(?:tribute|tributo|homenaje|hommage)(?! (?:to|a|al|an|à|für|for)\b)"
+                             r"|(?:party(?!tour)\w*|parties|night|nacht)(?! ?[ –-] ?(?:\w+[ -]){0,2}tour\b| #?\d\b| i{1,3}\b)"
                              r"|coverband|karaoke|candlelight)\b")
 _NUR_FEIER_VOR = re.compile(r"(?<!\w)(?:(?:tribute|tributo|homenaje|hommage) (?:to|a|al|an|à|für|for)|a night about"
                             r"|candlelight:?)(?: (?:the|best|music|musik|música|songs|of|von|de)){0,4}:? \Z")
@@ -378,8 +384,10 @@ _WTAG = rf"(?:(?:{'|'.join(WOCHENTAGE)})\.?,?\s+)?"
 _DAVOR = re.compile(rf"(?<![\d:.,/£€$])(?P<t>\d{{1,2}})\.?\s*(?P<w>-|–|/|&|\+|,|(?<=[\s.])(?:bis|und|to|and|al|y|e|au|et|t/m|en)"
                     rf"(?=\s))\s*{_WTAG}\Z")
 # „July 7 - 8, 2027“: nur auf Englisch steht der Monat vorn
-_DANACH = re.compile(rf"\s*(?P<w>-|–|&|\+|to\s|and\s)\s*(?P<t>\d{{1,2}})(?:st|nd|rd|th)?(?![\d:.]|\s*(?:[ap]\.?m|uhr|h)\b"
+_DANACH = re.compile(rf"\s*(?P<w>-|–|&|\+|to\s|and\s)\s*(?P<t>\d{{1,2}})(?:st|nd|rd|th)?(?![\d:.+]|\s*(?:[ap]\.?m|uhr|h|years?|yrs?|jahren?)\b"
                      rf"|\s+(?:{'|'.join(MONATSWORT)})\b)(?:,?\s+(?P<j>20\d\d)(?!\d))?")
+# „Halle 4 - 8. Juli“: Die 4 ist die Nummer der Halle. „Halle 7. - 8. Juli“ mit Punkt bleibt ein Tag
+_RAUM = re.compile(r"(?<!\w)(?:halle|hall|saal|sala|theater|studio|raum|room|bühne|stage) \Z")
 _BIS = ("-", "–", "bis", "to", "al", "au", "t/m")
 
 
@@ -389,6 +397,8 @@ def _tage_davor(text, anfang, grenze, d):
     while m := _DAVOR.search(text, max(anfang - 25, grenze), anfang):
         t, wort = int(m["t"]), m["w"]
         if wort == "," and not tage:  # „Halle 7, 8. Juli“ ist keine Aufzählung, „7, 8 y 9 de julio“ schon
+            break
+        if wort in ("-", "–") and text[m.end("t")] != "." and _RAUM.search(text, max(m.start() - 12, 0), m.start()):
             break
         if not 0 < t < erster.day or (erster.day - t > 4 and (wort == "en" or not wort.isalpha())) or erster.day - t > 14:
             break
@@ -539,7 +549,7 @@ def funde_text(seite, text, alle, namen, quelle, heute):
     selben Textstück stehen."""
     funde, hinweise, abgesagt, anfaenge = [], [], set(), [x[0] for x in alle]
     for k, name in namen.items():
-        stellen = auftritte(name, text)
+        stellen = auftritte(name, text, seite.stueck)
         if not stellen:
             continue
         tage, weg, arten = {}, set(), {}
@@ -674,6 +684,19 @@ def auswerten(html, namen, quelle, heute):
     return lies_seite(html, namen, quelle, heute)[:3]
 
 
+def ohne_ueberholte_partys(funde, mehr):
+    """Klingt derselbe Abend auf einem anderen Weg oder einer weiteren Seite nach Konzert, gilt das."""
+    konzert = {s for f in mehr if not f.feier for s in f.schluessel()}
+    return [f for f in funde if not f.feier or konzert.isdisjoint(f.schluessel())]
+
+
+def sichtbar(html):
+    """Alles, was eine Seite zeigt oder nachlädt, um zwei Seiten zu vergleichen. Ohne Text zählt der ganze Inhalt."""
+    s = _Seite()
+    s.feed(html)
+    return s.text() or html
+
+
 def lies_seite(html, namen, quelle, heute):
     """(Funde, Namen ohne Datum, Zahl erkannter kommender Termine beliebiger Künstler,
     letzter erkannter Tag oder None, Adresse der nächsten Seite oder "").
@@ -705,9 +728,7 @@ def lies_seite(html, namen, quelle, heute):
                          if abgesagt.isdisjoint(f.schluessel())]
         # Jeder Weg darf weitere Tage beitragen: eine Seite zeichnet oft nur einen Teil ihrer Termine aus
         for mehr in (aus_text, versteckt_neu):
-            # Klingt derselbe Abend auf einem anderen Weg nach Konzert, gilt das
-            konzert = {s for f in mehr if not f.feier for s in f.schluessel()}
-            funde = [f for f in funde if not f.feier or konzert.isdisjoint(f.schluessel())]
+            funde = ohne_ueberholte_partys(funde, mehr)
             bekannt = verworfen.union(*(f.schluessel() for f in funde))
             funde += [f for f in mehr if bekannt.isdisjoint(f.schluessel())]
         hinweise = [k for k in hinweise if not any(s.startswith(k + "|") for s in bekannt)
@@ -882,20 +903,31 @@ def robots(url, cache):
     return warten
 
 
-def abrufen(url, cache, kopf):
-    """Seite holen, jede Weiterleitung neu prüfen: (Code, Kopfzeilen, Inhalt, Wartezeit)."""
+def abrufen(url, cache, kopf, nur=None):
+    """Seite holen, jede Weiterleitung neu prüfen: (Code, Kopfzeilen, Inhalt, Wartezeit, Adresse am Ende).
+
+    Mit `nur` (Servername) sind Weiterleitungen auf andere Server verboten."""
     for _ in range(5):
         if not url.startswith("https://"):
             raise NichtErlaubt("leitet auf eine unverschlüsselte Seite")
         if sperrgrund(url):
             raise NichtErlaubt(f"leitet weiter: {sperrgrund(url)}")
+        if nur and urlsplit(url).hostname != nur:
+            raise NichtErlaubt("leitet auf einen anderen Server")
         warten = robots(url, cache)
         code, k, inhalt = http(url, kopf)
         if code in (301, 302, 303, 307, 308) and k.get("Location"):
             url = urljoin(url, k["Location"])
             continue
-        return code, k, inhalt, warten
+        return code, k, inhalt, warten, url
     raise NichtErlaubt("zu viele Weiterleitungen")
+
+
+def als_text(kopf, inhalt):
+    try:
+        return inhalt.decode(kopf.get_content_charset() or "utf-8", "replace")
+    except LookupError:
+        return inhalt.decode("utf-8", "replace")
 
 
 def quellenliste(R, portale):
@@ -919,11 +951,11 @@ def quellenliste(R, portale):
     return [q for url, q in raus.items() if isinstance(url, str) and url.startswith("https://")]
 
 
-def _weitere_seiten(q, erste, weiter, namen, n, cache, jetzt, warten, schlafen):
+def _weitere_seiten(q, adresse, html, weiter, namen, n, cache, jetzt, warten, schlafen):
     """Die übrigen Seiten eines Programms: ([(Funde, Namen ohne Datum, Zahl, letzter Tag)], Wartezeit).
 
-    Nur beim selben Server. Klappt eine nicht, zählt, was bis dahin gelesen ist; der Grund steht in n["text"]."""
-    raus, gesehen, adresse = [], set(), q.get("daten") or q["url"]
+    `adresse` und `html` gehören zur ersten Seite. Nur beim selben Server. Klappt eine nicht, zählt, was bis dahin gelesen ist; der Grund steht in n["text"]."""
+    raus, gesehen, davor = [], set(), sichtbar(html)
     server = urlsplit(adresse).hostname
     if n["weiter_pause"] > jetzt.isoformat():
         n["text"] = "nur die erste Seite gelesen, der Server lehnt weitere ab"
@@ -939,11 +971,13 @@ def _weitere_seiten(q, erste, weiter, namen, n, cache, jetzt, warten, schlafen):
                 n["text"] = f"nur die ersten {MAX_SEITEN} Seiten gelesen"
                 break
             schlafen(warten)
-            code, k, inhalt, warten = abrufen(adresse, cache, {})
+            code, k, inhalt, warten, adresse = abrufen(adresse, cache, {}, server)
             if code != 200:
                 raise NichtErlaubt(f"HTTP {code}", code)
-            *teil, weiter = lies_seite(inhalt.decode("utf-8", "replace"), namen, q, jetzt.date())
-            if teil == (raus or [erste])[-1]:  # manche Seiten verlinken endlos weiter und zeigen immer dasselbe
+            html = als_text(k, inhalt)
+            *teil, weiter = lies_seite(html, namen, q, jetzt.date())
+            davor, zuletzt = sichtbar(html), davor
+            if davor == zuletzt:  # manche Seiten verlinken endlos weiter und zeigen immer dasselbe
                 n["text"] = "" if raus else "nur die erste Seite gelesen, die nächste zeigt dasselbe"
                 break
             raus.append(teil)
@@ -988,23 +1022,19 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep):
         if gleich and "inhalt_ok" in a:
             kopf = {h: a[f] for h, f in (("If-None-Match", "etag"), ("If-Modified-Since", "geaendert")) if a.get(f)}
         try:
-            code, k, inhalt, warten = abrufen(q.get("daten") or q["url"], cache, kopf)
+            code, k, inhalt, warten, adresse = abrufen(q.get("daten") or q["url"], cache, kopf)
             if code == 304:
                 n = {**a, "zeit": n["zeit"], "ok": True}
             elif code == 200:
-                art = k.get_content_charset() or "utf-8"
-                try:
-                    html = inhalt.decode(art, "replace")
-                except LookupError:
-                    html = inhalt.decode("utf-8", "replace")
+                html = als_text(k, inhalt)
                 funde, hinweise, gesehen, letzter, weiter = lies_seite(html, namen, q, jetzt.date())
                 n.update(ok=True, inhalt_ok=True, etag=k.get("ETag") or "", geaendert=k.get("Last-Modified") or "")
                 if q["portal"] and weiter:
                     # Die erste Seite sagt nichts darüber, ob sich die übrigen geändert haben: immer ganz lesen
                     n.update(etag="", geaendert="", weiter_pause=a.get("weiter_pause", ""))
-                    mehr, warten = _weitere_seiten(q, [funde, hinweise, gesehen, letzter], weiter, namen, n, cache,
-                                                   jetzt, warten, schlafen)
+                    mehr, warten = _weitere_seiten(q, adresse, html, weiter, namen, n, cache, jetzt, warten, schlafen)
                     for f2, h2, g2, l2 in mehr:
+                        funde = ohne_ueberholte_partys(funde, f2)
                         bekannt = {s for f in funde for s in f.schluessel()}
                         funde += [f for f in f2 if bekannt.isdisjoint(f.schluessel())]
                         hinweise, gesehen = hinweise + h2, gesehen + g2
