@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Klick-Test der Seite mit Playwright (nur lokal, nicht im Repo installiert, nicht in CI).
 // Aufruf: python3 -m http.server 8765 & node tools/smoke.js [http://localhost:8765/]
-// Prüft: Konsole fehlerfrei, alle Menüpunkte, Zurück-Button, Filter, Karten zu/auf, Anker, 360 px ohne Querscrollen.
+// Prüft: Konsole fehlerfrei, alle Menüpunkte, Zurück-Button, Filter, Karten zu/auf, Anker, 360 px ohne Querscrollen, Absagen.
 const { chromium } = require('playwright');
 const BASE = process.argv[2] || 'http://localhost:8765/';
 const fail = [];
@@ -63,6 +63,42 @@ const ok = (cond, text) => {
     ok(errs.length === 0, `${tag}: Konsole: ${errs.join(' | ')}`);
     await page.close();
   }
+
+  // Abgesagte Konzerte: kein Vorverkaufs-Hinweis und kein Kalendereintrag (eigene Testdaten statt data/termine.json)
+  const tag = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const abend = (stadt, tage, status) => ({
+    kuenstler: 'maluma',
+    stadt,
+    land: 'Deutschland',
+    halle: 'Testhalle',
+    status,
+    datum_iso: tag(tage),
+    seit: '2026-12-01',
+    belege: ['b'],
+    verkauf: [{ art: 'Presale', start: tag(5) + 'T10:00' }]
+  });
+  const termine = [abend('Absagestadt', 90, 'abg'), abend('Köln', 100, 'best'), abend('Köln', 101, 'abg')];
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.route('**/data/termine.json', r =>
+    r.fulfill({ json: { belege: { b: { name: 'Test', url: 'https://example.org/' } }, termine } })
+  );
+  await page.goto(BASE + '#termine');
+  await page.waitForSelector('#list .ev');
+  const soon = await page.textContent('#soon');
+  ok(soon.includes('Köln'), 'Absage: Vorverkauf des Konzerts, das stattfindet, fehlt');
+  ok(!soon.includes('Absagestadt'), 'Absage: „Bald im Vorverkauf“ nennt ein abgesagtes Konzert');
+  ok(!(await page.textContent('#lead')).includes('Absagestadt'), 'Absage: Kopfzeile nennt abgesagten Vorverkauf');
+  const abgesagt = page.locator('.ev', { hasText: 'Absagestadt' });
+  ok((await abgesagt.locator('.sale').count()) === 0, 'Absage: Zeile nennt noch einen Verkaufsstart');
+  ok((await abgesagt.locator('[data-ics]').count()) === 0, 'Absage: Kalender-Knopf bei abgesagtem Konzert');
+  const [datei] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.ev', { hasText: 'Köln' }).locator('[data-ics]').click()
+  ]);
+  const ics = require('fs').readFileSync(await datei.path(), 'utf8');
+  const tage = [...ics.matchAll(/DTSTART;VALUE=DATE:(\d+)/g)].map(m => m[1]).join();
+  ok(tage === tag(100).replace(/-/g, ''), `Absage: Kalenderdatei enthält die Tage ${tage}`);
+
   await browser.close();
   if (fail.length) {
     console.log('FEHLER\n' + fail.join('\n'));

@@ -17,6 +17,8 @@ def main():
         L = json.load(f)
     with open(os.path.join(ROOT, "data", "kuenstler.json"), encoding="utf-8") as f:
         A = json.load(f).get("kuenstler", {})
+    *vorne, letzter = [x["name"] for x in A.values()]
+    namen = ", ".join(vorne) + " und " + letzter if vorne else letzter
     items = []
     for i, c in enumerate(L.get("aenderungen", [])[:50]):
         d = datetime.strptime(c["datum"], "%Y-%m-%d").replace(hour=7, tzinfo=timezone.utc)
@@ -36,7 +38,7 @@ def main():
     xml = ('<?xml version="1.0" encoding="utf-8"?>\n<rss version="2.0"><channel>'
            "<title>Konzert-Radar: Änderungen</title>"
            f"<link>{SEITE}</link>"
-           "<description>Neue und geänderte Konzerttermine von Maluma, Bad Bunny, Danny Ocean, Guitarricadelafuente, Arijit Singh, Pritam, Himesh Reshammiya, A. R. Rahman, Kendrick Lamar und Chefket in Deutschland und Europa.</description>"
+           f"<description>Neue und geänderte Konzerttermine von {escape(namen)} in Deutschland und Europa.</description>"
            "<language>de</language>"
            f"<lastBuildDate>{format_datetime(stand)}</lastBuildDate>"
            + "".join(items) + "</channel></rss>\n")

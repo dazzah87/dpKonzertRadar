@@ -21,6 +21,16 @@ def kanonisch(daten):
     return json.dumps(daten, ensure_ascii=False, indent=1) + "\n"
 
 
+def eindeutig(paare):
+    """Für json.load: Gleiche Schlüssel melden. Sonst bliebe nur der letzte Eintrag, der andere wäre still weg."""
+    d = {}
+    for k, v in paare:
+        if k in d:
+            raise ValueError(f"Schlüssel „{k}“ steht doppelt")
+        d[k] = v
+    return d
+
+
 def dateien():
     return sorted(glob.glob(os.path.join(ROOT, "data", "*.json")))
 
@@ -48,7 +58,7 @@ def main(argv):
         return 1 if falsch else 0
     for pfad in dateien():
         with open(pfad, encoding="utf-8") as f:
-            daten = json.load(f)
+            daten = json.load(f, object_pairs_hook=eindeutig)
         with open(pfad, "w", encoding="utf-8") as f:
             f.write(kanonisch(daten))
     return 0

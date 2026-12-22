@@ -125,7 +125,8 @@ def taeglich(A):
                  ("Eventim", f"https://www.eventim.de/search/?searchterm={q}"),
                  ("Ticketmaster DE", f"https://www.ticketmaster.de/search?q={q}"),
                  ("Ticketmaster UK", f"https://www.ticketmaster.co.uk/search?q={q}")]
-        links += [(c["name"], c["url"]) for c in x.get("quellen") or [] if c.get("treffer")]
+        links += [(c["name"], c["url"]) for c in x.get("quellen") or []
+                  if c.get("treffer") and c.get("link") is not False]
         gesehen, teile = set(), []
         for n, u in links:
             if u and u not in gesehen:
