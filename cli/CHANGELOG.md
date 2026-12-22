@@ -2,6 +2,14 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst.
 
+## 1.8.0
+
+- Fällt eine Künstlerquelle oder die freiwillige Ticketmaster-Abfrage zwei Tage lang aus, kommt eine Nachricht. Bisher stand das nur in „konzertradar quellen“.
+- Eine Hallenseite, die sich nie mehr ändert, fällt jetzt auf. Bisher zählten dort auch vergangene Termine weiter.
+- Dauert eine Prüfung zu lange, bleibt das bisher Gelesene erhalten, und der nächste Lauf beginnt mit dem Rest. Langsame Server stehen im Protokoll.
+- Ticketmaster: Scheitert die Abfrage für einen Künstler, bleiben die Termine der anderen erhalten, und es werden mehr Treffer gelesen.
+- Fehler behoben: Wurde ein als ausgefallen vermerktes Festival in der Liste zur Halle, brach jede Prüfung ab.
+
 ## 1.7.1
 
 - Steht ein Konzert erst auf einer hinteren Seite des Programms, verdeckt eine Party am selben Tag es nicht mehr.
