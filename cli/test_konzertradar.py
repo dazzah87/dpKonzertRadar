@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests für cli/konzertradar.py: python3 -m unittest discover -s cli -p "test_*.py" (nur Standardbibliothek)."""
 import contextlib
+import gzip
 import io
 import json
 import os
@@ -308,6 +309,27 @@ class Abrufen(Basis):
         with mock.patch.object(live, "http", return_value=(429, {}, b"")), self.assertRaises(OSError) as c:
             live.ticketmaster({"maluma": "Maluma"}, "geheim", JETZT)
         self.assertNotIn("geheim", str(c.exception))
+
+
+class Packen(unittest.TestCase):
+    def test_gepackte_seiten(self):
+        self.assertEqual(live.entpacken(b"hallo", ""), b"hallo")
+        self.assertEqual(live.entpacken(gzip.compress(b"hallo"), "gzip"), b"hallo")
+        self.assertEqual(len(live.entpacken(gzip.compress(bytes(live.MAX_BYTES * 2)), "gzip")), live.MAX_BYTES)
+        for inhalt, art in ((b"kaputt", "gzip"), (b"x", "zstd")):
+            with self.assertRaises(OSError):
+                live.entpacken(inhalt, art)
+
+    def test_ohne_brotli_klare_meldung(self):
+        with mock.patch.object(live, "brotli", None), self.assertRaisesRegex(OSError, "python3-brotli"):
+            live.entpacken(b"x", "br")
+
+    @unittest.skipUnless(live.brotli, "brotli nicht installiert")
+    def test_brotli(self):
+        self.assertEqual(live.entpacken(live.brotli.compress(b"hallo"), "br"), b"hallo")
+        self.assertEqual(len(live.entpacken(live.brotli.compress(bytes(live.MAX_BYTES * 2)), "br")), live.MAX_BYTES)
+        with self.assertRaises(OSError):
+            live.entpacken(b"kaputt", "br")
 
 
 class Wache(Basis):
