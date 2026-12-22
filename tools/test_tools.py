@@ -96,6 +96,12 @@ class Portale(Basis):
         f, _ = self.portale({"kategorie": "X", "art": "club", "eintraege": [{"name": "Y", "url": "http://y.de/"}]})
         self.assertEqual(len(f), 1)
 
+    def test_daten_nur_vom_selben_server(self):
+        for daten, fehler in (("https://y.de/d.json", 0), ("https://z.de/d.json", 1)):
+            f, _ = self.portale({"kategorie": "X", "art": "club", "eintraege": [
+                {"name": "Y", "url": "https://y.de/", "daten": daten}]})
+            self.assertEqual(len(f), fehler, daten)
+
     def test_falsches_pruefdatum(self):
         f, _ = self.portale({"kategorie": "X", "art": "club", "eintraege": [
             {"name": "Y", "url": "https://y.de/", "geprueft": "20.12.2026", "ergebnis": "ok"}]})

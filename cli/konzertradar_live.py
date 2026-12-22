@@ -20,6 +20,7 @@ from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
 from urllib.parse import quote, urlencode, urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 try:
     import brotli  # freiwillig (Debian: python3-brotli): einige Hallen wie die Uber Arena schicken nur so gepackt
@@ -30,7 +31,7 @@ AGENT = "konzertradar-cli"
 TIMEOUT = 20
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 5  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 6  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 
@@ -137,11 +138,14 @@ LEER = {"area", "base", "col", "embed", "hr", "img", "input", "link", "meta", "s
 
 
 class _Seite(HTMLParser):
-    """Sichtbarer Text und JSON-LD. Merkt sich die Verschachtelung, um Name und Datum eines Eintrags zuzuordnen."""
+    """Sichtbarer Text, JSON-LD, Skripte und Links.
+
+    Merkt sich die Verschachtelung, um Name und Datum eines Eintrags zuzuordnen."""
 
     def __init__(self):
         super().__init__()
         self.ld, self._stumm, self._ld = [], 0, False
+        self.links, self.skripte, self._skript = [], [], False
         self._stuecke, self._anfang, self._laenge = [], [], 0
         self._tiefe, self._flachste, self._grenzen = 0, 0, []  # _grenzen: flachste Ebene seit dem Stück davor
 
@@ -163,8 +167,11 @@ class _Seite(HTMLParser):
             self._flachste = min(self._flachste, self._tiefe - 0.5)
         elif tag not in LEER:
             self._tiefe += 1
+        if tag == "a":
+            self.links.append(dict(attrs).get("href") or "")
         if tag in ("script", "style", "noscript"):
             self._stumm += 1
+            self._skript = tag == "script"
             self._ld = tag == "script" and norm(dict(attrs).get("type")) == "application/ld+json"
             if self._ld:
                 self.ld.append("")
@@ -175,11 +182,13 @@ class _Seite(HTMLParser):
             self._flachste = min(self._flachste, self._tiefe)
         if tag in ("script", "style", "noscript") and self._stumm:
             self._stumm -= 1
-            self._ld = False
+            self._ld = self._skript = False
 
     def handle_data(self, data):
         if self._ld:
             self.ld[-1] += data
+        elif self._skript:
+            self.skripte.append(data)
         elif not self._stumm and norm(data):
             self._stuecke.append(norm(data))
             self._anfang.append(self._laenge)
@@ -348,13 +357,76 @@ def funde_text(seite, text, alle, namen, quelle, heute):
     return funde, hinweise
 
 
+# Programme, die erst der Browser anzeigt: Datensätze in Skripten und Adressen wie „/event/name-17-03-2027“
+_BEGINN = re.compile(r'[{}]|"(?!\w*sale)(?:start\w*|event_?date\w*)"\s*:\s*"(20\d\d-\d\d-\d\d[^"]{0,30})"', re.I)
+_TITEL = re.compile(r'"(?:\w*title|\w*name)"\s*:\s*"', re.I)
+_ABGESAGT = re.compile(r'"(?:is_?)?cancell?ed"\s*:\s*true', re.I)
+_IM_LINK = re.compile(r".*-(?:(\d{1,2})-(\d{1,2})-(20\d\d)|(20\d\d)-(\d\d)-(\d\d))(?!\d)")
+
+
+def _tag_hier(s):
+    """Datum aus einem Zeitstempel in deutscher Zeit: 23:00 UTC ist hier schon der nächste Tag."""
+    try:
+        d = datetime.fromisoformat(re.sub(r"\.\d+", "", s).replace("Z", "+00:00"))
+        return (d.astimezone(ZoneInfo("Europe/Berlin")) if d.tzinfo else d).date()
+    except (ValueError, OverflowError, ZoneInfoNotFoundError):
+        return _tag(s)
+
+
+def eintraege_versteckt(seite, adresse):
+    """(Datum, normalisierter Text) je Veranstaltung. Name und Datum müssen im selben Datensatz oder Link stehen."""
+    raus, stapel = [], []
+    code = "\n".join(seite.skripte).replace("\\", "")
+    for m in _BEGINN.finditer(code):
+        if m[0] == "{":
+            stapel.append([m.start(), None])
+        elif m[0] != "}":
+            if stapel:
+                stapel[-1][1] = stapel[-1][1] or _tag_hier(m[1])
+        elif stapel:
+            von, d = stapel.pop()
+            satz = code[von:m.end()] if d and m.end() - von <= 20_000 else ""
+            if _TITEL.search(satz):
+                if not _ABGESAGT.search(satz):
+                    raus.append((d, norm(satz)))
+            elif satz and stapel:  # {"title": …, "date": {"start": …}}: das Datum gehört zum Datensatz darüber
+                stapel[-1][1] = stapel[-1][1] or d
+    for link in seite.links:
+        try:
+            ziel = urlsplit(urljoin(adresse, link))
+        except ValueError:
+            continue
+        if ziel.netloc != urlsplit(adresse).netloc:  # eine andere Halle
+            continue
+        stueck = norm(ziel.path.rstrip("/").rsplit("/", 1)[-1])
+        if m := _IM_LINK.match(stueck):
+            t, mon, j, j2, mon2, t2 = m.groups()
+            if d := _tag(f"{j or j2}-{mon or mon2:0>2}-{t or t2:0>2}"):
+                raus.append((d, stueck))
+    return raus
+
+
+def funde_versteckt(eintraege, namen, quelle, heute):
+    return [Fund(k, d.isoformat(), quelle["stadt"], quelle["land"], quelle["name"] if quelle["halle"] else "",
+                 quelle["name"], quelle["url"], sicher=False)
+            for k, name in namen.items()
+            for d in sorted({d for d, text in eintraege if nennt(name, text)})
+            if heute <= d <= heute + timedelta(days=1100)]
+
+
 def auswerten(html, namen, quelle, heute):
     """(Funde, Namen ohne Datum, Zahl erkannter kommender Termine beliebiger Künstler).
 
     Die Zahl ist ein Anhaltspunkt, ob das Programm eine Halle oder ein Portal lesen kann: Veranstaltungen aus JSON-LD
-    oder verschiedene Tage im Text, der größere Wert. Bei Artikeln zählt nur JSON-LD, dort ist 0 normal."""
+    oder verschiedene Tage im Text, in Skripten und Links, der größte Wert.
+    Bei Artikeln zählt nur JSON-LD, dort ist 0 normal."""
     s = _Seite()
-    s.feed(html)
+    if html.lstrip()[:1] == '"':  # HTML als JSON-Text, so laden manche Hallen ihre Liste nach
+        html = json.loads(html)
+    if html.lstrip()[:1] in ("{", "["):  # reines JSON
+        s.skripte.append(html)
+    else:
+        s.feed(html)
     funde = funde_ld(s.ld, namen, quelle, heute)
     hinweise, gesehen = [], sum(termine_ld(b, heute) for b in s.ld)
     if quelle["portal"]:  # Artikel über einen Künstler nennen ihn immer, dort zählt nur das strukturierte Datum
@@ -363,7 +435,13 @@ def auswerten(html, namen, quelle, heute):
         alle = daten_im_text(text, heute)
         mehr, hinweise = funde_text(s, text, alle, rest, quelle, heute)
         funde += mehr
-        gesehen = max(gesehen, len({d for _, _, d, _ in alle if d > heute}))
+        versteckt = eintraege_versteckt(s, quelle["url"])
+        mehr = funde_versteckt(versteckt, {k: n for k, n in rest.items() if k not in {f.kuenstler for f in mehr}},
+                               quelle, heute)
+        funde += mehr
+        hinweise = [k for k in hinweise if k not in {f.kuenstler for f in mehr}]
+        tage = {d for _, _, d, _ in alle}, {d for d, _ in versteckt}
+        gesehen = max(gesehen, *(sum(d > heute for d in t) for t in tage))
     return funde, hinweise, gesehen
 
 
@@ -474,8 +552,8 @@ def quellenliste(R, portale):
                                            "land": "", "halle": False, "portal": False, "grund": grund})
     for kat in portale.get("portale") or []:
         for e in kat.get("eintraege") or []:
-            raus[e.get("url")] = {"name": e.get("name") or "?", "url": e.get("url"), "stadt": e.get("stadt") or "",
-                                  "land": e.get("land") or "", "halle": kat.get("art") == "halle", "portal": True,
+            raus[e.get("url")] = {"name": e.get("name") or "?", "url": e.get("url"), "daten": e.get("daten"),
+                                  "stadt": e.get("stadt") or "", "land": e.get("land") or "", "halle": kat.get("art") == "halle", "portal": True,
                                   "grund": UEBERSPRINGEN.get(kat.get("art"), "")}
     for url, q in raus.items():
         q["grund"] = sperrgrund(url or "") or q["grund"]
@@ -500,7 +578,7 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep):
         if gleich and "inhalt_ok" in a:
             kopf = {h: a[f] for h, f in (("If-None-Match", "etag"), ("If-Modified-Since", "geaendert")) if a.get(f)}
         try:
-            code, k, inhalt, warten = abrufen(q["url"], cache, kopf)
+            code, k, inhalt, warten = abrufen(q.get("daten") or q["url"], cache, kopf)
             if code == 304:
                 n = {**a, "zeit": n["zeit"], "ok": True}
             elif code == 200:

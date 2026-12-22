@@ -246,6 +246,41 @@ class Auswerten(unittest.TestCase):
                   "<p>Stand: 01.04.2027</p><p>12.07. Maluma</p>"):
             self.assertEqual([f.datum for f in self.funde(t)[0]], ["2027-07-12"], t)
 
+    def test_programm_in_skripten(self):
+        def satz(titel, tag, **mehr):
+            return {"id": 1, "start_time": tag, "presale_date": "2027-06-01T10:00", "title": titel,
+                    "genres": [{"name": "Pop"}], **mehr}
+        saetze = [satz("Abba", "2027-07-11T19:00"), satz('MALUMA "live"', "2027-07-12T19:00:00+00:00"),
+                  satz("Abba", "2027-07-13T19:00")]
+        roh = json.dumps({"events": saetze})
+        for skript in (roh, f"push([1,{json.dumps(roh)}])"):
+            (f,), hinweise = self.funde(f"<script>{skript}</script>")
+            self.assertEqual((f.datum, f.sicher, hinweise), ("2027-07-12", False, []), skript)
+        (f,), _ = self.funde(f"<script>{json.dumps(satz('Maluma', '2027-07-11T22:00:00.000Z'))}</script>")
+        self.assertEqual(f.datum, "2027-07-12")  # Mitternacht in Deutschland
+        for s in (satz("Maluma", "2027-07-12", cancelled=True), satz("Maluma", "2027-04-12"),
+                  {"title": "Maluma", "presale_start": "2027-07-12"}, {"title": "Maluma", "startSale": "2027-07-12"}):
+            self.assertEqual(self.funde(f"<script>{json.dumps(s)}</script>"), ([], []), s)
+
+    def test_reines_json(self):
+        roh = json.dumps({"dates": [
+            {"title": t, "date": {"opening_time": None, "starting_time": f"2027-07-{n}T20:00:00.000Z"}}
+            for t, n in (("ABBA", 11), ("MALUMA", 12), ("Queen", 13))]})
+        funde, _, gesehen = live.auswerten(roh, self.NAMEN, self.Q, JETZT.date())
+        self.assertEqual(([f.datum for f in funde], gesehen), (["2027-07-12"], 3))
+
+    def test_html_als_json_text(self):
+        (f,), _ = self.funde(json.dumps("<div><h3>Maluma</h3><p>12. Juli 2027</p></div>"))
+        self.assertEqual(f.datum, "2027-07-12")
+
+    def test_programm_in_links(self):
+        for ziel in ("/event/maluma-live-12-07-2027", "/event/maluma-2027-12-07-2027",
+                     self.Q["url"] + "/maluma-2027-07-12/?a=1"):
+            self.assertEqual([f.datum for f in self.funde(f'<a href="{ziel}">Maluma</a>')[0]], ["2027-07-12"], ziel)
+        self.assertEqual(self.funde('<a href="/abba-12-07-2027">Tickets</a><a href="/maluma">x</a>'), ([], []))
+        self.assertEqual(self.funde('<a href="https://andere-halle.de/maluma-12-07-2027">x</a>'), ([], []))
+        self.assertEqual(self.funde('<a href="/maluma-31-02-2027">x</a>'), ([], []))
+
     def test_nur_datum_in_der_naehe(self):
         self.assertEqual(self.funde("Maluma " + "x " * 100 + "12.07.2027"), ([], ["maluma"]))
         self.assertEqual(len(self.funde("Maluma " + "x " * 40 + "12.07.2027")[0]), 1)
@@ -309,6 +344,14 @@ class Abrufen(Basis):
         self.jetzt = JETZT + live.MIN_ALTER
         self.assertIn("Köln", self.lauf([])[1])
         self.assertEqual(self.abrufe.count(HALLE["url"]), 2)
+
+    def test_eigene_adresse_fuer_daten(self):
+        q = {"name": "Halle", "url": HALLE["url"], "daten": "https://halle.de/d.json", "stadt": "Köln", "land": "",
+             "halle": True, "portal": True, "grund": ""}
+        self.seiten[q["daten"]] = json.dumps({"title": "Maluma", "start": "2027-07-12"})
+        (a,) = live.pruefe([q], {"maluma": "Maluma"}, {}, JETZT).values()
+        self.assertEqual((a["funde"][0]["datum"], a["funde"][0]["url"]), ("2027-07-12", HALLE["url"]))
+        self.assertNotIn(HALLE["url"], self.abrufe)
 
     def test_pause_nach_ablehnung(self):
         self.seiten[HALLE["url"]] = (403, {}, "")
