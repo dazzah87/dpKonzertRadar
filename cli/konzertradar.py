@@ -25,9 +25,10 @@ from http.client import HTTPException
 
 import konzertradar_live as live
 
-__version__ = "1.2.2"
+__version__ = "1.3.0"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
+VERSIONEN = "https://raw.githubusercontent.com/dazzah87/dpKonzertRadar/main/cli/CHANGELOG.md"
 TIMEOUT = 15
 
 # Status -> (Name, Stufe, Farbe). Muss zu SL in app.js und STATUS in tools/check.py passen.
@@ -217,9 +218,10 @@ def status_pfad():
     return os.path.join(os.environ.get("STATE_DIRECTORY") or os.path.join(basis, "konzertradar"), "status.json")
 
 
-def lies_status():
+def lies_status(pfad=None):
+    pfad = pfad or status_pfad()
     try:
-        with open(status_pfad(), encoding="utf-8") as f:
+        with open(pfad, encoding="utf-8") as f:
             d = json.load(f)
         if not isinstance(d, dict):
             raise ValueError("kein Objekt")
@@ -227,7 +229,7 @@ def lies_status():
     except FileNotFoundError:
         return {}
     except (OSError, ValueError) as e:  # nicht still neu anfangen: sonst käme alles noch einmal als „neu“
-        raise Fehler(f"{status_pfad()} nicht lesbar ({e}). Zum Neuanfang die Datei löschen.") from e
+        raise Fehler(f"{pfad} nicht lesbar ({e}). Zum Neuanfang die Datei löschen.") from e
 
 
 def _wie_ordner(f):
@@ -237,9 +239,9 @@ def _wie_ordner(f):
         os.fchown(f.fileno(), o.st_uid, o.st_gid)
 
 
-def schreibe_status(d):
+def schreibe_status(d, pfad=None):
     """Erst daneben schreiben, dann ersetzen: ein Abbruch hinterlässt nie eine halbe Datei."""
-    pfad = status_pfad()
+    pfad = pfad or status_pfad()
     try:
         os.makedirs(os.path.dirname(pfad), mode=0o700, exist_ok=True)
         with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=os.path.dirname(pfad), delete=False) as f:
@@ -587,9 +589,9 @@ def lies_config_push():
     return cfg
 
 
-def sende(cfg, titel, text, url=""):
+def sende(cfg, titel, text, url="", links=()):
     try:
-        live.push(cfg["discord_webhook"], titel, text, url)
+        live.push(cfg["discord_webhook"], titel, text, url, links)
     except OSError as e:
         raise Fehler(f"Push nicht zugestellt ({e})") from e
 
@@ -625,6 +627,187 @@ def melde_kaputten_status(cfg, fehler):
             open(merker, "x").close()
 
 
+# Stille Ausfälle: Eine Seite antwortet, liefert aber nichts mehr, zum Beispiel nach einem Umbau
+
+AUSFALL_AB = timedelta(days=2)
+AUSFALL_ENDE = timedelta(days=30)  # dann gilt der neue Zustand als normal
+
+
+def pruefe_ausfaelle(R, status):
+    """Merkt sich je Halle und Portal die übliche Zahl der Termine und seit wann sie fehlen."""
+    jetzt, alt, neu = live.utc_jetzt(), status.get("quellen") or {}, {}
+    for b in R.bericht:
+        n, a = b["termine"] if b["zustand"] == "geprüft" and b.get("portal") else 0, alt.get(b["url"])
+        if b["zustand"] == "nicht abgefragt" or not b.get("portal"):
+            continue
+        if n >= (a["normal"] / 5 if a else 3) and n:
+            neu[b["url"]] = {"name": b["name"], "normal": n}
+        elif a and jetzt - datetime.fromisoformat(a.get("seit") or jetzt.isoformat()) < AUSFALL_ENDE:
+            grund = b["grund"] or (f"nur noch {n} statt {a['normal']} Termine erkannt" if n else
+                                   f"keine Termine mehr erkannt, vorher {a['normal']}")
+            neu[b["url"]] = {"seit": jetzt.isoformat(), **a, "name": b["name"], "grund": grund}
+    if R.stand and R.heute - R.stand > AUSFALL_AB:  # ohne die tägliche Prüfung fehlen Eventim, Songkick und andere
+        neu[SEITE] = {**(alt.get(SEITE) or {}), "name": "Webseite", "seit": R.stand.isoformat(),
+                      "grund": f"zuletzt am {dfmt(R.stand)} geprüft"}
+    status["quellen"] = neu
+
+
+def ausfaelle(status):
+    grenze = (live.utc_jetzt() - AUSFALL_AB).isoformat()
+    return [a for a in status["quellen"].values() if a.get("seit", "9") <= grenze]
+
+
+def melde_ausfaelle(cfg, status):
+    neu = [a for a in ausfaelle(status) if not a.get("gemeldet")]
+    if neu:
+        sende(cfg, "Eine Quelle liefert nichts mehr" if len(neu) == 1 else f"{len(neu)} Quellen liefern nichts mehr",
+              liste([f"{a['name']}: {a['grund']}" for a in neu])
+              + "\nNeue Konzerte von dort kann ich gerade übersehen.")
+        for a in neu:
+            a["gemeldet"] = True
+
+
+def neue_versionen():
+    """[(Version, Text)] aus dem Änderungsprotokoll auf GitHub, nur neuere als diese hier, die neueste zuerst."""
+    def zahl(v):
+        return tuple(map(int, v.split(".")))
+    try:
+        code, _, inhalt = live.http(VERSIONEN)
+    except (OSError, HTTPException):
+        return []  # nicht wichtig genug für eine Störung, der nächste Lauf fragt wieder
+    text = inhalt.decode("utf-8", "replace") if code == 200 else ""
+    teile = re.split(r"^## (\d+\.\d+\.\d+)[ \t]*$", text, flags=re.M)
+    return [(v, sauber(t).strip()) for v, t in zip(teile[1::2], teile[2::2]) if zahl(v) > zahl(__version__)]
+
+
+def melde_version(cfg, status):
+    """Nur ein Hinweis: Eingespielt wird eine neue Version erst mit dem Befehl."""
+    L = neue_versionen()
+    if L and status.get("version_gemeldet") != L[0][0]:
+        text = "\n".join(z for _, t in L for z in t.splitlines() if z.strip())[:1200]
+        sende(cfg, f"Neue Version {L[0][0]}", f"{text}\nEinspielen auf dem Server: sudo konzertradar update")
+        status["version_gemeldet"] = L[0][0]
+
+
+def melde_woche(R, cfg, status, funde):
+    """Einmal pro Woche, im ersten Lauf ab Sonntag 12 Uhr: So heißt Stille wirklich „nichts Neues“."""
+    w = status["woche"]
+    sonntag = datetime.combine(R.heute - timedelta(days=(R.heute.weekday() + 1) % 7), datetime.min.time())
+    faellig = sonntag + timedelta(hours=12)
+    if faellig > R.jetzt:
+        faellig -= timedelta(days=7)
+    if datetime.fromisoformat(w["seit"]) >= faellig:
+        return
+    probleme = ausfaelle(status)
+    gut = sum(1 for a in status["quellen"].values() if "seit" not in a)
+    z = [f"Seit {dfmt(datetime.fromisoformat(w['seit']))}: {anzahl(w['gut'], 'Prüfung', 'Prüfungen')} geklappt, "
+         f"{w['schlecht']} fehlgeschlagen. {anzahl(gut, 'Halle oder Portal', 'Hallen und Portale')} mit Terminen."]
+    if w["neu"]:
+        z += ["Neue Tourdaten:", liste(w["neu"], 5)]
+    else:
+        z.append("Keine neuen Tourdaten.")
+    verkauf = sorted((t, f"{tfmt(t)}: {v.get('art') or 'Vorverkauf'} {R.name(e['kuenstler'])}, {e.get('stadt')}")
+                     for e in R.termine if e.get("status") not in ("abg", "ger")
+                     for t, v in R.verkaufsstarts(e) if t > R.jetzt)
+    z += ["Verkaufsstarts:", liste([x for _, x in verkauf], 5)] if verkauf else ["Kein Verkaufsstart angekündigt."]
+    if funde:
+        z += ["Nächste Konzerte:", liste([f"{R.name(f.kuenstler)}, {fund_zeile(f)}"
+                                          for f in sorted(funde, key=lambda f: f.datum)], 3)]
+    if probleme:
+        z += ["Liefern gerade nichts:", liste([f"{a['name']}: {a['grund']}" for a in probleme], 5)]
+    titel = f"{anzahl(len(probleme), 'Quelle', 'Quellen')} gestört" if probleme else "alles läuft"
+    sende(cfg, f"Wochenbericht: {titel}", "\n".join(z), SEITE)
+    status["woche"] = neue_woche(R.jetzt)
+
+
+def neue_woche(jetzt):
+    return {"seit": jetzt.isoformat(), "gut": 0, "schlecht": 0, "neu": []}
+
+
+# Vorverkaufs-Alarm: eigener, häufiger Lauf. Er liest nur die Daten der Webseite, nie fremde Quellen
+
+KURZ_VORHER = timedelta(minutes=20)
+NACHZUEGLER = timedelta(minutes=60)  # so lange nach dem Start lohnt sich die Nachricht noch
+NEU_LADEN = timedelta(hours=1)
+
+
+def verkauf_liste(R):
+    """Alles, was die Nachrichten brauchen, als einfache Daten: Zwischen zwei Abrufen kommt es aus der Datei."""
+    raus = []
+    for e in R.termine:
+        if e.get("status") in ("abg", "ger"):
+            continue
+        name, wege = R.name(e["kuenstler"]), (R.kuenstler[e["kuenstler"]].get("vorverkauf") or {}).get("wege") or []
+        karten = [t["url"] for t in e.get("tickets") or []
+                  if https(t.get("url")) and t.get("wiederverkauf") is not True]
+        for t, v in R.verkaufsstarts(e):
+            art = v.get("art") or "Vorverkauf"
+            url = next((u for u in (v.get("url"), *karten) if https(u)), "")
+            server = live.urlsplit(url).hostname
+            # Am besten passt der Tipp zum selben Anbieter, sonst der erste
+            tipp = min((w for w in wege if w.get("aktion") and https(w.get("url"))),
+                       key=lambda w: live.urlsplit(w["url"]).hostname != server, default=None)
+            raus.append({"id": f"{e['kuenstler']}|{e.get('stadt')}|{e.get('datum_iso') or ''}|{art}|{v['start']}",
+                         "start": v["start"], "name": name, "art": art, "weg": v.get("weg") or "", "url": url,
+                         "ort": f"{e.get('stadt')}, {halle(e)}, {wann(e)}",
+                         "tipp": [tipp["aktion"], tipp["url"]] if tipp else None})
+    return raus
+
+
+def alarm_stufe(start, jetzt):
+    """„kurz“ ab 20 Minuten vor dem Start, „vortag“ ab 12 Uhr am Tag davor (nachts nicht), sonst None."""
+    if start - KURZ_VORHER <= jetzt < start + NACHZUEGLER:
+        return "kurz"
+    mittag = datetime.combine(start.date() - timedelta(days=1), datetime.min.time()) + timedelta(hours=12)
+    return "vortag" if mittag <= jetzt < start and 8 <= jetzt.hour < 22 else None
+
+
+def cmd_erinnern(args):
+    """Ein Lauf für den Zeitgeber alle fünf Minuten. Sagt nichts, wenn nichts zu tun ist."""
+    cfg, jetzt = lies_config_push(), jetzt_berlin()
+    pfad = os.path.join(os.path.dirname(status_pfad()), "verkauf.json")
+    try:
+        d = lies_status(pfad)
+    except Fehler:
+        d = {}  # schlimmstenfalls kommt eine Erinnerung doppelt, das ist besser als keine
+    geladen = zeitpunkt(d.get("geladen"))
+    if not geladen or not timedelta(0) <= jetzt - geladen < NEU_LADEN:
+        try:
+            d["verkauf"] = verkauf_liste(lade(args))
+            d["geladen"] = f"{jetzt:%Y-%m-%dT%H:%M}"
+        except Fehler:
+            if "verkauf" not in d:
+                raise
+        # Alte Merker wegräumen; das Ende der Kennung ist der Verkaufsstart
+        gestern = f"{jetzt - timedelta(days=2):%Y-%m-%dT%H:%M}"
+        d["erinnert"] = {k: s for k, s in (d.get("erinnert") or {}).items() if k.rsplit("|", 1)[1] > gestern}
+        schreibe_status(d, pfad)
+    gruppen = {}
+    for v in d["verkauf"]:
+        s = alarm_stufe(zeitpunkt(v["start"]), jetzt)
+        if s and d["erinnert"].get(v["id"]) not in (s, "kurz"):
+            gruppen.setdefault((v["name"], v["art"], v["start"], s), []).append(v)
+    for (name, art, start, s), L in gruppen.items():
+        t = zeitpunkt(start)
+        if s == "kurz":
+            vorne = "Läuft" if t <= jetzt else "Gleich"
+        else:
+            vorne = "Heute" if t.date() == jetzt.date() else "Morgen"
+        wege = list(dict.fromkeys(v["weg"] for v in L if v["weg"]))
+        links = [("Tickets", u) for u in dict.fromkeys(v["url"] for v in L if v["url"])][:3]
+        if s == "vortag" and L[0]["tipp"]:
+            links.append((f"Tipp: {L[0]['tipp'][0]}", L[0]["tipp"][1]))
+        sende(cfg, f"{vorne}: {art} für {name}",
+              "\n".join([f"Start: {tfmt(t)} (deutsche Zeit)", liste([v["ort"] for v in L]), *wege]), links=links)
+        d["erinnert"].update({v["id"]: s for v in L})
+        schreibe_status(d, pfad)  # sofort merken, sonst käme sie bei einem Fehler in der nächsten Gruppe doppelt
+    return f"{anzahl(len(gruppen), 'Erinnerung', 'Erinnerungen')} verschickt." if gruppen else ""
+
+
+def cmd_update(args):
+    raise Fehler("das geht nur auf einem Server, der mit seedbox/install.sh eingerichtet ist: sudo konzertradar update")
+
+
 def cmd_wache(args):
     """Ein Lauf für den Zeitgeber: prüfen, neue Tourdaten melden, merken."""
     cfg = lies_config_push()
@@ -643,6 +826,8 @@ def cmd_wache(args):
                 raise Fehler("keine einzige Quelle erreichbar")
         except Fehler as e:
             status["stoerungen"] = status.get("stoerungen", 0) + 1
+            if "woche" in status:
+                status["woche"]["schlecht"] += 1
             schreibe_status(status)
             # Klappt das Senden nicht (Netz weg), versucht es der nächste Lauf wieder
             if status["stoerungen"] >= STOERUNG_AB and not status.get("stoerung_gemeldet"):
@@ -652,6 +837,8 @@ def cmd_wache(args):
                 schreibe_status(status)
             raise
         status["stoerungen"], status["stoerung_gemeldet"] = 0, False
+        status.setdefault("woche", neue_woche(R.jetzt))["gut"] += 1
+        pruefe_ausfaelle(R, status)
         schreibe_status(status)  # vor dem Senden: Scheitert das, gelten Abrufpausen und Stundenabstand trotzdem
         erster = "gesehen" not in status
         gesehen = status.setdefault("gesehen", {})
@@ -669,7 +856,8 @@ def cmd_wache(args):
         if erster:
             bekannt = liste([f"{R.name(f.kuenstler)}, {fund_zeile(f)}" for f in funde]) or "Noch kein festes Datum."
             sende(cfg, "Konzert-Radar läuft",
-                  f"Ab jetzt kommt nur noch bei neuen Tourdaten eine Nachricht. Schon bekannt:\n{bekannt}", SEITE)
+                  "Ab jetzt melde ich neue Tourdaten, Verkaufsstarts und Ausfälle. Sonntags kommt ein kurzer Bericht. "
+                  f"Schon bekannt:\n{bekannt}", SEITE)
             merke(funde)
         else:
             # Je Künstler eine Nachricht. Erst nach dem Senden merken, sonst ginge sie bei einem Fehler verloren
@@ -679,7 +867,12 @@ def cmd_wache(args):
                 quellen = ", ".join(dict.fromkeys(f.quelle for f in L))
                 sende(cfg, f"{titel}: {R.name(k)}", liste([fund_zeile(f) for f in L]) + f"\nQuelle: {quellen}",
                       L[0].url)
+                status["woche"]["neu"] += [f"{R.name(k)}, {fund_zeile(f)}" for f in L]
                 merke(L)
+            for melde in (melde_ausfaelle, melde_version):
+                melde(cfg, status)
+                schreibe_status(status)
+            melde_woche(R, cfg, status, funde)
         schreibe_status(status)
     return f"{anzahl(len(neu), 'neues Tourdatum', 'neue Tourdaten')}. {fuss(R)}"
 
@@ -832,10 +1025,13 @@ BEFEHLE = {
     "kalender": (cmd_kalender, "Termine und Verkaufsstarts als Kalenderdatei (.ics) speichern"),
     "quellen": (cmd_quellen, "Ergebnis der letzten Prüfung je Quelle, mit Grund"),
     "wache": (cmd_wache, "alle Quellen prüfen und neue Tourdaten per Push melden (für den Zeitgeber)"),
+    "erinnern": (cmd_erinnern, "vor Verkaufsstarts per Push erinnern (für den Zeitgeber)"),
     "einrichten": (cmd_einrichten, "Push über Discord einrichten"),
     "push-test": (cmd_push_test, "Testnachricht schicken"),
+    "update": (cmd_update, "neue Version einspielen (auf dem Server, mit sudo)"),
 }
-OHNE_DATEN = {"quellen", "wache", "einrichten", "push-test"}  # laden die Daten der Webseite selbst oder gar nicht
+# Laden die Daten der Webseite selbst oder gar nicht
+OHNE_DATEN = {"quellen", "wache", "erinnern", "einrichten", "push-test", "update"}
 
 
 def baue_parser():
@@ -868,7 +1064,7 @@ def baue_parser():
         if name == "kalender":
             o("--datei", default="konzertradar.ics", metavar="PFAD", help="Zieldatei (Standard: konzertradar.ics)")
             o("--ueberschreiben", action="store_true", help="vorhandene Datei ersetzen")
-        if name not in OHNE_DATEN - {"wache"}:
+        if name not in OHNE_DATEN - {"wache", "erinnern"}:
             o("--daten", metavar="ORDNER", help="Daten aus diesem Ordner statt von der Webseite")
     return p
 
@@ -886,7 +1082,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.befehl in OHNE_DATEN:
-            print(args.funktion(args))
+            text = args.funktion(args)
+            if text:
+                print(text)
         else:
             R = lade(args)
             for e in R.ohne_beleg:

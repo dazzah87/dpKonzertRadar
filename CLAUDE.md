@@ -137,10 +137,10 @@ Eigenes Teilprojekt neben der Webseite, nur Python-Standardbibliothek (ab 3.9; e
 - `konzertradar.py`: Befehle, Ausgabe, Gedächtnis, Push-Lauf (`wache`). `konzertradar_live.py`: Abruf der Quellen, Erkennen von Tourdaten, Discord. `seedbox/`: systemd-Dienst, Zeitgeber und `install.sh` für Debian.
 - Künstler, Quellen und belegte Termine lädt das Programm von der veröffentlichten Seite. Es gelten dieselben Regeln: nur feste Künstler (keine Suche), nur Gebiet, nur Termine mit Beleg.
 - **Kein Ärger mit Quellen (Vorgabe des Besitzers):** Seiten in `GESPERRT` nie abrufen, robots.txt beachten, nicht als Browser ausgeben, keine Sperre umgehen. Was nicht geprüft wurde, zeigt `konzertradar quellen` mit Grund. Einen Eintrag nur aus `GESPERRT` nehmen, wenn die Bedingungen der Seite gelesen sind und es erlauben.
-- **Push nur bei neuem Tourdatum**, nur über Discord (Entscheidung des Besitzers). Die Webhook-Adresse ist ein Geheimnis und steht nur in der Einstellungsdatei auf dem Server, nie im Repo.
+- **Push nur für:** neues Tourdatum, Verkaufsstart (Vortag und kurz vorher), stiller Ausfall einer Quelle, neue Version, Wochenbericht am Sonntag, Störung. Nur über Discord (Entscheidungen des Besitzers, auch: kein Dienst mit Anmeldung, keine automatischen Updates). Der Verkaufs-Alarm lebt vom Feld `verkauf` in `termine.json`: Bekannte Starts bei der täglichen Prüfung immer mit Uhrzeit eintragen. Die Webhook-Adresse ist ein Geheimnis und steht nur in der Einstellungsdatei auf dem Server, nie im Repo.
 - Ändert sich, wie Seiten ausgewertet werden, `FASSUNG` in `konzertradar_live.py` erhöhen, sonst gelten gespeicherte Ergebnisse weiter.
 - Neuer Status oder neues Land: auch in `STATUS` bzw. `LAENDER` nachtragen, die Tests vergleichen mit `tools/check.py`.
-- Tests: `python3 -m unittest discover -s cli -p "test_*.py"`, ohne Netz, laufen auch auf GitHub. Eigene Version in `__version__`, unabhängig von `version.json`.
+- Tests: `python3 -m unittest discover -s cli -p "test_*.py"`, ohne Netz, laufen auch auf GitHub. Eigene Version in `__version__`, unabhängig von `version.json`. Jede neue Version bekommt einen Abschnitt in `cli/CHANGELOG.md`: Den Text schickt das Programm wörtlich nach Discord, also kurz und verständlich.
 
 ## Version
 

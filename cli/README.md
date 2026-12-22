@@ -1,8 +1,8 @@
 # konzertradar
 
-Der Konzert-Radar für die Kommandozeile. Er prüft bei jeder Abfrage die Quellen live und kann auf einem Server dauerhaft laufen: Dann kommt eine Discord-Nachricht, sobald ein neues Tourdatum da ist, sonst nichts.
+Der Konzert-Radar für die Kommandozeile. Er prüft bei jeder Abfrage die Quellen live und kann auf einem Server dauerhaft laufen: Dann kommt eine Discord-Nachricht, sobald ein neues Tourdatum da ist oder ein Vorverkauf startet.
 
-Braucht nur Python ab 3.9, keine weiteren Pakete.
+Braucht nur Python ab 3.9. `python3-brotli` ist freiwillig, einige Hallen lassen sich nur damit lesen.
 
 ## Auf der Seedbox einrichten (Debian 12)
 
@@ -18,17 +18,32 @@ Braucht nur Python ab 3.9, keine weiteren Pakete.
    Das Skript fragt nach der Webhook-Adresse, schickt eine Testnachricht und startet die erste Prüfung.
 3. In der Discord-App für den Kanal die Benachrichtigungen auf „Alle Nachrichten“ stellen, sonst bleibt das Handy still.
 
-Danach läuft die Prüfung viermal am Tag, auch nach einem Neustart. Dazwischen belegt das Programm keinen Speicher. Schlagen vier Prüfungen in Folge fehl oder ist die Statusdatei kaputt, kommt einmal eine Nachricht.
+Danach läuft die Prüfung viermal am Tag, auch nach einem Neustart. Ein zweiter, kleiner Lauf schaut alle fünf Minuten nach Verkaufsstarts. Dazwischen belegt das Programm keinen Speicher.
+
+## Welche Nachrichten kommen
+
+| Nachricht | Wann |
+| --- | --- |
+| Neues Tourdatum | sobald eine Prüfung eines findet |
+| Verkaufsstart | am Vortag ab 12 Uhr und noch einmal 20 Minuten vorher, mit Ticketlink und Tipp. Wird ein Start erst am selben Tag bekannt, kommt die erste Nachricht sofort (nachts erst ab 8 Uhr) |
+| Quelle liefert nichts mehr | wenn eine Halle oder ein Portal zwei Tage lang keine oder viel weniger Termine zeigt als vorher, oder wenn die Webseite selbst nicht mehr geprüft wird; einmal je Ausfall |
+| Neue Version | einmal je Version, mit den Änderungen. Eingespielt wird sie nur mit `sudo konzertradar update` |
+| Wochenbericht | sonntags am Nachmittag. Bleibt er aus, läuft das Programm nicht mehr |
+| Gestört | wenn vier Prüfungen in Folge fehlschlagen oder die Statusdatei kaputt ist |
+
+Verkaufsstarts kommen aus den Daten der Webseite. Der Alarm kennt also nur, was die tägliche Prüfung dort eingetragen hat.
+
+## Bedienen
 
 | Aufgabe | Befehl |
 | --- | --- |
 | Was ist passiert? | `journalctl -u konzertradar` |
-| Wann läuft es wieder? | `systemctl list-timers konzertradar` |
+| Wann läuft es wieder? | `systemctl list-timers "konzertradar*"` |
 | Sofort prüfen | `sudo systemctl start konzertradar` |
 | Push testen | `sudo konzertradar push-test` |
 | Welche Quelle ging, welche nicht? | `sudo STATE_DIRECTORY=/var/lib/konzertradar konzertradar quellen` |
-| Aktualisieren | `git -C dpKonzertRadar pull`, dann `install.sh` noch einmal |
-| Entfernen | `sudo systemctl disable --now konzertradar.timer`, dann `/opt/konzertradar`, `/etc/konzertradar`, `/var/lib/private/konzertradar`, `/usr/local/bin/konzertradar` und `/etc/systemd/system/konzertradar.*` löschen |
+| Aktualisieren | `sudo konzertradar update` |
+| Entfernen | `sudo systemctl disable --now konzertradar.timer konzertradar-erinnern.timer`, dann `/opt/konzertradar`, `/etc/konzertradar`, `/var/lib/private/konzertradar*`, `/usr/local/bin/konzertradar` und `/etc/systemd/system/konzertradar*` löschen |
 
 ## Befehle
 

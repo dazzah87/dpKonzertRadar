@@ -604,7 +604,7 @@ class Packen(unittest.TestCase):
         self.assertEqual(groessen, [4])
 
 
-class Wache(Basis):
+class MitPush(Basis):
     def setUp(self):
         super().setUp()
         with open(self.pfad("config.ini"), "w") as f:
@@ -614,6 +614,8 @@ class Wache(Basis):
     def tag(self, n):
         self.jetzt = datetime(2027, 5, n)
 
+
+class Wache(MitPush):
     def test_meldet_nur_neues(self):
         self.assertEqual(self.lauf([termin()], "wache")[0], 0)
         self.assertEqual(len(self.gesendet), 1)  # Startmeldung mit Bekanntem
@@ -755,6 +757,150 @@ class Wache(Basis):
             self.assertNotIn("GEHEIM", raus + err)
 
 
+class Erinnern(MitPush):
+    """Vorverkaufs-Alarm. JETZT im Test ist Sa 1.5.2027, 12 Uhr deutsche Zeit."""
+    START = "2027-05-05T10:00"
+
+    def erinnern(self, zeit, *termine, daten=None):
+        with mock.patch(__name__ + ".JETZT", datetime.fromisoformat(zeit)):
+            if daten:
+                return self.aufruf("erinnern", "--daten", daten)
+            return self.lauf(termine, "erinnern")
+
+    def shows(self, **mehr):
+        v = [{"art": "Presale", "start": self.START, "weg": "Code aus der Mail", "url": "https://tickets.de/a_b"}]
+        return [termin(verkauf=v, **mehr), termin(verkauf=v, stadt="Köln", datum_iso="2027-07-03")]
+
+    def test_vortag_und_kurz_vorher_je_einmal(self):
+        for zeit, n in (("2027-05-04T11:55", 0), ("2027-05-04T12:00", 1), ("2027-05-04T18:00", 1),
+                        ("2027-05-05T09:35", 1), ("2027-05-05T09:40", 2), ("2027-05-05T10:05", 2)):
+            code, raus, _ = self.erinnern(zeit, *self.shows())
+            self.assertEqual((code, len(self.gesendet)), (0, n), zeit)
+        _, titel, text, _, links = self.gesendet[0]
+        self.assertEqual(titel, "Morgen: Presale für Maluma")
+        self.assertRegex(text, r"(?s)Mi 5\.5\.2027, 10:00 Uhr.*Berlin.*Köln.*Code aus der Mail")
+        self.assertEqual(links, [("Tickets", "https://tickets.de/a_b"), ("Tipp: Alarm setzen", "https://e.de/")])
+        self.assertEqual(self.gesendet[1][1], "Gleich: Presale für Maluma")
+        self.assertEqual(raus, "")
+
+    def test_spaet_bekannt(self):
+        for zeit, titel in (("2027-05-05T03:00", None), ("2027-05-05T08:00", "Heute: Presale für Maluma"),
+                            ("2027-05-05T10:30", "Läuft: Presale für Maluma"), ("2027-05-05T11:00", None)):
+            with self.subTest(zeit):
+                self.gesendet.clear()
+                with contextlib.suppress(FileNotFoundError):
+                    os.remove(self.pfad("status/verkauf.json"))
+                self.erinnern(zeit, *self.shows())
+                self.assertEqual([g[1] for g in self.gesendet], [titel] if titel else [])
+
+    def test_verschobener_start_erinnert_neu_abgesagtes_nie(self):
+        self.erinnern("2027-05-04T12:00", *self.shows())
+        self.START = "2027-05-06T10:00"
+        self.erinnern("2027-05-05T12:00", *self.shows())
+        self.assertEqual(len(self.gesendet), 2)
+        self.erinnern("2027-05-06T09:45", *(dict(t, status="abg") for t in self.shows()))
+        self.assertEqual(len(self.gesendet), 2)
+
+    def test_push_fehler_wird_beim_verkauf_nachgeholt(self):
+        with mock.patch.object(live, "push", side_effect=OSError("weg")):
+            self.assertEqual(self.erinnern("2027-05-04T12:00", *self.shows())[0], 1)
+        self.erinnern("2027-05-04T12:05", *self.shows())
+        self.assertEqual(len(self.gesendet), 1)
+
+    def test_webseite_weg_nutzt_gespeicherte_daten(self):
+        self.erinnern("2027-05-03T12:00", *self.shows())
+        self.assertEqual(self.erinnern("2027-05-05T09:45", daten=self.pfad("nix"))[0], 0)
+        self.assertEqual(len(self.gesendet), 1)
+
+    def test_kein_wiederverkauf_als_ticketlink(self):
+        t = termin(verkauf=[{"start": self.START}], tickets=[
+            {"name": "viagogo", "url": "https://v.de/", "wiederverkauf": True}, {"name": "E", "url": "https://e.de/x"}])
+        self.erinnern("2027-05-05T09:45", t)
+        self.assertEqual(self.gesendet[0][4], [("Tickets", "https://e.de/x")])
+
+
+class Dauerbetrieb(MitPush):
+    def programm(self, n):
+        self.seiten[HALLE["url"]] = "".join(f"<li>{i + 1:02}.09.2027 Abba</li>" for i in range(n)) or "leer"
+
+    def woche(self, zeit, *argv, **kw):
+        """Ein Lauf, bei dem auch die deutsche Zeit weiterläuft."""
+        self.jetzt = datetime.fromisoformat(zeit)
+        with mock.patch(__name__ + ".JETZT", self.jetzt):
+            return self.lauf(*argv, "wache", **kw)
+
+    def titel(self):
+        return [g[1] for g in self.gesendet[1:]]
+
+    def test_stiller_ausfall_einmal_je_ausfall(self):
+        self.programm(20)
+        self.lauf([], "wache")
+        for n, tag, meldungen in ((0, 2, 0), (0, 3, 0), (0, 4, 1), (0, 5, 1), (20, 6, 1), (2, 7, 1), (2, 9, 2)):
+            self.programm(n)
+            self.tag(tag)
+            self.lauf([], "wache")
+            self.assertEqual(len(self.titel()), meldungen, tag)
+        self.assertIn("Halle X: keine Termine mehr erkannt, vorher 20", self.gesendet[1][2])
+        self.assertIn("nur noch 2 statt 20", self.gesendet[2][2])
+
+    def test_langsamer_rueckgang_und_immer_leer_warnen_nicht(self):
+        for tag, n in enumerate((0, 0, 20, 12, 5, 3, 2, 2, 2), 1):
+            self.programm(n)
+            self.tag(tag * 2)
+            self.lauf([], "wache")
+        self.assertEqual(self.titel(), [])
+
+    def test_abgelehnte_quelle_warnt(self):
+        gut = {**HALLE, "name": "Y", "url": "https://y.de/"}
+        self.portale = [{"kategorie": "Hallen", "art": "halle", "eintraege": [HALLE, gut]}]
+        self.programm(20)
+        self.seiten[gut["url"]] = "leer"
+        self.lauf([], "wache")
+        self.seiten[HALLE["url"]] = (403, {}, "")
+        for tag in (2, 3, 4, 5):
+            self.tag(tag)
+            self.lauf([], "wache")
+        self.assertEqual(self.titel(), ["Eine Quelle liefert nichts mehr"])
+        self.assertIn("HTTP 403", self.gesendet[1][2])
+
+    def test_webseite_nicht_mehr_geprueft(self):  # Stand der Testdaten: 1.5.2027
+        for tag, n in (("01", 0), ("03", 0), ("04", 1), ("05", 1)):
+            self.woche(f"2027-05-{tag}T09:00", [])
+            self.assertEqual(sum("Quelle liefert" in t for t in self.titel()), n, tag)
+
+    def test_wochenbericht(self):
+        self.woche("2027-05-01T15:00", [])  # Samstag
+        self.woche("2027-05-02T09:00", [])
+        self.assertEqual(self.titel(), [])
+        v = [{"art": "Presale", "start": "2027-05-05T10:00"}]
+        self.woche("2027-05-02T15:00", [termin(verkauf=v)])
+        self.assertEqual(self.titel(), ["Neues Tourdatum: Maluma", "Wochenbericht: alles läuft"])
+        text = self.gesendet[-1][2]
+        for x in ("3 Prüfungen geklappt, 0 fehlgeschlagen", "Neue Tourdaten:\nMaluma, Do 1.7.2027: Berlin",
+                  "Mi 5.5.2027, 10:00 Uhr: Presale Maluma, Berlin", "Nächste Konzerte:"):
+            self.assertIn(x, text)
+        self.woche("2027-05-02T21:00", [termin()])
+        self.assertEqual(len(self.titel()), 2)
+        self.woche("2027-05-11T09:00", [termin()])  # Sonntag war der Server aus: Bericht kommt nach
+        self.assertEqual(self.titel()[-1], "Wochenbericht: 1 Quelle gestört")
+        self.assertIn("Keine neuen Tourdaten.", self.gesendet[-1][2])
+
+    def test_neue_version_einmal(self):
+        self.seiten[kr.VERSIONEN] = "# X\n\nText\n\n## 99.10.0\n\n- Neu\n\n## 99.9.0\n\n- Auch\n\n## 0.1.0\n\n- Alt\n"
+        self.lauf([], "wache")
+        for tag in (2, 3):
+            self.tag(tag)
+            self.lauf([], "wache")
+        self.assertEqual(self.titel(), ["Neue Version 99.10.0"])
+        self.assertIn("- Neu\n- Auch\n", self.gesendet[1][2])
+        self.assertNotIn("Alt", self.gesendet[1][2])
+        self.assertIn("sudo konzertradar update", self.gesendet[1][2])
+
+    def test_protokoll_beginnt_mit_dieser_version(self):
+        with open(os.path.join(HIER, "CHANGELOG.md"), encoding="utf-8") as f:
+            self.assertEqual(re.search(r"^## (.+)$", f.read(), re.M)[1], kr.__version__)
+
+
 class Discord(unittest.TestCase):
     def test_nachricht(self):
         with mock.patch.object(live, "_oeffner") as o:
@@ -765,6 +911,13 @@ class Discord(unittest.TestCase):
         self.assertTrue(d["content"].endswith("<https://a.de/>"))
         self.assertEqual(d["allowed_mentions"], {"parse": []})
         self.assertNotIn("[x](", d["content"])
+
+    def test_links_bleiben_ganz(self):
+        with mock.patch.object(live, "_oeffner") as o:
+            live.push("https://discord.com/api/webhooks/1/a", "T", "x" * 3000, links=[("Tickets", "https://a.de/b_c")])
+        text = json.loads(o.open.call_args[0][0].data)["content"]
+        self.assertTrue(text.endswith("\nTickets: <https://a.de/b_c>"))
+        self.assertLessEqual(len(text), 2000)
 
 
 class Kalender(Basis):
