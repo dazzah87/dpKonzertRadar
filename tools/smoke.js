@@ -48,6 +48,20 @@ const ok = (cond, text) => {
     await page.goto(BASE + '#termine');
     ok(await page.isVisible('#n'), `${tag}: Zähler fehlt (Start ${n0})`);
 
+    // Termine ohne Datum: eine Zeile, per Tastatur aufklappbar, mit Quellen
+    const offen = page.locator('#list details.od');
+    if (await offen.count()) {
+      const erste = offen.first();
+      ok(!(await erste.locator('.od-b').isVisible()), `${tag}: Termin ohne Datum nicht zugeklappt`);
+      await erste.locator('summary').focus();
+      await page.keyboard.press('Enter');
+      ok(await erste.locator('.od-b .links').last().isVisible(), `${tag}: Quellen klappen nicht auf`);
+      ok(
+        (await page.evaluate(() => document.documentElement.scrollWidth)) <= w,
+        `${tag}: aufgeklappter Termin breiter als ${w}px`
+      );
+    }
+
     // Karten auf Tipps/Quellen zugeklappt, Anker öffnet die Karte; Portale zugeklappt
     await page.goto(BASE + '#tipps');
     ok((await page.locator('#tipps-list details.sd[open]').count()) === 0, `${tag}: Tipps-Karten nicht zugeklappt`);

@@ -79,6 +79,12 @@
     return `${WD[t.getDay()]} ${+m[3]}.${+m[2]}., ${m[4]}:${m[5]} Uhr`;
   };
   const plural = n => (n === 1 ? 'Termin' : 'Termine');
+  // Zähler sagt ehrlich, wie viele Termine schon ein Datum haben
+  const countTxt = L => {
+    const m = L.filter(e => iso(e.datum_iso)).length,
+      o = L.length - m;
+    return m && o ? `${m} mit Datum, ${o} offen` : `${L.length} ${plural(L.length)}${o ? ', Datum offen' : ''}`;
+  };
   const ymd = t =>
     `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
   const addDays = (s, n) => {
@@ -417,8 +423,10 @@
             .sort((a, b) => (a.start < b.start ? -1 : 1)),
           next = ps.find(v => v.start > nowBerlin),
           run = ps.find(v => v.start <= nowBerlin);
-        $('tk-l').textContent =
-          pick.entfernung === 'in Berlin'
+        // Ohne Datum ist es noch kein „nächstes Konzert“
+        $('tk-l').textContent = !d
+          ? `In ${pick.entfernung === 'in Berlin' ? 'Berlin' : pick.land === 'Deutschland' ? 'Deutschland' : 'Europa'} ${s === 'unb' ? 'gelistet, nicht bestätigt' : 'angekündigt'}`
+          : pick.entfernung === 'in Berlin'
             ? 'Dein nächstes Konzert'
             : pick.land === 'Deutschland'
               ? 'Nächstes Konzert in Deutschland'
@@ -444,7 +452,7 @@
                   ? 'Tickets verfügbar'
                   : 'Vorverkauf noch nicht gestartet';
         $('tk-s').textContent = dd ? `${dd.getDate()}.${dd.getMonth() + 1}.` : SL[s][0];
-        $('tk-ss').textContent = dd ? String(dd.getFullYear()) : s === 'ang' ? 'Stadt steht fest' : SL[s][2];
+        $('tk-ss').textContent = dd ? String(dd.getFullYear()) : s === 'ang' ? '' : SL[s][2];
       }
 
       function soonbox() {
@@ -704,6 +712,8 @@
         }
         return `<span class="cal"><b>${t.getDate()}</b><span>${MON[t.getMonth()]}${g.length > 1 ? ' +' + (g.length - 1) : ''}</span><small>${WD[t.getDay()]} · ${t.getFullYear()}</small></span>`;
       }
+      // Ohne Datum, Tickets und Verkaufsstart gibt es noch nichts zu tun: nur eine Zeile, Details zum Aufklappen
+      const isOpen = g => g.every(e => !iso(e.datum_iso) && !(e.tickets || []).length && !sales(e).length);
       function row(g) {
         const e = g[0],
           x = A[e.kuenstler],
@@ -719,6 +729,8 @@
         const bel = [...new Set(g.flatMap(v => v.belege || []))].filter(k => own(src, k));
         // Nur Aggregatoren als Beleg ("schwach": true in belege): sichtbar kennzeichnen
         const weak = bel.length > 0 && bel.every(k => src[k].schwach === true);
+        // Unbestätigt oder Gerücht: der Ticketlink wird nicht als Kaufempfehlung hervorgehoben
+        const vague = g.every(v => v.status === 'unb' || v.status === 'ger');
         const notes = [...new Set(g.map(v => v.hinweis).filter(Boolean))];
         const ss = [
           ...new Map(
@@ -738,17 +750,25 @@
                 : (String(e.datum || '').match(/\d{4}/) || [''])[0] + ', Datum offen';
         const info = e.datum_info && !/^Datum offen$/.test(e.datum_info) ? ' (' + e.datum_info + ')' : '';
         const canIcs = g.some(v => v.status !== 'abg' && (iso(v.datum_iso) || sales(v).length));
-        return `<article class="ev${e.entfernung === 'in Berlin' ? ' near' : ''}${nw ? ' isnew' : ''}${allOff ? ' off' : ''}" style="view-transition-name:ev-${ALL.indexOf(e)}">
-   <div class="cc">${calBox(g)}<div><div class="c">${esc(e.stadt)}</div><div class="ln">${esc(e.land)}</div></div><span class="badge ${b[1]}" title="${esc(b[2])}">${esc(b[0])}<span class="sr">: ${esc(b[2])}</span></span></div>
-   <div>
-    ${e.festival || nw ? `<h3>${e.festival ? esc(e.festival) : ''}${nw ? ' <span class="nb">Neu</span>' : ''}</h3>` : ''}
+        const cls = `ev${e.entfernung === 'in Berlin' ? ' near' : ''}${nw ? ' isnew' : ''}${allOff ? ' off' : ''}`,
+          vt = `style="view-transition-name:ev-${ALL.indexOf(e)}"`,
+          badge = `<span class="badge ${b[1]}" title="${esc(b[2])}">${esc(b[0])}<span class="sr">: ${esc(b[2])}</span></span>`;
+        const body = `    ${e.festival || nw ? `<h3>${e.festival ? esc(e.festival) : ''}${nw ? ' <span class="nb">Neu</span>' : ''}</h3>` : ''}
     <div class="meta"><span class="when">${esc(when + (g.length > 1 ? '' : info))}</span>${noVenue ? ', Halle offen' : ', ' + esc(e.halle)}${!tks.length && !ss.length && !allOff ? ', kein Vorverkauf' : ''}${e.entfernung && e.entfernung !== 'in Berlin' ? `, <span class="km">${esc(e.entfernung)}</span>` : ''}</div>
     ${g.length > 1 ? `<div class="dates">${g.map(v => `<span class="${v.status === 'abg' ? 'x' : ''}">${esc(dlong(v.datum_iso))}${v.status !== e.status || sts.length > 1 ? ` <i>${esc(sl(v)[0])}</i>` : ''}</span>`).join('')}</div>` : ''}
     ${e.status === 'versch' && e.verschoben_von ? `<p class="note"><b>Ursprünglich:</b> ${dfmt(e.verschoben_von)}</p>` : ''}
     ${notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
     ${ss.length ? `<div class="sale">${ss.map(v => `<span class="${saleState(v)}">${saleTxt(v)}</span>`).join('')}</div>` : ''}
-    ${tks.length || canIcs ? `<div class="links"><span>Tickets</span>${prim.map(t => lk(t.url, t.name, 'tk')).join('')}${rs.map(t => lk(t.url, t.name, 'tk rs')).join('')}${canIcs ? `<button class="ics" data-ics="${ALL.indexOf(e)}"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>In den Kalender</button>` : ''}</div>` : ''}
-    <div class="links"><span>Quellen</span>${bel.map(k => qlk(src[k])).join('')}${weak ? '<em class="weak">nur schwache Quelle</em>' : ''}</div>
+    ${tks.length || canIcs ? `<div class="links"><span>Tickets</span>${prim.map(t => (vague ? lk(t.url, `Bei ${t.name} ansehen`, 'tk un') : lk(t.url, t.name, 'tk'))).join('')}${rs.map(t => lk(t.url, t.name, 'tk rs')).join('')}${canIcs ? `<button class="ics" data-ics="${ALL.indexOf(e)}"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>In den Kalender</button>` : ''}</div>` : ''}
+    <div class="links"><span>Quellen</span>${bel.map(k => qlk(src[k])).join('')}${weak ? '<em class="weak">nur schwache Quelle</em>' : ''}</div>`;
+        if (isOpen(g)) {
+          const y = (String(e.datum || '').match(/\d{4}/) || [''])[0];
+          return `<details class="${cls} od" ${vt}><summary><span class="c">${esc(e.stadt)}</span><span class="ln">${esc(e.land)}${y ? ', ' + y : ''}${nw ? ' <span class="nb">Neu</span>' : ''}</span>${badge}<svg class="ic chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></summary><div class="od-b">${body}</div></details>`;
+        }
+        return `<article class="${cls}" ${vt}>
+   <div class="cc">${calBox(g)}<div><div class="c">${esc(e.stadt)}</div><div class="ln">${esc(e.land)}</div></div>${badge}</div>
+   <div>
+${body}
    </div>
   </article>`;
       }
@@ -770,9 +790,7 @@
         const r = E.filter(
           e => (!st.a || e.kuenstler === st.a) && (!st.land || e.land === st.land) && (!st.s || sl(e)[4] === st.s)
         ).sort(byDate);
-        const n = r.filter(e => e.status !== 'abg').length;
-        $('n').textContent = n;
-        $('nl').textContent = plural(n);
+        $('n').textContent = countTxt(r.filter(e => e.status !== 'abg'));
         $('reset').hidden = !(st.a || st.land || st.s);
         if (!r.length) {
           const x = st.a && A[st.a];
@@ -795,12 +813,19 @@
               .map(k => {
                 const x = A[k],
                   g = r.filter(e => e.kuenstler === k),
-                  c = g.filter(e => e.status !== 'abg').length;
-                return `<section><div class="land" style="--ac:${col(x.farbe)}"><h2><span class="dot" style="background:${col(x.farbe)}"></span>${esc(x.name)}</h2><span>${c} ${plural(c)}, ${esc(x.status)}</span></div>${groupRows(g).map(row).join('')}</section>`;
+                  G = groupRows(g),
+                  open = G.filter(isOpen);
+                return `<section><div class="land" style="--ac:${col(x.farbe)}"><h2><span class="dot" style="background:${col(x.farbe)}"></span>${esc(x.name)}</h2><span>${countTxt(g.filter(e => e.status !== 'abg'))}, ${esc(x.status)}</span></div>${G.filter(
+                  v => !isOpen(v)
+                )
+                  .map(row)
+                  .join(
+                    ''
+                  )}${open.length ? `<h3 class="od-h">Noch ohne Datum</h3>${open.map(row).join('')}` : ''}</section>`;
               })
               .join('') +
             (none.length
-              ? `<div class="none"><b>Gerade ohne Termine in Europa</b><ul>${none.map(k => `<li><span class="dot" style="background:${col(A[k].farbe)}"></span><b>${esc(A[k].name)}</b><span>${esc(A[k].status)}</span></li>`).join('')}</ul></div>`
+              ? `<div class="none"><b>Keine Termine in Europa gefunden</b><ul>${none.map(k => `<li><span class="dot" style="background:${col(A[k].farbe)}"></span><b>${esc(A[k].name)}</b></li>`).join('')}</ul></div>`
               : '') +
             pastList();
         }
