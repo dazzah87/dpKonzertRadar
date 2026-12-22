@@ -27,7 +27,7 @@ from http.client import HTTPException
 
 import konzertradar_live as live
 
-__version__ = "1.7.0"
+__version__ = "1.8.0"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 VERSIONEN = "https://raw.githubusercontent.com/dazzah87/dpKonzertRadar/main/cli/CHANGELOG.md"
@@ -308,15 +308,15 @@ def pruefe_live(R, cfg, status):
             R.hinweise += [{"kuenstler": k, "quelle": q["name"], "url": q["url"]} for k in a["hinweise"]]
     if cfg["ticketmaster_key"]:
         b = {"name": "Ticketmaster (offizielle Schnittstelle)", "url": "https://developer.ticketmaster.com/",
-             "zustand": "geprüft", "grund": ""}
-        try:
-            tm = live.ticketmaster(namen, cfg["ticketmaster_key"], jetzt)
-            R.funde += tm
-            b["ergebnis"] = anzahl(len(tm), "Termin", "Termine") + " der festen Künstler"
-        except (OSError, ValueError) as e:
-            b.update(zustand="fehlgeschlagen", grund=str(e))
-        except (AttributeError, LookupError, TypeError):
-            b.update(zustand="fehlgeschlagen", grund="Antwort anders aufgebaut als erwartet")
+             "zustand": "geprüft", "grund": "", "immer": True}
+        tm, probleme, gekuerzt = live.ticketmaster(namen, cfg["ticketmaster_key"], jetzt)
+        R.funde += tm
+        if probleme:
+            b.update(zustand="fehlgeschlagen",
+                     grund="; ".join(f"{was} ({', '.join(wer)})" for was, wer in probleme.items()))
+        else:
+            b["ergebnis"] = anzahl(len(tm), "Termin", "Termine") + " der festen Künstler" + (
+                f", nicht alle Treffer lesbar bei {', '.join(gekuerzt)}" if gekuerzt else "")
         bericht.append(b)
     R.bericht = status["bericht"] = bericht
     status["bericht_zeit"] = jetzt.isoformat()
@@ -679,23 +679,41 @@ AUSFALL_ENDE = timedelta(days=30)  # dann gilt der neue Zustand als normal
 
 
 def pruefe_ausfaelle(R, status):
-    """Merkt sich je Halle und Portal die übliche Zahl der Termine und seit wann sie fehlen.
+    """Merkt sich je Quelle, was dort üblich ist und seit wann es fehlt.
 
-    Bei Festivals ist „kein Künstler dabei“ normal, dort zählt nur, ob die Seite lesbar ist."""
+    Bei Hallen und Portalen zählt die Zahl der Termine. Bei Künstlerquellen und Festivals ist „nichts gefunden“ normal,
+    dort und bei Ticketmaster zählt nur, ob die Abfrage klappt. Künstlerquellen gelten erst als
+    ausgefallen, wenn sie schon einmal gingen."""
     jetzt, alt, neu = live.utc_jetzt(), status.get("quellen") or {}, {}
+
+    def fehlt(b, a, grund):
+        return {"seit": jetzt.isoformat(), **a, "name": b["name"], "grund": grund}
+
+    def frisch(a):
+        return jetzt - datetime.fromisoformat(a.get("seit") or jetzt.isoformat()) < AUSFALL_ENDE
+
     for b in R.bericht:
-        if b.get("festival") and b["zustand"] == "fehlgeschlagen":
-            neu[b["url"]] = {"seit": jetzt.isoformat(), **(alt.get(b["url"]) or {}), "name": b["name"],
-                             "grund": b["grund"]}
-        n, a = b["termine"] if b["zustand"] == "geprüft" and b.get("portal") else 0, alt.get(b["url"])
-        if b["zustand"] == "nicht abgefragt" or not b.get("portal"):
+        url, geht, a = b["url"], b["zustand"] == "geprüft", alt.get(b["url"])
+        if b["zustand"] == "nicht abgefragt":
             continue
-        if n >= (a["normal"] / 5 if a else 3) and n:
-            neu[b["url"]] = {"name": b["name"], "normal": n}
-        elif a and jetzt - datetime.fromisoformat(a.get("seit") or jetzt.isoformat()) < AUSFALL_ENDE:
-            grund = b["grund"] or (f"nur noch {n} statt {a['normal']} Termine erkannt" if n else
-                                   f"keine Termine mehr erkannt, vorher {a['normal']}")
-            neu[b["url"]] = {"seit": jetzt.isoformat(), **a, "name": b["name"], "grund": grund}
+        if b.get("festival") or b.get("immer"):
+            if not geht:
+                neu[url] = fehlt(b, a or {}, b["grund"])
+        elif not b.get("portal"):
+            if geht:
+                neu[url] = {"name": b["name"]}
+            elif a and frisch(a):
+                neu[url] = fehlt(b, a, b["grund"])
+        else:
+            n = b["termine"] if geht else 0
+            if a and "normal" not in a:  # war bisher ein Festival oder eine Künstlerquelle
+                a = None
+            if n >= (a["normal"] / 5 if a else 3) and n:
+                neu[url] = {"name": b["name"], "normal": n}
+            elif a and frisch(a):
+                neu[url] = fehlt(b, a, b["grund"] or (
+                    f"nur noch {n} statt {a['normal']} Termine erkannt" if n else
+                    f"keine Termine mehr erkannt, vorher {a['normal']}"))
     if R.stand and R.heute - R.stand > AUSFALL_AB:  # ohne die tägliche Prüfung fehlen Eventim, Songkick und andere
         neu[SEITE] = {**(alt.get(SEITE) or {}), "name": "Webseite", "seit": R.stand.isoformat(),
                       "grund": f"zuletzt am {dfmt(R.stand)} geprüft"}
@@ -749,7 +767,7 @@ def melde_woche(R, cfg, status, funde, feiern):
     if datetime.fromisoformat(w["seit"]) >= faellig:
         return
     probleme = ausfaelle(status)
-    gut = sum(1 for a in status["quellen"].values() if "seit" not in a)
+    gut = sum(1 for a in status["quellen"].values() if "normal" in a and "seit" not in a)
     z = [f"Seit {dfmt(datetime.fromisoformat(w['seit']))}: {anzahl(w['gut'], 'Prüfung', 'Prüfungen')} geklappt, "
          f"{w['schlecht']} fehlgeschlagen. {anzahl(gut, 'Halle oder Portal', 'Hallen und Portale')} mit Terminen."]
     if w["neu"]:
@@ -926,6 +944,9 @@ def cmd_wache(args):
         try:
             R = lade(args)
             pruefe_live(R, cfg, status)
+            offen = [b["name"] for b in R.bericht if b["grund"] == live.ZEIT_UM]
+            if offen:
+                print(f"Zeit um, nicht geprüft: {', '.join(offen)}", file=sys.stderr)
             if not any(b["zustand"] == "geprüft" for b in R.bericht):
                 raise Fehler("keine einzige Quelle erreichbar")
         except Exception:  # auch Programmfehler zählen im Wochenbericht; die Störung meldet cmd_stoerung

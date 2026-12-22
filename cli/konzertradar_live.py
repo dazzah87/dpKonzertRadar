@@ -10,6 +10,7 @@ import bisect
 import contextlib
 import json
 import re
+import sys
 import time
 import unicodedata
 import urllib.error
@@ -36,6 +37,9 @@ MIN_ALTER = timedelta(hours=1)
 FASSUNG = 13  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
+FRIST = 20 * 60  # Sekunden für alle Quellen zusammen; der Dienst bricht nach 30 Minuten ab und verlöre dann alles
+LANGSAM = 5 * 60  # ab so vielen Sekunden nennt das Protokoll den Server
+NEU_LESEN = timedelta(days=7)  # so oft auch unveränderte Seiten ganz lesen, sonst gälten vergangene Termine weiter
 MAX_SEITEN = 8  # so viele Seiten eines Programms, das sich auf mehrere verteilt
 
 _VERBOT = "Nutzungsbedingungen verbieten automatische Abfragen"
@@ -919,7 +923,7 @@ def quellenliste(R, portale):
     return [q for url, q in raus.items() if isinstance(url, str) and url.startswith("https://")]
 
 
-def _weitere_seiten(q, erste, weiter, namen, n, cache, jetzt, warten, schlafen):
+def _weitere_seiten(q, erste, weiter, namen, n, cache, jetzt, warten, schlafen, ende):
     """Die übrigen Seiten eines Programms: ([(Funde, Namen ohne Datum, Zahl, letzter Tag)], Wartezeit).
 
     Nur beim selben Server. Klappt eine nicht, zählt, was bis dahin gelesen ist; der Grund steht in n["text"]."""
@@ -938,6 +942,8 @@ def _weitere_seiten(q, erste, weiter, namen, n, cache, jetzt, warten, schlafen):
             if len(gesehen) >= MAX_SEITEN:
                 n["text"] = f"nur die ersten {MAX_SEITEN} Seiten gelesen"
                 break
+            if time.monotonic() >= ende:
+                raise OSError("Zeit für diesen Lauf ist um")
             schlafen(warten)
             code, k, inhalt, warten = abrufen(adresse, cache, {})
             if code != 200:
@@ -959,10 +965,14 @@ def anzahl_seiten(n):
     return "die erste Seite" if n == 1 else f"die ersten {n} Seiten"
 
 
-def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep):
+ZEIT_UM = "nicht geprüft, die Zeit für diesen Lauf war um"
+
+
+def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep, ende=float("inf")):
     """Alle Quellen eines Servers nacheinander: {url: Eintrag für den Zwischenspeicher}.
 
-    Lehnt der Server eine Adresse ab, gilt die Pause für alle seine Adressen."""
+    Lehnt der Server eine Adresse ab, gilt die Pause für alle seine Adressen. Nach `ende` (time.monotonic) beginnt kein
+    Abruf mehr; was fehlt, holt der nächste Lauf nach."""
     raus, cache, warten = {}, {}, 0
     pause = max((a for a in (alt.get(q["url"]) or {} for q in quellen) if a.get("pause_bis", "") > jetzt.isoformat()),
                 key=lambda a: a["pause_bis"], default=None)
@@ -981,11 +991,15 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep):
         if pause:
             raus[q["url"]] = {**n, "text": pause["text"], "pause_bis": pause["pause_bis"]}
             continue
+        if time.monotonic() >= ende:  # ohne neue „zeit“: gilt nicht als abgerufen
+            raus[q["url"]] = {**n, "zeit": a.get("zeit") or (jetzt - MIN_ALTER).isoformat(), "text": ZEIT_UM,
+                              "weiter_pause": a.get("weiter_pause", "")}
+            continue
         schlafen(warten)
         warten, ablehnung = SERVER_ABSTAND, 0
         # Nichts verändert? Dann schickt der Server keine Seite, das spart beiden Seiten Last
         kopf = {}
-        if gleich and "inhalt_ok" in a:
+        if gleich and "inhalt_ok" in a and a.get("gelesen", "") > (jetzt - NEU_LESEN).isoformat():
             kopf = {h: a[f] for h, f in (("If-None-Match", "etag"), ("If-Modified-Since", "geaendert")) if a.get(f)}
         try:
             code, k, inhalt, warten = abrufen(q.get("daten") or q["url"], cache, kopf)
@@ -998,12 +1012,13 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep):
                 except LookupError:
                     html = inhalt.decode("utf-8", "replace")
                 funde, hinweise, gesehen, letzter, weiter = lies_seite(html, namen, q, jetzt.date())
-                n.update(ok=True, inhalt_ok=True, etag=k.get("ETag") or "", geaendert=k.get("Last-Modified") or "")
+                n.update(ok=True, inhalt_ok=True, gelesen=n["zeit"], etag=k.get("ETag") or "",
+                         geaendert=k.get("Last-Modified") or "")
                 if q["portal"] and weiter:
                     # Die erste Seite sagt nichts darüber, ob sich die übrigen geändert haben: immer ganz lesen
                     n.update(etag="", geaendert="", weiter_pause=a.get("weiter_pause", ""))
                     mehr, warten = _weitere_seiten(q, [funde, hinweise, gesehen, letzter], weiter, namen, n, cache,
-                                                   jetzt, warten, schlafen)
+                                                   jetzt, warten, schlafen, ende)
                     for f2, h2, g2, l2 in mehr:
                         bekannt = {s for f in funde for s in f.schluessel()}
                         funde += [f for f in f2 if bekannt.isdisjoint(f.schluessel())]
@@ -1028,38 +1043,81 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep):
 
 
 def pruefe(quellen, namen, alt, jetzt, melde=lambda fertig, alle: None):
-    """Alle erlaubten Quellen abrufen, verschiedene Server gleichzeitig. Gibt den neuen Zwischenspeicher zurück."""
-    server = {}
+    """Alle erlaubten Quellen abrufen, verschiedene Server gleichzeitig. Gibt den neuen Zwischenspeicher zurück.
+
+    Was am längsten nicht geprüft wurde, kommt zuerst dran, damit bei Zeitmangel nicht immer dieselben fehlen."""
+    ende, server = time.monotonic() + FRIST, {}
     for q in quellen:
         if not q["grund"]:
             server.setdefault(urlsplit(q["url"]).hostname, []).append(q)
+    reihe = sorted(server.values(), key=lambda qs: min((alt.get(q["url"]) or {}).get("zeit", "") for q in qs))
+
+    def einer(qs):
+        beginn = time.monotonic()
+        teil = _pruefe_server(qs, namen, alt, jetzt, ende=ende)
+        dauer = time.monotonic() - beginn
+        if dauer >= LANGSAM:
+            print(f"{urlsplit(qs[0]['url']).hostname} brauchte {dauer / 60:.0f} Minuten", file=sys.stderr)
+        return teil
+
     raus = {}
     with ThreadPoolExecutor(8) as pool:
-        for teil in pool.map(lambda qs: _pruefe_server(qs, namen, alt, jetzt), server.values()):
+        for teil in pool.map(einer, reihe):
             raus.update(teil)
             melde(len(raus), sum(map(len, server.values())))
     return raus
 
 
 def ticketmaster(namen, schluessel, jetzt, schlafen=time.sleep):
-    """Offizielle Ticketmaster-Schnittstelle (Discovery API) mit eigenem kostenlosen Schlüssel."""
-    raus = []
+    """Offizielle Ticketmaster-Schnittstelle (Discovery API) mit eigenem kostenlosen Schlüssel:
+    (Funde, {Problem: Namen}, Namen mit mehr Treffern, als sie herausgibt).
+
+    Scheitert ein Künstler, bleiben die Funde der übrigen gültig."""
+    raus, probleme, gekuerzt = [], {}, []
     for k, name in namen.items():
-        frage = urlencode({"apikey": schluessel, "keyword": name, "size": 200, "locale": "*", "sort": "date,asc"})
-        code, _, inhalt = http("https://app.ticketmaster.com/discovery/v2/events.json?" + frage)
-        if code != 200:  # Adresse nie ausgeben, sie enthält den Schlüssel
-            raise OSError("Schlüssel ungültig" if code == 401 else f"HTTP {code}")
-        for e in (json.loads(inhalt).get("_embedded") or {}).get("events") or []:
-            em, dates = e.get("_embedded") or {}, e.get("dates") or {}
-            d = _tag((dates.get("start") or {}).get("localDate"))
-            ort = (em.get("venues") or [{}])[0]
-            land = LAENDER.get((ort.get("country") or {}).get("countryCode"))
-            if (d and d >= jetzt.date() and land and (dates.get("status") or {}).get("code") != "canceled"
-                    and any(muster(name).fullmatch(norm(a.get("name"))) for a in em.get("attractions") or [])):
-                raus.append(Fund(k, d.isoformat(), sauber((ort.get("city") or {}).get("name")), land,
-                                 sauber(ort.get("name")), "Ticketmaster",
-                                 saubere_url(e.get("url"), "https://www.ticketmaster.de/")))
-        schlafen(0.5)  # erlaubt sind 5 Anfragen je Sekunde
+        try:
+            for seite in range(TM_SEITEN):
+                d = _ticketmaster_seite(name, schluessel, seite)
+                raus += _ticketmaster_funde(d, k, name, jetzt)
+                schlafen(0.5)  # erlaubt sind 5 Anfragen je Sekunde
+                if seite + 1 >= ((d.get("page") or {}).get("totalPages") or 1):
+                    break
+            else:
+                gekuerzt.append(name)
+        except (OSError, ValueError) as e:
+            probleme.setdefault(str(e), []).append(name)
+            if str(e) == SCHLUESSEL_UNGUELTIG:  # gilt für alle
+                break
+        except (AttributeError, LookupError, TypeError):
+            probleme.setdefault("Antwort anders aufgebaut als erwartet", []).append(name)
+    return raus, probleme, gekuerzt
+
+
+SCHLUESSEL_UNGUELTIG = "Schlüssel ungültig"
+TM_SEITEN = 5  # mehr als 1000 Treffer gibt die Schnittstelle nicht heraus
+
+
+def _ticketmaster_seite(name, schluessel, seite):
+    frage = urlencode({"apikey": schluessel, "keyword": name, "size": 200, "page": seite, "locale": "*",
+                       "sort": "date,asc"})
+    code, _, inhalt = http("https://app.ticketmaster.com/discovery/v2/events.json?" + frage)
+    if code != 200:  # Adresse nie ausgeben, sie enthält den Schlüssel
+        raise OSError(SCHLUESSEL_UNGUELTIG if code == 401 else f"HTTP {code}")
+    return json.loads(inhalt)
+
+
+def _ticketmaster_funde(antwort, k, name, jetzt):
+    raus = []
+    for e in (antwort.get("_embedded") or {}).get("events") or []:
+        em, dates = e.get("_embedded") or {}, e.get("dates") or {}
+        d = _tag((dates.get("start") or {}).get("localDate"))
+        ort = (em.get("venues") or [{}])[0]
+        land = LAENDER.get((ort.get("country") or {}).get("countryCode"))
+        if (d and d >= jetzt.date() and land and (dates.get("status") or {}).get("code") != "canceled"
+                and any(muster(name).fullmatch(norm(a.get("name"))) for a in em.get("attractions") or [])):
+            raus.append(Fund(k, d.isoformat(), sauber((ort.get("city") or {}).get("name")), land,
+                             sauber(ort.get("name")), "Ticketmaster",
+                             saubere_url(e.get("url"), "https://www.ticketmaster.de/")))
     return raus
 
 

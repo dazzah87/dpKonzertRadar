@@ -9,6 +9,7 @@ import re
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from email.message import Message
 from http.client import IncompleteRead
@@ -75,10 +76,10 @@ class Basis(unittest.TestCase):
     def pfad(self, name):
         return os.path.join(self.ordner.name, name)
 
-    def lauf(self, termine, *argv, log=()):
+    def lauf(self, termine, *argv, log=(), stand="2027-05-01"):
         """Echter Aufruf über main() mit eigenen Daten: (Code, stdout, stderr)."""
         for name, d in (("kuenstler", K), ("termine", {"belege": BELEGE, "termine": termine}),
-                        ("aenderungen", {"stand": "2027-05-01", "aenderungen": list(log)}),
+                        ("aenderungen", {"stand": stand, "aenderungen": list(log)}),
                         ("portale", {"portale": self.portale})):
             with open(self.pfad(name + ".json"), "w", encoding="utf-8") as f:
                 json.dump(d, f)
@@ -705,7 +706,7 @@ class Abrufen(Basis):
         with open(self.pfad("config.ini"), "w") as f:
             f.write("[konzertradar]\nticketmaster_key = k\n")
         for funde in ([], [live.Fund("maluma", "2027-07-01", "", "", "", "Ticketmaster", "https://t.de/")]):
-            with mock.patch.object(live, "ticketmaster", return_value=funde):
+            with mock.patch.object(live, "ticketmaster", return_value=(funde, {}, [])):
                 self.lauf([])
             self.assertRegex(self.aufruf("quellen")[1],
                              rf"Termine erkannt: 1\n  Ticketmaster.*: {len(funde)} Termine? der festen Künstler")
@@ -719,14 +720,44 @@ class Abrufen(Basis):
         events = [e(), e(land="US"), e(wer="Maluma Tribute"), e(status="canceled")]
         antwort = json.dumps({"_embedded": {"events": events}})
         with mock.patch.object(live, "http", return_value=(200, {}, antwort.encode())):
-            self.assertEqual(len(live.ticketmaster({"maluma": "Maluma"}, "k", JETZT)), 1)
+            self.assertEqual(len(live.ticketmaster({"maluma": "Maluma"}, "k", JETZT)[0]), 1)
         antwort = json.dumps({"_embedded": {"events": [e(wer="A.R. Rahman"), e(wer="AR Rahman Tribute")]}})
         with mock.patch.object(live, "http", return_value=(200, {}, antwort.encode())):
-            self.assertEqual(len(live.ticketmaster({"rahman": "A. R. Rahman"}, "k", JETZT, lambda s: None)), 1)
-        with mock.patch.object(live, "http", return_value=(429, {}, b"")), self.assertRaises(OSError) as c:
-            live.ticketmaster({"maluma": "Maluma"}, "geheim", JETZT)
-        self.assertNotIn("geheim", str(c.exception))
+            self.assertEqual(len(live.ticketmaster({"rahman": "A. R. Rahman"}, "k", JETZT, lambda s: None)[0]), 1)
+        with mock.patch.object(live, "http", return_value=(429, {}, b"")):
+            self.assertEqual(live.ticketmaster({"maluma": "Maluma"}, "geheim", JETZT), ([], {"HTTP 429": ["Maluma"]}, []))
 
+    def test_ticketmaster_teilweise_und_mehrere_seiten(self):
+        e = {"dates": {"start": {"localDate": "2027-07-01"}}, "_embedded": {
+            "venues": [{"country": {"countryCode": "DE"}}], "attractions": [{"name": "Maluma"}]}}
+        namen, abrufe = {"rahman": "A. R. Rahman", "maluma": "Maluma"}, []
+
+        def http(url, kopf=None, seiten=2, code=429):
+            abrufe.append(url)
+            if "Rahman" in url:
+                return code, {}, b""
+            return 200, {}, json.dumps({"page": {"totalPages": seiten}, "_embedded": {
+                "events": [e] if "&page=1&" in url else []}}).encode()
+        with mock.patch.object(live, "http", side_effect=http):
+            funde, probleme, gekuerzt = live.ticketmaster(namen, "k", JETZT)
+        self.assertEqual((len(funde), probleme, gekuerzt), (1, {"HTTP 429": ["A. R. Rahman"]}, []))
+        self.assertEqual(len(abrufe), 3)
+        with mock.patch.object(live, "http", side_effect=lambda u, k=None: http(u, k, seiten=9)):
+            self.assertEqual(live.ticketmaster({"maluma": "Maluma"}, "k", JETZT)[2], ["Maluma"])
+        abrufe.clear()
+        with mock.patch.object(live, "http", side_effect=lambda u, k=None: http(u, k, code=401)):
+            live.ticketmaster(namen, "k", JETZT)
+        self.assertEqual(len(abrufe), 1)  # ungültiger Schlüssel: nicht weiterfragen
+
+    def test_ticketmaster_ausfall_wird_gemeldet(self):
+        with open(self.pfad("config.ini"), "w") as f:
+            f.write("[konzertradar]\ndiscord_webhook = https://discord.com/api/webhooks/1/abc\nticketmaster_key = k\n")
+        self.seiten[HALLE["url"]] = "leer"
+        for tag in (1, 2, 3, 4):
+            self.jetzt = datetime(2027, 5, tag)
+            self.lauf([], "wache")
+        self.assertEqual([g[1] for g in self.gesendet], ["Konzert-Radar läuft", "Eine Quelle liefert nichts mehr"])
+        self.assertIn("Ticketmaster (offizielle Schnittstelle): HTTP 404", self.gesendet[1][2])
 
     def test_ticketmaster_unerwartete_antwort(self):
         with open(self.pfad("config.ini"), "w") as f:
@@ -1239,6 +1270,84 @@ class Dauerbetrieb(MitPush):
             self.lauf([], "wache")
         self.assertEqual(self.titel(), ["Eine Quelle liefert nichts mehr"])
         self.assertIn("HTTP 403", self.gesendet[1][2])
+
+    def test_kuenstlerquelle_faellt_aus(self):
+        quelle, nie = ({"name": n, "url": f"https://{n}.de/"} for n in ("offiziell", "nie"))
+        daten = {"kuenstler": {**K["kuenstler"], "maluma": {**K["kuenstler"]["maluma"], "quellen": [quelle, nie]}}}
+        self.seiten[quelle["url"]] = "Artikel ohne Termin"
+        with mock.patch(__name__ + ".K", daten):
+            for tag, seite, meldungen in ((1, "Artikel", 0), (4, "Artikel", 0), (5, (404, {}, ""), 0),
+                                          (6, (404, {}, ""), 0), (7, (404, {}, ""), 1), (8, (404, {}, ""), 1)):
+                self.seiten[quelle["url"]] = seite
+                self.tag(tag)
+                self.lauf([], "wache", stand=f"2027-05-{tag:02}")
+                self.assertEqual(len(self.titel()), meldungen, tag)
+        self.assertIn("Maluma: offiziell: Seite antwortet mit HTTP 404", self.gesendet[1][2])
+        self.assertNotIn("nie", self.gesendet[1][2])  # ging noch nie, also kein Ausfall
+
+    def test_wochenbericht_zaehlt_nur_hallen_und_portale(self):
+        daten = {"kuenstler": {"maluma": {"name": "Maluma", "quellen": [{"name": "O", "url": "https://o.de/"}]}}}
+        self.seiten["https://o.de/"] = "Artikel"
+        self.programm(20)
+        with mock.patch(__name__ + ".K", daten):
+            self.woche("2027-05-01T09:00", [])
+            self.woche("2027-05-02T14:00", [])
+        self.assertIn("1 Halle oder Portal mit Terminen", self.gesendet[-1][2])
+
+    def test_eingefrorene_seite_faellt_auf(self):
+        """Der Server meldet immer „unverändert“, die Termine darauf sind aber längst vorbei."""
+        self.programm(20)
+        alt = self.seiten[HALLE["url"]]
+
+        def http(url, kopf=None):
+            self.seiten[HALLE["url"]] = (304, {}, "") if kopf else (200, {"ETag": "a"}, alt)
+            return self.http(url, kopf)
+        with mock.patch.object(live, "http", side_effect=http):
+            for zeit in ("2027-09-01T09:00", "2027-10-01T09:00", "2027-10-04T09:00"):
+                self.woche(zeit, [], stand=zeit[:10])
+        self.assertIn("Halle X: keine Termine mehr erkannt, vorher 19", self.gesendet[-1][2] + self.gesendet[-2][2])
+
+    def test_festival_wird_zur_halle(self):
+        fest = {**HALLE, "datum_iso": "2027-07-01"}
+        gut = {**HALLE, "name": "Y", "url": "https://y.de/"}
+        self.seiten = {gut["url"]: "leer"}
+        self.portale = [{"kategorie": "F", "art": "festival", "eintraege": [fest]},
+                        {"kategorie": "H", "art": "halle", "eintraege": [gut]}]
+        self.lauf([], "wache")
+        self.portale = [{"kategorie": "H", "art": "halle", "eintraege": [HALLE, gut]}]
+        self.tag(2)
+        self.assertEqual(self.lauf([], "wache")[0], 0)
+
+    def test_zeit_um_behaelt_das_uebrige(self):
+        zweite = {**HALLE, "name": "Y", "url": "https://y.de/"}
+        self.portale = [{"kategorie": "H", "art": "halle", "eintraege": [HALLE, zweite]}]
+        self.seiten = {HALLE["url"]: "leer", zweite["url"]: "leer"}
+        uhr = [0]
+
+        def http(url, kopf=None):
+            uhr[0] += live.FRIST  # der erste Server braucht die ganze Zeit
+            return self.http(url, kopf)
+        with mock.patch.object(live, "http", side_effect=http), \
+                mock.patch.object(live, "ThreadPoolExecutor", lambda n: ThreadPoolExecutor(1)), \
+                mock.patch.object(live.time, "monotonic", side_effect=lambda: uhr[0]):
+            code, _, err = self.lauf([], "wache")
+        self.assertEqual(code, 0)
+        self.assertIn("Zeit um, nicht geprüft: Y", err)
+        self.assertIn("halle.de brauchte", err)
+        self.assertNotIn(zweite["url"], self.abrufe)
+        self.abrufe.clear()  # gleich danach: Y ist dran, die erste Halle hat noch Pause
+        self.lauf([], "wache")
+        self.assertIn(zweite["url"], self.abrufe)
+        self.assertNotIn(HALLE["url"], self.abrufe)
+
+    def test_lange_nicht_geprueftes_zuerst(self):
+        quellen = [{"name": n, "url": f"https://{n}.de/", "grund": ""} for n in "abc"]
+        alt = {"https://a.de/": {"zeit": "2027-05-01T10:00:00"}, "https://b.de/": {"zeit": "2027-05-01T04:00:00"}}
+        folge = []
+        with mock.patch.object(live, "_pruefe_server", side_effect=lambda qs, *a, **k: folge.append(qs[0]["name"]) or {}), \
+                mock.patch.object(live, "ThreadPoolExecutor", lambda n: ThreadPoolExecutor(1)):
+            live.pruefe(quellen, {}, alt, JETZT)
+        self.assertEqual(folge, ["c", "b", "a"])
 
     def test_webseite_nicht_mehr_geprueft(self):  # Stand der Testdaten: 1.5.2027
         for tag, n in (("01", 0), ("03", 0), ("04", 1), ("05", 1)):
