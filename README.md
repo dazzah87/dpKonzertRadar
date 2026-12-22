@@ -6,11 +6,11 @@ Kommende Konzerte von Maluma, Bad Bunny, Danny Ocean, Guitarricadelafuente, Arij
 
 Die Seite besteht aus `index.html` (Gerüst und Aussehen), `app.js` (Logik), den Daten in `data/` und den Schriften in `fonts/`. Lokal im Ordner `python3 -m http.server` starten und http://localhost:8000 öffnen (direkt per Doppelklick lädt der Browser die Daten nicht). Online läuft sie über GitHub Pages: Settings → Pages → Source **„GitHub Actions“**. Der Workflow `.github/workflows/pages.yml` veröffentlicht bei jedem Push auf `main` und trägt dabei den Commit ein.
 
-Oben gibt es ein Menü mit fünf Unterseiten: **Termine** (Start), **Was ist neu?**, **Tipps** (Presale-Wege), **Ticketportale** und **Quellen** (mit „Quelle vorschlagen“). Jede Unterseite hat eine eigene Adresse, zum Beispiel `…/#tipps`, und lässt sich als Lesezeichen speichern.
+Oben gibt es ein Menü mit fünf Unterseiten: **Termine** (Start), **Tipps** (Presale-Wege), **Ticketportale**, **Quellen** (mit „Quelle vorschlagen“) und **Was ist neu?**. Jede Unterseite hat eine eigene Adresse, zum Beispiel `…/#tipps`, und lässt sich als Lesezeichen speichern.
 
 ## Kommandozeile und Push
 
-In [`cli/`](cli/README.md) liegt ein eigenes Programm: `python3 cli/konzertradar.py` prüft die erlaubten Quellen live und zeigt alle Termine im Terminal. Auf einem Server läuft es im Hintergrund und schickt bei einem neuen Tourdatum eine Nachricht an Discord.
+In [`cli/`](cli/README.md) liegt ein eigenes Programm: `python3 cli/konzertradar.py` prüft die erlaubten Quellen live und zeigt alle Termine im Terminal. Auf einem Server läuft es im Hintergrund und schickt eine Nachricht an Discord, wenn ein neues Tourdatum da ist, ein Vorverkauf startet oder eine Quelle ausfällt. Was sich je Version geändert hat, steht in [`cli/CHANGELOG.md`](cli/CHANGELOG.md).
 
 ## Aktualisieren
 
@@ -22,7 +22,8 @@ In [`cli/`](cli/README.md) liegt ein eigenes Programm: `python3 cli/konzertradar
 - `python3 tools/check.py`: prüft die Daten vor dem Veröffentlichen (Belege, Status, Datumsformate, Links, JSON-Format). Bei „FEHLER“ erst beheben.
 - `python3 tools/fmt.py`: bringt alle JSON-Dateien in das feste Format.
 - `python3 tools/plan.py`: zeigt, welche Quellen heute dran sind.
-- `python3 -m unittest discover -s tools -p "test_*.py"`: Tests der Werkzeuge.
+- `python3 -m unittest discover -s tools -p "test_*.py"`: Tests der Werkzeuge. Mit `-s cli` laufen die Tests der Kommandozeile.
+- `node tools/smoke.js`: Klick-Test der Seite, braucht Playwright und einen lokalen Webserver auf Port 8765.
 
 Die Daten werden täglich neu geprüft. Regeln dafür stehen in [CLAUDE.md](CLAUDE.md).
 
@@ -32,12 +33,12 @@ Kein Tracking, keine Cookies, keine fremden Server. Im Browser werden nur die Fi
 
 ## Automatische Prüfung und Vorschläge
 
-- `.github/workflows/check.yml` führt `tools/check.py` und die Tests bei jedem Push und Pull Request aus.
-- `.github/ISSUE_TEMPLATE/quelle.yml` ist das Formular für „Quelle vorschlagen“. Nach dem Anlegen des Repos einmal das Label `quelle` erstellen.
+- `.github/workflows/check.yml` führt `tools/check.py` und die Tests von Werkzeugen und Kommandozeile bei jedem Push und Pull Request aus.
+- `.github/ISSUE_TEMPLATE/quelle.yml` ist das Formular für „Quelle vorschlagen“. Vorschläge bekommen das Label `quelle`.
 
 ## Version
 
-Unten auf der Seite steht „Version 1.0.0 · abc1234“. Die Nummer steht in `version.json`, der Commit-Hash kommt beim Veröffentlichen automatisch dazu und verlinkt auf den Commit. Lokal und in der Vorschau steht statt des Hashs „dev“.
+Unten auf der Seite steht „Version 1.10.0 · abc1234“ (Beispiel). Die Nummer steht in `version.json`, der Commit-Hash kommt beim Veröffentlichen automatisch dazu und verlinkt auf den Commit. Die Kommandozeile hat eine eigene Versionsnummer. Lokal und in der Vorschau steht statt des Hashs „dev“.
 
 ## Lizenz
 
