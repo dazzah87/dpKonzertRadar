@@ -331,6 +331,25 @@ class Auswerten(unittest.TestCase):
         for html in (ld(land="CO"), ld(eventStatus="https://schema.org/EventCancelled")):
             self.assertEqual(self.funde(html + "<li>Maluma 01.07.2027</li>"), ([], []), html)
 
+    def test_absage_im_text(self):
+        liste = "<ul><li><b>Maluma</b> 01.07.2027{}</li><li><b>Pritam</b> 02.07.2027{}</li></ul>"
+        for wort in (" ABGESAGT", "<div>Cancelled</div>", "<span>entfällt</span>"):
+            funde, hinweise = self.funde(liste.format(wort, ""))
+            self.assertEqual(([f.kuenstler for f in funde], hinweise), (["pritam"], ["maluma"]), wort)
+            self.assertEqual([f.kuenstler for f in self.funde(liste.format("", wort))[0]], ["maluma"], wort)
+        # Über einen Link kommt das abgesagte Konzert nicht zurück
+        self.assertEqual(self.funde("<li>Maluma 01.07.2027 abgesagt <a href='/e/maluma-01-07-2027'>mehr</a></li>")[0], [])
+        # Gehört die Absage nicht klar dazu, wird lieber gemeldet
+        for html in ("Maluma 01.07.2027 abgesagt Pritam 02.07.2027", "<li>Maluma 01.07.2027, nicht abgesagt</li>",
+                     "<li>Maluma 01.07.2027 abgesagte Termine siehe unten</li>"):
+            self.assertIn("maluma", [f.kuenstler for f in self.funde(html)[0]], html)
+
+    def test_absage_in_skripten(self):
+        for feld, n in (('"status":"cancelled"', 0), ('"eventStatus":"https://schema.org/EventCancelled"', 0),
+                        ('"isCanceled":true', 0), ('"status":"onsale"', 1), ('"status":"not cancelled yet"', 1)):
+            html = '<script>x={"title":"Maluma","startDate":"2027-07-01T20:00",%s}</script>' % feld
+            self.assertEqual(len(self.funde(html)[0]), n, feld)
+
     def test_mitternacht_in_utc(self):
         for d, soll in (("2027-06-30T22:00:00Z", "2027-07-01"), ("2027-07-01T20:00:00+01:00", "2027-07-01"),
                         ("2027-07-01", "2027-07-01")):
@@ -510,6 +529,16 @@ class Abrufen(Basis):
         self.assertNotIn("geheim", str(c.exception))
 
 
+    def test_ticketmaster_unerwartete_antwort(self):
+        with open(self.pfad("config.ini"), "w") as f:
+            f.write("[konzertradar]\nticketmaster_key = k\n")
+        for events in ([{"_embedded": {"venues": [None]}}], ["x"], {"a": 1}):
+            antwort = json.dumps({"_embedded": {"events": events}}).encode()
+            with mock.patch.object(live, "http", return_value=(200, Message(), antwort)):
+                self.assertEqual(self.lauf([])[0], 0)
+            self.assertIn("Ticketmaster (offizielle Schnittstelle): Antwort anders", self.aufruf("quellen")[1])
+
+
 class Netzfehler(unittest.TestCase):
     def test_jeder_fehler_wird_oserror(self):
         for fehler in (URLError("weg"), IncompleteRead(b""), TimeoutError()):
@@ -520,6 +549,26 @@ class Netzfehler(unittest.TestCase):
                     self.assertRaises(OSError, aufruf)
             with mock.patch.object(kr.urllib.request, "urlopen", side_effect=fehler):
                 self.assertRaises(kr.Fehler, kr._lies, "https://halle.de", "x.json")
+
+
+class Lesen(unittest.TestCase):
+    class Antwort:
+        def __init__(self, stuecke, fehlt=0):
+            self.stuecke, self.length = list(stuecke), fehlt
+
+        def read1(self, n):
+            return self.stuecke.pop(0)[:n] if self.stuecke else b""
+
+    def test_troepfelnder_server(self):
+        self.assertEqual(live._lies_alles(self.Antwort([b"ab", b"c"])), b"abc")
+        with mock.patch.object(live.time, "monotonic", side_effect=range(0, 1000, 25)):
+            with self.assertRaisesRegex(OSError, "noch nicht fertig"):
+                live._lies_alles(self.Antwort([b"x"] * 30))
+
+    def test_abgebrochen_und_zu_gross(self):
+        with self.assertRaises(IncompleteRead):
+            live._lies_alles(self.Antwort([b"ab"], fehlt=5))
+        self.assertEqual(len(live._lies_alles(self.Antwort([bytes(65536)] * 100, fehlt=9))), live.MAX_BYTES)
 
 
 class Packen(unittest.TestCase):
@@ -541,6 +590,18 @@ class Packen(unittest.TestCase):
         self.assertEqual(len(live.entpacken(live.brotli.compress(bytes(live.MAX_BYTES * 2)), "br")), live.MAX_BYTES)
         with self.assertRaises(OSError):
             live.entpacken(b"kaputt", "br")
+
+
+    def test_packbombe_faellt_frueh_auf(self):
+        groessen = []
+
+        class Decompressor:
+            def process(self, stueck):
+                groessen.append(len(stueck))
+                return bytes(live.MAX_BYTES + 1)
+        with mock.patch.object(live, "brotli", mock.Mock(Decompressor=Decompressor, error=ValueError)):
+            self.assertEqual(len(live.entpacken(bytes(999), "br")), live.MAX_BYTES)
+        self.assertEqual(groessen, [4])
 
 
 class Wache(Basis):
@@ -587,6 +648,51 @@ class Wache(Basis):
         with mock.patch.object(live, "push", side_effect=OSError("weg")):
             self.assertEqual(self.lauf([termin()], "wache")[0], 1)
         self.assertEqual(self.lauf([termin()], "wache")[0], 0)
+        self.assertEqual(len(self.gesendet), 2)
+
+    def test_push_fehler_vergisst_abrufpause_nicht(self):
+        self.seiten[HALLE["url"]] = (403, {}, "")
+        gut = {**HALLE, "name": "Y", "url": "https://y.de/"}
+        self.seiten[gut["url"]] = "leer"
+        self.portale = [{"kategorie": "Hallen", "art": "halle", "eintraege": [HALLE, gut]}]
+        with mock.patch.object(live, "push", side_effect=OSError("weg")):
+            for n in (1, 2, 3):
+                self.tag(n)
+                self.assertEqual(self.lauf([termin()], "wache")[0], 1)
+        self.assertEqual(self.abrufe.count(HALLE["url"]), 1)
+        self.lauf([termin()], "wache")  # der erste gelungene Lauf schickt weiter die Startmeldung
+        self.assertEqual([g[1] for g in self.gesendet], ["Konzert-Radar läuft"])
+
+    def test_party_verdeckt_konzert_nicht(self):
+        party = "<li>Maluma Party 01.07.2027</li>"
+        oly = {**HALLE, "name": "Oly", "url": "https://oly.de/", "stadt": "Hamburg"}
+        self.portale = [{"kategorie": "Hallen", "art": "halle", "eintraege": [HALLE, oly]}]
+        for konzert in (ld(), "<li>Maluma 01.07.2027</li>"):
+            with self.subTest(konzert):
+                self.gesendet.clear()
+                if os.path.exists(kr.status_pfad()):
+                    os.remove(kr.status_pfad())
+                self.seiten.update({HALLE["url"]: "leer", oly["url"]: "leer"})
+                self.tag(1)
+                self.lauf([], "wache")
+                self.seiten[HALLE["url"]] = party
+                self.tag(2)
+                self.lauf([], "wache")
+                self.assertEqual(len(self.gesendet), 2)
+                self.seiten[oly["url"]] = konzert
+                for n in (3, 4):  # einmal melden, dann Ruhe
+                    self.tag(n)
+                    self.lauf([], "wache")
+                    self.assertEqual(len(self.gesendet), 3)
+                self.assertRegex(self.gesendet[2][2], "Köln|Hamburg")
+
+    def test_selbe_stadt_meldet_nur_einmal(self):
+        self.lauf([], "wache")
+        self.tag(2)
+        self.seiten[HALLE["url"]] = "<li>Maluma 01.07.2027</li>"
+        self.lauf([], "wache")
+        self.tag(3)
+        self.lauf([termin()], "wache")  # jetzt bestätigt, gleiche Stadt
         self.assertEqual(len(self.gesendet), 2)
 
     def test_stoerung_einmal_melden(self):

@@ -25,7 +25,7 @@ from http.client import HTTPException
 
 import konzertradar_live as live
 
-__version__ = "1.2.1"
+__version__ = "1.2.2"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 TIMEOUT = 15
@@ -305,14 +305,20 @@ def pruefe_live(R, cfg, status):
             b["ergebnis"] = anzahl(len(tm), "Termin", "Termine") + " der festen Künstler"
         except (OSError, ValueError) as e:
             b.update(zustand="fehlgeschlagen", grund=str(e))
+        except (AttributeError, LookupError, TypeError):
+            b.update(zustand="fehlgeschlagen", grund="Antwort anders aufgebaut als erwartet")
         bericht.append(b)
     R.bericht = status["bericht"] = bericht
     status["bericht_zeit"] = jetzt.isoformat()
-    # Zwischengespeicherte Funde können inzwischen vorbei sein; je Konzert zählt die verlässlichste Quelle
-    eindeutig = {}
-    for f in sorted(R.funde, key=lambda f: not f.sicher):
-        if (f.bis or f.datum) >= R.heute.isoformat():
-            eindeutig.setdefault((f.kuenstler, f.datum), f)
+    # Zwischengespeicherte Funde können inzwischen vorbei sein; je Konzert zählt die verlässlichste Quelle.
+    # Unsichere Funde in verschiedenen Städten bleiben getrennt: einer kann eine Party sein, der andere das Konzert
+    eindeutig, sicher, mit_ort = {}, set(), set()
+    for f in sorted(R.funde, key=lambda f: (not f.sicher, not f.stadt)):
+        tag_ = f.kuenstler, f.datum
+        if (f.bis or f.datum) < R.heute.isoformat() or tag_ in sicher or (not f.stadt and tag_ in mit_ort):
+            continue
+        eindeutig.setdefault((*tag_, "" if f.sicher else live.norm(f.stadt)), f)
+        (sicher if f.sicher else mit_ort).add(tag_)
     R.funde = sorted(eindeutig.values(), key=lambda f: f.datum)
 
 
@@ -598,6 +604,18 @@ def altes_konzert(f, gesehen):
     return f.geschaetzt and f"{f.kuenstler}|{int(f.datum[:4]) - 1}{f.datum[4:]}" in gesehen
 
 
+def ist_neu(s, f, gesehen):
+    """Ein Konzert meldet sich nur einmal. Ausnahme: Bisher gab es an dem Tag nur unsichere Funde in anderen Städten.
+
+    In `gesehen` steht je Künstler und Tag das Datum der Meldung, bei unsicheren Funden dahinter „|Stadt“."""
+    _, *orte = gesehen.get(s, "").split("|")
+    return s not in gesehen or bool(orte and f.stadt and stadt_schluessel(f) not in orte)
+
+
+def stadt_schluessel(f):
+    return live.norm(f.stadt).replace("|", " ")
+
+
 def melde_kaputten_status(cfg, fehler):
     """Ohne lesbares Gedächtnis läuft keine Prüfung mehr. Einmal Bescheid geben; das merkt sich eine Datei daneben."""
     merker = status_pfad() + ".gemeldet"
@@ -634,15 +652,18 @@ def cmd_wache(args):
                 schreibe_status(status)
             raise
         status["stoerungen"], status["stoerung_gemeldet"] = 0, False
+        schreibe_status(status)  # vor dem Senden: Scheitert das, gelten Abrufpausen und Stundenabstand trotzdem
         erster = "gesehen" not in status
         gesehen = status.setdefault("gesehen", {})
         funde = belegte_funde(R) + nur_live(R)
-        neu = [f for f in funde if any(s not in gesehen for s in f.schluessel()) and not altes_konzert(f, gesehen)]
+        neu = [f for f in funde if any(ist_neu(s, f, gesehen) for s in f.schluessel()) and not altes_konzert(f, gesehen)]
 
         def merke(L):
             for f in L:
                 for s in f.schluessel():
-                    gesehen.setdefault(s, R.heute.isoformat())
+                    if ist_neu(s, f, gesehen):
+                        alt = gesehen.get(s, R.heute.isoformat())
+                        gesehen[s] = alt[:10] if f.sicher or not f.stadt else f"{alt}|{stadt_schluessel(f)}"
             schreibe_status(status)
 
         if erster:
