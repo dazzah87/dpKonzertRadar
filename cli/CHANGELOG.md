@@ -2,6 +2,13 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst.
 
+## 1.4.1
+
+- Festivals: Ein geändertes Datum wirkt sofort, auch wenn die Festivalseite gleich geblieben ist. Namen aus dem Line-up eines anderen Jahres lösen keine Nachricht mehr aus.
+- Festivals: Was schon auf der Webseite steht, kommt nicht noch einmal. Ist eine Festivalseite zwei Tage nicht lesbar, kommt eine Nachricht.
+- Deutsche Daten direkt nach einer Jahreszahl („Herbst 2027. 12.06.“) werden wieder richtig gelesen.
+- Einzelne Aussetzer des Vorverkaufs-Alarms mit gelungenen Läufen dazwischen gelten nicht mehr als Störung.
+
 ## 1.4.0
 
 - Festivals: Steht einer der Künstler im Line-up von splash!, Openair Frauenfeld, Summerjam oder Mad Cool, kommt eine Nachricht.
@@ -14,7 +21,7 @@ Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. 
 
 ## 1.3.2
 
-- Sicherheit: Adressen in Texten fremder Seiten sind in Discord nicht mehr anklickbar. Links kommen nur noch vom Programm selbst.
+- Sicherheit: Adressen in Texten fremder Seiten sind in Discord nicht mehr anklickbar. Anklickbar ist nur noch der Link am Ende der Nachricht.
 - Sehr lange Seiten mit vielen Absagen halten die Prüfung nicht mehr auf.
 
 ## 1.3.1

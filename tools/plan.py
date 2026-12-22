@@ -6,7 +6,7 @@ Aufruf im Repo-Ordner:
   python3 tools/plan.py --datum 2027-01-04
 Liest nur data/*.json und gibt eine Liste in Markdown aus. Nur Standardbibliothek.
 
-Drei Teile (siehe CLAUDE.md, „Tägliche Prüfung: Ablauf“):
+Vier Teile (siehe CLAUDE.md, „Tägliche Prüfung: Ablauf“):
 1. Täglich je Künstler: Songkick, Bandsintown, AXS, Eventim, Ticketmaster DE und UK, alle Quellen mit Treffer.
 2. Portale nach Wochentag (ROTATION, Hallen in Deutschland donnerstags, übrige Hallen freitags).
 3. Überfällig: Quellen und Portale, die länger als UEBERFAELLIG Tage nicht geprüft wurden.

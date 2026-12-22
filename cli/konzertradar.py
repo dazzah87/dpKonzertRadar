@@ -27,7 +27,7 @@ from http.client import HTTPException
 
 import konzertradar_live as live
 
-__version__ = "1.4.0"
+__version__ = "1.4.1"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 VERSIONEN = "https://raw.githubusercontent.com/dazzah87/dpKonzertRadar/main/cli/CHANGELOG.md"
@@ -302,7 +302,7 @@ def pruefe_live(R, cfg, status):
         zustand = "nicht abgefragt" if q["grund"] else "geprüft" if a.get("ok") else "fehlgeschlagen"
         bericht.append({"name": q["name"], "url": q["url"], "zustand": zustand,
                         "grund": q["grund"] or a.get("text", ""), "termine": a.get("termine", 0),
-                        "portal": q["portal"]})
+                        "portal": q["portal"], "festival": bool(q.get("datum"))})
         if a.get("ok"):
             R.funde += [live.Fund(**f) for f in a["funde"]]
             R.hinweise += [{"kuenstler": k, "quelle": q["name"], "url": q["url"]} for k in a["hinweise"]]
@@ -322,13 +322,20 @@ def pruefe_live(R, cfg, status):
     status["bericht_zeit"] = jetzt.isoformat()
     # Zwischengespeicherte Funde können inzwischen vorbei sein; je Konzert zählt die verlässlichste Quelle.
     # Unsichere Funde in verschiedenen Städten bleiben getrennt: einer kann eine Party sein, der andere das Konzert
-    eindeutig, sicher, mit_ort = {}, set(), set()
+    eindeutig, sicher, mit_ort, orte = {}, set(), set(), set()
     for f in sorted(R.funde, key=lambda f: (not f.sicher, not f.stadt)):
         tag_ = f.kuenstler, f.datum
-        if (f.bis or f.datum) < R.heute.isoformat() or tag_ in sicher or (not f.stadt and tag_ in mit_ort):
+        if (f.bis or f.datum) < R.heute.isoformat():
+            continue
+        if f.festival:  # ein Konzert am selben Tag anderswo ersetzt es nicht, ein Auftritt am selben Ort schon
+            if any((s, live.norm(f.stadt)) in orte for s in f.schluessel()):
+                continue
+        elif tag_ in sicher or (not f.stadt and tag_ in mit_ort):
             continue
         eindeutig.setdefault((*tag_, "" if f.sicher else live.norm(f.stadt)), f)
         (sicher if f.sicher else mit_ort).add(tag_)
+        if f.sicher:
+            orte.update((s, live.norm(f.stadt)) for s in f.schluessel())
     R.funde = sorted(eindeutig.values(), key=lambda f: f.datum)
 
 
@@ -349,7 +356,17 @@ def belegte_funde(R):
 def nur_live(R):
     """Live gefundene Konzerte, die noch nicht unter den Terminen der Webseite stehen."""
     bekannt = {s for f in belegte_funde(R) for s in f.schluessel()}
-    return [f for f in R.funde if not bekannt.issuperset(f.schluessel())]
+    return [f for f in R.funde if not bekannt.issuperset(f.schluessel()) and not auftritt_bekannt(R, f)]
+
+
+def auftritt_bekannt(R, f):
+    """Steht der Auftritt bei diesem Festival schon auf der Webseite? Dort reicht der eine Tag des Auftritts."""
+    def passt(e):
+        fest, name = live.norm(e.get("festival")), live.norm(f.quelle)
+        return live.norm(e.get("stadt")) == live.norm(f.stadt) or bool(fest) and (fest in name or name in fest)
+    return f.festival and any(e["kuenstler"] == f.kuenstler and e.get("status") not in ("ger", "abg")
+                              and f.datum <= (e.get("datum_iso") or "") <= (f.bis or f.datum) and passt(e)
+                              for e in R.termine)
 
 
 def fund_zeile(f):
@@ -648,9 +665,14 @@ AUSFALL_ENDE = timedelta(days=30)  # dann gilt der neue Zustand als normal
 
 
 def pruefe_ausfaelle(R, status):
-    """Merkt sich je Halle und Portal die übliche Zahl der Termine und seit wann sie fehlen."""
+    """Merkt sich je Halle und Portal die übliche Zahl der Termine und seit wann sie fehlen.
+
+    Bei Festivals ist „kein Künstler dabei“ normal, dort zählt nur, ob die Seite lesbar ist."""
     jetzt, alt, neu = live.utc_jetzt(), status.get("quellen") or {}, {}
     for b in R.bericht:
+        if b.get("festival") and b["zustand"] == "fehlgeschlagen":
+            neu[b["url"]] = {"seit": jetzt.isoformat(), **(alt.get(b["url"]) or {}), "name": b["name"],
+                             "grund": b["grund"]}
         n, a = b["termine"] if b["zustand"] == "geprüft" and b.get("portal") else 0, alt.get(b["url"])
         if b["zustand"] == "nicht abgefragt" or not b.get("portal"):
             continue
@@ -835,7 +857,7 @@ DIENSTE = {
     "konzertradar": ("Die Prüfung der Quellen", "Neue Tourdaten melde ich gerade nicht zuverlässig.",
                      4, timedelta(hours=8)),
     "konzertradar-erinnern": ("Der Vorverkaufs-Alarm", "Erinnerungen an Verkaufsstarts können fehlen.",
-                              6, timedelta(minutes=12)),
+                              6, timedelta(minutes=9, seconds=30)),  # Lauf alle fünf Minuten, höchstens vier lang
 }
 
 

@@ -121,11 +121,12 @@ def pruefe_websuche(wo, w):
         v = w.get(feld, [])
         if not isinstance(v, list) or not all(isinstance(t, str) and t.strip() for t in v):
             err(wo, f"websuche.{feld} muss eine Liste von Texten sein")
+            return
     for s in w.get("sprachen") or []:
         if s not in SPRACHEN:
             err(wo, f"websuche.sprachen: unbekannte Sprache {s!r} (erlaubt: {', '.join(sorted(SPRACHEN))})")
     for m in w.get("medien") or []:
-        if isinstance(m, str) and not re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}", m):
+        if not re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}", m):
             err(wo, f"websuche.medien: {m!r} ist keine reine Domain (ohne https:// und Pfad)")
 
 
