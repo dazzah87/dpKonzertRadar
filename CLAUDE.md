@@ -155,6 +155,15 @@ Fremde Skills für die Arbeit an der Seite, kein Teil der Seite: `pages.yml` ver
 - Seine Skripte brauchen Node 22 und schreiben nach `.taste-skill/` (steht in `.gitignore`). Seite ansehen: lokalen Server starten, dann `node .claude/skills/design-taste-frontend/scripts/look.mjs http://127.0.0.1:8765/ --kind site`; Chromium über `CHROME_PATH` angeben, falls er es nicht findet. In der Cloud (als root) bricht der Browser sonst ab; dort zeigt `CHROME_PATH` auf ein kleines Skript außerhalb des Repos: `#!/bin/sh` und `exec /opt/pw-browsers/chromium --no-sandbox "$@"`. So nur die eigene Seite ansehen.
 - Aktualisieren nur von Hand: neuen Stand lesen, kompaktes Paket bauen, beide Ordner ersetzen, Commit hier eintragen. Kein `npx skills add` und kein `install.sh`, sie holen das volle Paket mit Hook.
 
+## Antwortstil Caveman (`.claude/skills/`)
+
+`caveman` (knappe Antworten im Chat) und `ultracave` (noch knapper): Caveman 5.1.0 von https://github.com/juliusbrussee/caveman, Commit `c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97`, Apache-2.0 (`LICENSE`, `NOTICE` und `LICENSE-MIT` liegen je Skill dabei). Nur zwei Textdateien, kein Code; `pages.yml` veröffentlicht den Ordner nicht.
+
+- **Nur auf ausdrücklichen Wunsch des Besitzers:** „/caveman“, „/caveman ultra“ oder „/ultracave“, aus mit „stop caveman“ oder „normal mode“. Gilt nur für die laufende Unterhaltung, nie von selbst einschalten. Lässt sich ein Skill nicht über das Werkzeug aufrufen, seine `SKILL.md` lesen und befolgen.
+- Der Stil gilt nur für Chat-Antworten. Es bleibt bei Deutsch mit vollständigen Fakten, Quellen und Warnungen. Texte der Seite, Daten, Code, Commits, Pull Requests und diese Datei werden normal geschrieben.
+- Bewusst weggelassen: die Hooks (schalten den Stil in jeder Sitzung selbst ein), `megacave` (antwortet auf klassischem Chinesisch, daher gibt es auch „/caveman wenyan“ nicht), `caveman-compress` (überschreibt Dateien) sowie Proxy und Installationsskripte. Kein `npx`, kein `install.sh`, kein Plugin.
+- In `caveman/SKILL.md` ist nur die Beschreibung geändert (kein Auslösen bei „be brief“ oder „less tokens“). Aktualisieren nur von Hand: neuen Stand lesen, die Dateien ersetzen, diese Änderung wieder eintragen, Commit hier anpassen.
+
 ## Version
 
 `version.json` = `{"version": "MAJOR.MINOR.PATCH", "commit": ""}`. Die Seite zeigt unten „Version … · <Hash>“ und verlinkt den Hash auf den Commit; ist `commit` leer, steht „dev“ da. **`commit` im Repo immer leer lassen**: den echten Hash (`GITHUB_SHA`) trägt `.github/workflows/pages.yml` beim Veröffentlichen ein. Die Versionsnummer wird von Hand erhöht (semantische Versionierung):
