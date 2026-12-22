@@ -15,6 +15,8 @@ from datetime import datetime
 from urllib.parse import urlsplit
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import fmt  # noqa: E402
 
 STATUS = {"vvk", "best", "ausv", "versch", "ang", "unb", "ger", "abg"}
 FEST = {"vvk", "best", "ausv", "versch"}
@@ -61,7 +63,7 @@ def lade(name):
     pfad = os.path.join(ROOT, "data", name)
     try:
         with open(pfad, encoding="utf-8") as f:
-            daten = json.load(f)
+            daten = json.load(f, object_pairs_hook=fmt.eindeutig)
     except (OSError, ValueError) as e:
         err(f"data/{name}", f"nicht lesbar oder kein gültiges JSON ({e})")
         return {}
@@ -72,11 +74,14 @@ def lade(name):
 
 
 def https(url):
-    return isinstance(url, str) and url.startswith("https://") and " " not in url and "." in urlsplit(url).netloc
+    return isinstance(url, str) and url.startswith("https://") and " " not in url and "." in host(url)
 
 
 def host(url):
-    return urlsplit(url).netloc.lower() if isinstance(url, str) else ""
+    try:
+        return urlsplit(url).netloc.lower() if isinstance(url, str) else ""
+    except ValueError:  # z. B. „https://[x.de/“
+        return ""
 
 
 def url_pflicht(wo, url):
@@ -407,8 +412,6 @@ def pruefe_seite():
 
 def pruefe_format():
     """Alle data/*.json im festen Format (tools/fmt.py), damit Skripte sie sicher schreiben können."""
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import fmt
     for name in fmt.abweichend():
         err(name, "nicht im festen Format: python3 tools/fmt.py ausführen")
 

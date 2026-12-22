@@ -126,11 +126,11 @@ Neue Datenfelder: zuerst hier beschreiben, dann in `app.js` auswerten, in `tools
 ## Werkzeuge (`tools/`, nur Python-Standardbibliothek)
 
 - `check.py`: prüft Daten, Format und Seite (siehe oben). Rückgabecode 1 bei Fehlern.
-- `fmt.py`: schreibt `data/*.json` ins feste Format; `--check` prüft nur.
+- `fmt.py`: schreibt `data/*.json` ins feste Format; `--check` prüft nur. Steht ein Schlüssel doppelt in einer Datei, bricht es ab, statt einen der Einträge zu verlieren.
 - `plan.py [--datum JJJJ-MM-TT]`: Prüfplan des Tages als Markdown (täglich, feste Websuche je Künstler, Wochentagsgruppe, überfällig > 8 Tage, älteste zuerst, höchstens 25).
 - `feed.py`: erzeugt `feed.xml`.
 - `test_tools.py`: Tests für die Werkzeuge, `python3 -m unittest discover -s tools -p "test_*.py"`. Laufen auch auf GitHub.
-- `smoke.js`: Klick-Test der Seite mit Playwright (Menü, Zurück-Button, Filter, Karten, Anker, 360 px, Konsole). Nur lokal, Playwright ist keine Abhängigkeit des Repos: `python3 -m http.server 8765 &` und `node tools/smoke.js`. Vor jedem PR, der `index.html` oder `app.js` ändert, muss er „bestanden“ melden.
+- `smoke.js`: Klick-Test der Seite mit Playwright (Menü, Zurück-Button, Filter, Karten, Anker, 360 px, Konsole, abgesagte Konzerte mit eigenen Testdaten). Nur lokal, Playwright ist keine Abhängigkeit des Repos: `python3 -m http.server 8765 &` und `node tools/smoke.js`. Vor jedem PR, der `index.html` oder `app.js` ändert, muss er „bestanden“ melden.
 - `app.js` ist mit Prettier formatiert (`.prettierrc.json`: Zeilenbreite 120, einfache Anführungszeichen). Prettier ist kein Teil des Repos; wer es lokal hat, formatiert vor dem Commit.
 
 ## Kommandozeile (`cli/`)

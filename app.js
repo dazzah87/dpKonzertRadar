@@ -220,8 +220,8 @@
       $('land').innerHTML =
         '<option value="">Alle Länder</option>' + lands.map(l => `<option>${esc(l)}</option>`).join('');
 
-      // Vorverkauf je Termin: verkauf = [{art, start (JJJJ-MM-TTTHH:MM), weg, url}]
-      const sales = e => (e.verkauf || []).filter(v => ISOT.test(v.start || ''));
+      // Vorverkauf je Termin: verkauf = [{art, start (JJJJ-MM-TTTHH:MM), weg, url}]; bei Absagen gilt keiner mehr
+      const sales = e => (e.status === 'abg' ? [] : (e.verkauf || []).filter(v => ISOT.test(v.start || '')));
       const saleState = v => (v.start <= nowBerlin ? 'run' : v.start.slice(0, 10) <= addDays(today, 7) ? 'soon' : '');
       const daysTo = s => {
         const a = dobj(today),
@@ -737,7 +737,7 @@
                 ? e.datum
                 : (String(e.datum || '').match(/\d{4}/) || [''])[0] + ', Datum offen';
         const info = e.datum_info && !/^Datum offen$/.test(e.datum_info) ? ' (' + e.datum_info + ')' : '';
-        const canIcs = g.some(v => iso(v.datum_iso) || sales(v).length);
+        const canIcs = g.some(v => v.status !== 'abg' && (iso(v.datum_iso) || sales(v).length));
         return `<article class="ev${e.entfernung === 'in Berlin' ? ' near' : ''}${nw ? ' isnew' : ''}${allOff ? ' off' : ''}" style="view-transition-name:ev-${ALL.indexOf(e)}">
    <div class="cc">${calBox(g)}<div><div class="c">${esc(e.stadt)}</div><div class="ln">${esc(e.land)}</div></div><span class="badge ${b[1]}" title="${esc(b[2])}">${esc(b[0])}<span class="sr">: ${esc(b[2])}</span></span></div>
    <div>
@@ -906,7 +906,7 @@
           const known = iso(ev.datum_iso) && ev.halle && !/noch nicht bekannt|vermutet/.test(ev.halle);
           ics(
             known
-              ? ALL.filter(v => [v.kuenstler, v.stadt, v.halle].join('|') === k && !isPast(v) && iso(v.datum_iso))
+              ? E.filter(v => [v.kuenstler, v.stadt, v.halle].join('|') === k && iso(v.datum_iso) && v.status !== 'abg')
               : [ev]
           );
         }
