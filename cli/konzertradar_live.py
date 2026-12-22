@@ -421,6 +421,8 @@ def auswerten(html, namen, quelle, heute):
     oder verschiedene Tage im Text, in Skripten und Links, der größte Wert.
     Bei Artikeln zählt nur JSON-LD, dort ist 0 normal."""
     s = _Seite()
+    if html.lstrip()[:1] == '"':  # HTML als JSON-Text, so laden manche Hallen ihre Liste nach
+        html = json.loads(html)
     if html.lstrip()[:1] in ("{", "["):  # reines JSON
         s.skripte.append(html)
     else:

@@ -269,6 +269,10 @@ class Auswerten(unittest.TestCase):
         funde, _, gesehen = live.auswerten(roh, self.NAMEN, self.Q, JETZT.date())
         self.assertEqual(([f.datum for f in funde], gesehen), (["2027-07-12"], 3))
 
+    def test_html_als_json_text(self):
+        (f,), _ = self.funde(json.dumps("<div><h3>Maluma</h3><p>12. Juli 2027</p></div>"))
+        self.assertEqual(f.datum, "2027-07-12")
+
     def test_programm_in_links(self):
         for ziel in ("/event/maluma-live-12-07-2027", "/event/maluma-2027-12-07-2027",
                      self.Q["url"] + "/maluma-2027-07-12/?a=1"):

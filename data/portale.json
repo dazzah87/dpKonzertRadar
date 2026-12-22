@@ -188,6 +188,7 @@
     {
      "name": "Barclays Arena Hamburg",
      "url": "https://www.barclays-arena.de/events",
+     "daten": "https://www.barclays-arena.de/events/events_ajax/0?category=0&venue=0&team=0&per_page=200&came_from_page=event-list-page",
      "notiz": "Tickets über AXS",
      "stadt": "Hamburg",
      "land": "Deutschland"
@@ -209,6 +210,7 @@
     {
      "name": "The O2 London",
      "url": "https://www.theo2.co.uk/",
+     "daten": "https://www.theo2.co.uk/events/events_ajax/0?category=0&venue=0&team=0&per_page=200&came_from_page=event-list-page",
      "notiz": "Tickets über AXS",
      "stadt": "London",
      "land": "Großbritannien"
@@ -216,6 +218,7 @@
     {
      "name": "OVO Arena Wembley London",
      "url": "https://www.ovoarena.co.uk/events",
+     "daten": "https://www.ovoarena.co.uk/events/events_ajax/0?category=0&venue=0&team=0&per_page=200&came_from_page=event-list-page",
      "notiz": "früher Wembley Arena, Tickets über AXS (Pritam 2014)",
      "stadt": "London",
      "land": "Großbritannien"
@@ -526,6 +529,7 @@
     {
      "name": "AO Arena Manchester",
      "url": "https://www.ao-arena.com/events",
+     "daten": "https://www.ao-arena.com/events/events_ajax/0?category=0&venue=0&team=0&per_page=200&came_from_page=event-list-page",
      "stadt": "Manchester",
      "land": "Großbritannien",
      "geprueft": "2026-12-20",
