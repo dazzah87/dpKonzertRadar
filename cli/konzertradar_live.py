@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
-from http.client import HTTPException
+from http.client import HTTPException, IncompleteRead
 from urllib.parse import quote, unquote, urlencode, urljoin, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -28,10 +28,11 @@ except ImportError:
     brotli = None
 
 AGENT = "konzertradar-cli"
-TIMEOUT = 20
+TIMEOUT = 20  # Sekunden ohne ein einziges Datenpaket
+GESAMT = 60  # Sekunden für den Inhalt einer Seite, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 7  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 8  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 
@@ -368,25 +369,46 @@ def _reihe(seite, text, alle, i, naehe):
     return raus
 
 
+_ABSAGE = re.compile(r"(?<!nicht )(?<!not )(?<!\w)(?:abgesagt|entfällt|cancell?ed|cancelado|cancelada|annulé|annulée"
+                     r"|annullato|geannuleerd|afgelast)(?!\w)")
+
+
+def _abgesagt(seite, text, alle, von, bis, tage):
+    """Steht im Umkreis von 60 Zeichen eine Absage, die zu diesem Eintrag gehört?
+
+    Ist ein Datum eines anderen Eintrags ihr ebenso nah, bleibt es offen: lieber einmal zu viel melden."""
+    for m in _ABSAGE.finditer(text, max(von - 60, 0), bis + 60):
+        fremd = (seite.naehe(m.start(), a) for a, b, d, _ in alle
+                 if d not in tage and max(a - m.end(), m.start() - b) <= 200)
+        if seite.naehe(m.start(), von) > max(fremd, default=float("-inf")):
+            return True
+    return False
+
+
 def funde_text(seite, text, alle, namen, quelle, heute):
-    """Künstlername im Programm einer Halle oder eines Portals: (Funde mit nahem Datum, Namen ohne Datum).
+    """Künstlername im Programm einer Halle oder eines Portals: (Funde mit nahem Datum, Namen ohne Datum, Schlüssel
+    abgesagter Termine).
 
     `text` ist seite.text(), `alle` sind die Daten daraus. Im Umkreis von 120 Zeichen zählt das Datum aus demselben
     Eintrag der Seite; stehen dort mehrere, geht eines mit Jahr vor, dann das nächste. Folgen darauf direkt weitere
     Daten („12.07. + 13.07.“), zählen sie mit."""
-    funde, hinweise, anfaenge = [], [], [x[0] for x in alle]
+    funde, hinweise, abgesagt, anfaenge = [], [], set(), [x[0] for x in alle]
     for k, name in namen.items():
         stellen = [m.span() for m in muster(name).finditer(text)]
         if not stellen:
             continue
-        tage = {}
+        tage, weg = {}, set()
         for von, bis in stellen:
             nah = [(-seite.naehe(alle[i][0], von), not alle[i][3], abstand, alle[i][2], i)
                    for i in range(bisect.bisect_left(anfaenge, von - 200), bisect.bisect(anfaenge, bis + 120))
                    if (abstand := max(alle[i][0] - bis, von - alle[i][1])) <= 120]
             if nah:
                 naehe, *_, i = min(nah)
-                for d, geschaetzt in _reihe(seite, text, alle, i, -naehe).items():
+                reihe = _reihe(seite, text, alle, i, -naehe)
+                if _abgesagt(seite, text, alle, min(von, alle[i][0]), max(bis, alle[i][1]), reihe):
+                    weg.update(reihe)
+                    continue
+                for d, geschaetzt in reihe.items():
                     if heute <= d <= heute + timedelta(days=1100):
                         tage[d] = tage.get(d, True) and geschaetzt
         funde += [Fund(k, d.isoformat(), quelle["stadt"], quelle["land"], quelle["name"] if quelle["halle"] else "",
@@ -395,13 +417,15 @@ def funde_text(seite, text, alle, namen, quelle, heute):
                   for d, geschaetzt in sorted(tage.items())]
         if not tage:
             hinweise.append(k)
-    return funde, hinweise
+        abgesagt.update(f"{k}|{d}" for d in weg - set(tage))
+    return funde, hinweise, abgesagt
 
 
 # Programme, die erst der Browser anzeigt: Datensätze in Skripten und Adressen wie „/event/name-17-03-2027“
 _BEGINN = re.compile(r'[{}]|"(?!\w*sale)(?:start\w*|event_?date\w*)"\s*:\s*"(20\d\d-\d\d-\d\d[^"]{0,30})"', re.I)
 _TITEL = re.compile(r'"(?:\w*title|\w*name)"\s*:\s*"', re.I)
-_ABGESAGT = re.compile(r'"(?:is_?)?cancell?ed"\s*:\s*true', re.I)
+_ABGESAGT = re.compile(r'"(?:is_?)?cancell?ed"\s*:\s*true'
+                       r'|"(?:event_?)?status"\s*:\s*"(?:[^"]{0,40}[/_ -])?(?:event)?(?:cancell?ed|abgesagt)"', re.I)
 _IM_LINK = re.compile(r".*-(?:(\d{1,2})-(\d{1,2})-(20\d\d)|(20\d\d)-(\d\d)-(\d\d))(?!\d)")
 
 
@@ -473,10 +497,12 @@ def auswerten(html, namen, quelle, heute):
     if quelle["portal"]:  # Artikel über einen Künstler nennen ihn immer, dort zählt nur das strukturierte Datum
         text = s.text()
         alle = daten_im_text(text, heute)
-        aus_text, hinweise = funde_text(s, text, alle, namen, quelle, heute)
+        aus_text, hinweise, abgesagt = funde_text(s, text, alle, namen, quelle, heute)
         versteckt = eintraege_versteckt(s, quelle["url"])
+        versteckt_neu = [f for f in funde_versteckt(versteckt, namen, quelle, heute)
+                         if abgesagt.isdisjoint(f.schluessel())]
         # Jeder Weg darf weitere Tage beitragen: eine Seite zeichnet oft nur einen Teil ihrer Termine aus
-        for mehr in (aus_text, funde_versteckt(versteckt, namen, quelle, heute)):
+        for mehr in (aus_text, versteckt_neu):
             bekannt.update(s for f in funde for s in f.schluessel())
             funde += [f for f in mehr if bekannt.isdisjoint(f.schluessel())]
         hinweise = [k for k in hinweise if not any(s.startswith(k + "|") for s in bekannt)
@@ -515,8 +541,8 @@ def entpacken(inhalt, art):
     try:
         if art == "br":
             d, raus = brotli.Decompressor(), bytearray()
-            for i in range(0, len(inhalt), 256):  # kleine Stücke, damit eine Packbombe früh auffällt
-                raus += d.process(inhalt[i:i + 256])
+            for i in range(0, len(inhalt), 4):  # winzige Stücke: 256 Byte können schon über 100 MB ergeben
+                raus += d.process(inhalt[i:i + 4])
                 if len(raus) > MAX_BYTES:
                     break
             return bytes(raus[:MAX_BYTES])
@@ -525,13 +551,25 @@ def entpacken(inhalt, art):
         raise OSError("Seite nicht entpackbar") from e
 
 
+def _lies_alles(r):
+    """Inhalt bis MAX_BYTES, aber nicht länger als GESAMT Sekunden."""
+    ende, raus = time.monotonic() + GESAMT, bytearray()
+    while len(raus) < MAX_BYTES and (stueck := r.read1(min(65536, MAX_BYTES - len(raus)))):
+        raus += stueck
+        if time.monotonic() > ende:
+            raise OSError(f"Seite nach {GESAMT} Sekunden noch nicht fertig geladen")
+    if len(raus) < MAX_BYTES and r.length:  # read1 meldet einen Abbruch nicht selbst
+        raise IncompleteRead(bytes(raus), r.length)
+    return bytes(raus)
+
+
 def http(url, kopf=None):
     """Ein GET ohne Weiterleitung: (Code, Kopfzeilen, Inhalt)."""
     kopf = {"User-Agent": AGENT, "Accept-Encoding": "gzip, br" if brotli else "gzip", **(kopf or {})}
     anfrage = urllib.request.Request(url, headers=kopf)
     try:
         with _oeffner.open(anfrage, timeout=TIMEOUT) as r:
-            return r.status, r.headers, entpacken(r.read(MAX_BYTES), norm(r.headers.get("Content-Encoding")))
+            return r.status, r.headers, entpacken(_lies_alles(r), norm(r.headers.get("Content-Encoding")))
     except urllib.error.HTTPError as e:
         with e:
             return e.code, e.headers, b""
