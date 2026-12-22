@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
-from urllib.parse import urlencode, urljoin, urlsplit
+from urllib.parse import quote, urlencode, urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
 AGENT = "konzertradar-cli"
@@ -91,6 +91,15 @@ def sauber(s):
     """Text fremder Seiten auf eine kurze Zeile ohne Steuerzeichen bringen."""
     s = "".join(c if unicodedata.category(c) not in ("Cc", "Cf") else " " for c in str(s or ""))
     return " ".join(s.split())[:120]
+
+
+def saubere_url(url, ersatz):
+    """Adresse einer fremden Seite: Steuerzeichen, Leerzeichen und <> kodiert, sonst `ersatz`.
+
+    Sie landet im Terminal und in Discord und darf dort weder etwas steuern noch aus dem Link ausbrechen.
+    """
+    url = quote(url, safe="!#$%&'()*+,/:;=?@[]~", errors="replace") if isinstance(url, str) else ""
+    return url if url.startswith("https://") and len(url) <= 500 else ersatz
 
 
 def nennt(name, text):
@@ -175,13 +184,16 @@ def funde_ld(bloecke, namen, quelle, heute):
             if land is None:
                 continue
             wer = norm(" | ".join(str(_name(p) or "") for p in [e, *_liste(e.get("performer"))]))
-            url = urljoin(quelle["url"], e["url"]) if isinstance(e.get("url"), str) else quelle["url"]
+            try:
+                url = urljoin(quelle["url"], e["url"]) if isinstance(e.get("url"), str) else ""
+            except ValueError:  # z. B. „https://[“
+                url = ""
             for k, name in namen.items():
                 if nennt(name, wer):
                     raus.append(Fund(
                         k, d.isoformat(), sauber(adr.get("addressLocality")) or quelle["stadt"],
                         land or quelle["land"], sauber(ort.get("name")), quelle["name"],
-                        url if url.startswith("https://") else quelle["url"],
+                        saubere_url(url, quelle["url"]),
                         # Ende nach Mitternacht ist kein zweiter Abend
                         bis.isoformat() if bis and (bis - d).days > 1 else ""))
     return raus
@@ -411,10 +423,9 @@ def ticketmaster(namen, schluessel, jetzt, schlafen=time.sleep):
             land = LAENDER.get((ort.get("country") or {}).get("countryCode"))
             if (d and d >= jetzt.date() and land and (dates.get("status") or {}).get("code") != "canceled"
                     and any(norm(a.get("name")) == norm(name) for a in em.get("attractions") or [])):
-                url = e.get("url") or ""
                 raus.append(Fund(k, d.isoformat(), sauber((ort.get("city") or {}).get("name")), land,
                                  sauber(ort.get("name")), "Ticketmaster",
-                                 url if url.startswith("https://") else "https://www.ticketmaster.de/"))
+                                 saubere_url(e.get("url"), "https://www.ticketmaster.de/")))
         schlafen(0.5)  # erlaubt sind 5 Anfragen je Sekunde
     return raus
 
