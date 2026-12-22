@@ -9,7 +9,7 @@ import re
 import sys
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import date, datetime
 from email.message import Message
 from unittest import mock
 
@@ -202,16 +202,56 @@ class Auswerten(unittest.TestCase):
         for t in ("12.07.2027", "12. Juli 2027", "July 12, 2027", "12 de julio de 2027", "12 juillet 2027",
                   "2027-07-12", "12.07.27", "12/07/2027", "Fr., 12. Juli '27 20:15 Uhr", "Sa, 12. Jul. 2027 | 20:00 Uhr"):
             (f,), h = self.funde(f"<li><b>{t}</b> <a>MALUMA</a></li>")
-            self.assertEqual((f.datum, f.sicher, h), ("2027-07-12", False, []), t)
+            self.assertEqual((f.datum, f.sicher, f.info, h), ("2027-07-12", False, "", []), t)
 
-    def test_text_ohne_jahr_nimmt_das_naechste(self):
+    def test_text_ohne_jahr(self):
         for t, d in (("12.07.", "2027-07-12"), ("Sa 12. Juli", "2027-07-12"), ("Jul 12", "2027-07-12"),
-                     ("12.07. 20:00", "2027-07-12"), ("3 avril", "2028-04-03"), ("16Jan.", "2028-01-16"), ("12 mrt", "2028-03-12")):
-            (f,), _ = self.funde(f"<li>{t}</li><li>Maluma, 20.00 Uhr</li>")
-            self.assertEqual(f.datum, d, t)
+                     ("01.05.", "2027-05-01"), ("12.07. 20:00", "2027-07-12"), ("12.07.20:00", "2027-07-12"),
+                     ("16Jan.", "2028-01-16"), ("29.02.", "2028-02-29")):
+            (f,), _ = self.funde(f"<li>{t} Maluma, 20.00 Uhr</li>")
+            self.assertEqual((f.datum, f.geschaetzt), (d, True), t)
             self.assertIn("Jahr geschätzt", f.info)
-        for t in ("20.00 Uhr", "12 Marktplatz", "Version 3.12", "31.02."):
+
+    def test_gerade_vorbei_wird_nicht_naechstes_jahr(self):
+        for t in ("30.04.", "3 avril", "12 mrt"):
+            self.assertEqual(self.funde(f"<li>{t} Maluma</li>"), ([], ["maluma"]), t)
+        # auch über den Jahreswechsel: am 2. Januar ist der 28.12. vorbei
+        self.assertEqual(live.auswerten("28.12. Maluma", self.NAMEN, self.Q, date(2027, 1, 2))[0], [])
+
+    def test_wochentag_legt_das_jahr_fest(self):
+        for t, d in (("Mo 03.04.", "2028-04-03"), ("Monday 3 April", "2028-04-03")):
+            self.assertEqual([f.datum for f in self.funde(t + " Maluma")[0]], [d], t)
+        for t in ("Sa 02.01.", "Fr., 30.10."):  # 2.1.2027 und 30.10.2026
+            self.assertEqual(self.funde(t + " Maluma"), ([], ["maluma"]), t)
+
+    def test_kein_datum(self):
+        for t in ("20.00 Uhr", "12 Marktplatz", "Version 3.12", "31.02.", "Straße des 17. Juni 135,", "DJ Set 22:00",
+                  "Set 2", "Mai 20 Uhr", "Juli 27", "Jul 12:30"):
             self.assertEqual(self.funde(f"{t} Maluma"), ([], ["maluma"]), t)
+
+    def test_zahl_vor_englischem_datum(self):
+        for t in ("From £35 March 13, 2028", "19:30 Mar 13, 2028", "Doors 7 March 13, 2028"):
+            self.assertEqual([f.datum for f in self.funde(t + " Maluma")[0]], ["2028-03-13"], t)
+        self.assertEqual([f.datum for f in self.funde("19:30 Jul 13 Maluma")[0]], ["2027-07-13"])
+
+    def test_datum_vom_eigenen_eintrag(self):
+        for t in ("<li>12.07. 20:00 Uhr Maluma</li><li>13.07. 20:00 Uhr Abba</li>",
+                  "<li>12.07.2027 20:00 Uhr Maluma<li>13.07.2027 20:00 Uhr Abba",
+                  "<li>12.07. Maluma</li><li>14.08.2027 Abba</li>",
+                  "<li>Jul 11, 2027 Abba 19:30</li><li>Jul 12, 2027 Maluma 19:30</li>",
+                  "<div><div><i>12.07.</i><img><p>Einlass 19 Uhr</p><h3>Maluma</h3></div>"
+                  "<div><i>13.07.2027</i><h3>Abba</h3></div></div>",
+                  "<div><h3>Abba</h3><b>11.07.</b></div><div><h3>Maluma</h3><p>Pop, Reggaeton</p><b>12.07.</b></div>",
+                  "<p>12.07. 20:00 <b>Maluma</b><br>13.07. 20:00 <b>Abba</b></p>",
+                  "<p>Stand: 01.04.2027</p><p>12.07. Maluma</p>"):
+            self.assertEqual([f.datum for f in self.funde(t)[0]], ["2027-07-12"], t)
+
+    def test_nur_datum_in_der_naehe(self):
+        self.assertEqual(self.funde("Maluma " + "x " * 100 + "12.07.2027"), ([], ["maluma"]))
+        self.assertEqual(len(self.funde("Maluma " + "x " * 40 + "12.07.2027")[0]), 1)
+
+    def test_tief_verschachtelte_seite(self):
+        self.assertEqual(len(self.funde("<div>" * 50000 + "12.07.2027 Maluma" + "</b>" * 50000)[0]), 1)
 
     def test_datum_mit_jahr_geht_vor(self):
         self.assertEqual([f.datum for f in self.funde("03.06. Maluma 12.07.2027")[0]], ["2027-07-12"])
@@ -222,6 +262,11 @@ class Auswerten(unittest.TestCase):
         self.assertEqual(n("<p>1.6.2027 Abba</p><p>2.6.2027 Queen</p><p>1.1.2020 alt</p>"), 2)
         self.assertEqual(n(ld(name="Andere", land="US")), 1)
         self.assertEqual(n("<div id=app></div>"), 0)
+        self.assertEqual(n("<div id=app></div>Aktuelles vom 28. April"), 0)
+        self.assertEqual(n("1.6.2027 Abba 1.6.2027 Queen"), 1)
+        self.assertEqual(n(ld(datum="2020-01-01")), 0)
+        self.assertEqual(n(ld(datum="2027-04-30", endDate="2027-05-02")), 1)
+        self.assertEqual(n(ld() + "<p>1.6.2027 A</p><p>2.6.2027 B</p>"), 2)
 
     def test_text_ohne_datum_ist_nur_hinweis(self):
         self.assertEqual(self.funde("<p>Maluma kommt</p>"), ([], ["maluma"]))
@@ -288,13 +333,33 @@ class Abrufen(Basis):
         self.assertEqual(self.abrufe.count(HALLE["url"]), 2)
 
     def test_quellen_zeigt_ob_termine_lesbar_sind(self):
-        self.seiten[HALLE["url"]] = "1.6.2027 Abba"
+        self.seiten[HALLE["url"]] = (200, {"ETag": "a"}, "1.6.2027 Abba 2.6.2027 Queen 3.6.2027 Kiss")
         self.lauf([])
-        self.assertIn("Termine erkannt: 1\n  Halle X: 1 Termin", self.aufruf("quellen")[1])
+        self.assertIn("Termine erkannt: 1\n  Halle X: 3 kommende", self.aufruf("quellen")[1])
         self.jetzt = datetime(2027, 5, 2)
-        self.seiten[HALLE["url"]] = "<div id=app></div>"
+        self.seiten[HALLE["url"]] = (304, {}, "")
         self.lauf([])
-        self.assertIn("keine kommenden Termine erkannt: 1\n  Halle X", self.aufruf("quellen")[1])
+        self.assertIn("Halle X: 3 kommende", self.aufruf("quellen")[1])
+        for tag, text, soll in ((3, "<div id=app></div>", "Halle X\n"), (4, "1.6.2027 News", "Halle X: 1 kommendes")):
+            self.jetzt = datetime(2027, 5, tag)
+            self.seiten[HALLE["url"]] = text
+            self.lauf([])
+            self.assertIn("kaum oder keine kommenden Termine erkannt: 1\n  " + soll, self.aufruf("quellen")[1])
+
+    def test_quellen_artikel_ohne_termin_sind_normal(self):
+        with mock.patch.dict(K["kuenstler"]["maluma"], {"quellen": [{"name": "Presse", "url": "https://p.de/a"}]}):
+            self.seiten["https://p.de/a"] = "Maluma 1.6.2027"
+            self.lauf([])
+        self.assertIn("ohne Termin (normal): 1\n  Maluma: Presse", self.aufruf("quellen")[1])
+
+    def test_quellen_zeigt_ticketmaster(self):
+        with open(self.pfad("config.ini"), "w") as f:
+            f.write("[konzertradar]\nticketmaster_key = k\n")
+        for funde in ([], [live.Fund("maluma", "2027-07-01", "", "", "", "Ticketmaster", "https://t.de/")]):
+            with mock.patch.object(live, "ticketmaster", return_value=funde):
+                self.lauf([])
+            self.assertRegex(self.aufruf("quellen")[1],
+                             rf"Termine erkannt: 1\n  Ticketmaster.*: {len(funde)} Termine? der festen Künstler")
 
     def test_ticketmaster(self):
         def e(land="DE", wer="Maluma", status="onsale"):
@@ -357,6 +422,14 @@ class Wache(Basis):
         self.tag(4)  # steht jetzt auch auf der Webseite: dasselbe Konzert, keine zweite Nachricht
         self.lauf([termin(), termin(datum_iso="2027-08-01", stadt="Köln")], "wache")
         self.assertEqual(len(self.gesendet), 2)
+
+    def test_vergangenes_konzert_ohne_jahr_meldet_nicht(self):
+        self.seiten[HALLE["url"]] = "<li>10.05. Maluma</li>"
+        self.lauf([], "wache")
+        for jetzt in (datetime(2027, 5, 10), datetime(2027, 5, 11), datetime(2027, 9, 1), datetime(2028, 1, 2)):
+            self.jetzt = jetzt
+            self.assertEqual(self.lauf([], "wache")[0], 0)
+            self.assertEqual(len(self.gesendet), 1, jetzt)
 
     def test_geruecht_meldet_nicht(self):
         self.lauf([], "wache")
