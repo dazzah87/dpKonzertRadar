@@ -32,7 +32,7 @@ TIMEOUT = 20  # Sekunden ohne ein einziges Datenpaket
 GESAMT = 60  # Sekunden für den Inhalt einer Seite, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 9  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 10  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 
@@ -99,6 +99,7 @@ class Fund:
     sicher: bool = True
     info: str = ""
     geschaetzt: bool = False  # das Jahr stand nicht auf der Seite
+    festival: bool = False  # datum bis bis ist das ganze Festival, der Tag des Auftritts ist offen
 
     def schluessel(self):
         """Künstler und Tag: ein Konzert meldet sich nur einmal, egal wie viele Quellen es nennen."""
@@ -294,8 +295,9 @@ def funde_ld(bloecke, namen, quelle, heute):
 _VORNE = r"(?<!\d)(?<!\d[:.])(?<![£€$])(?<!strasse des )(?<!str\. des )"  # weder Uhrzeit, Preis noch Adresse
 _DATUM = re.compile(
     r"(?P<iso>20\d\d-\d\d-\d\d)"
-    # „2027. 03. 09.“ (Ungarn): sonst würde daraus der 3. September
-    r"|(?<!\d)(?P<j7>20\d\d)\.\s?(?P<m7>\d{1,2})\.\s?(?P<t7>\d{1,2})(?!\d)"
+    # „2027. 03. 09.“ (Ungarn): sonst würde daraus der 3. September. Der Abstand muss gleich sein, denn in
+    # „Herbst 2027. 12.06. Maluma“ gehört das Jahr zur Überschrift
+    r"|(?<!\d)(?P<j7>20\d\d)\.(?P<leer>\s?)(?P<m7>0?[1-9]|1[0-2])\.(?P=leer)(?P<t7>0?[1-9]|[12]\d|3[01])(?!\d)"
     r"|(?<!\d)(?P<t>\d{1,2})[./]\s?(?P<m>\d{1,2})[./](?P<j>\s?20\d\d|\d\d(?!\d|[:.]\d))"
     rf"|{_VORNE}(?P<t2>\d{{1,2}})\.?\s*(?:de\s+)?(?P<m2>[^\W\d_]{{3,10}})\.?,?\s+(?:de\s+)?"
     r"(?P<j2>20\d\d|['’]\d\d(?!\d))"
@@ -486,13 +488,34 @@ def funde_versteckt(eintraege, namen, quelle, heute):
             if heute <= d <= heute + timedelta(days=1100)]
 
 
+_COPYRIGHT = re.compile(r"(?:©|\(c\)|copyright)\D{0,20}(?:20\d\d\s*[-–]\s*)?20\d\d")
+_JAHR = re.compile(r"(?<!\d)20\d\d(?!\d)")
+_AUSGABE = re.compile(r"(?<!\w)(?:line[ -]?up|festival|artists|rückblick|review|recap|aftermovie|archiv|archive)"
+                      r"\W{1,3}(20\d\d)(?!\d)")
+
+
 def funde_festival(text, namen, quelle, heute):
-    """Künstlername im Line-up eines Festivals. Das Datum steht in portale.json, neben den Namen fehlt es meist."""
-    if (quelle.get("bis") or quelle["datum"]) < heute.isoformat():  # das Line-up vom letzten Mal
-        return []
-    return [Fund(k, quelle["datum"], quelle["stadt"], quelle["land"], quelle["name"], quelle["name"], quelle["url"],
-                 quelle.get("bis") or "", sicher=False, info="Name steht auf der Festivalseite, bitte prüfen")
-            for k, name in namen.items() if nennt(name, text)]
+    """Künstlername im Line-up eines Festivals: (Funde, Namen aus einem anderen Jahr).
+
+    Das Datum steht in portale.json, neben den Namen fehlt es meist. Nennt die Seite nur andere Jahre oder steht der
+    Name unter „Rückblick 2024“, ist es das alte Line-up. Ohne Jahr auf der Seite zählt der Name."""
+    if (quelle.get("bis") or quelle["datum"]) < heute.isoformat():
+        return [], []
+    jahr, funde, hinweise = quelle["datum"][:4], [], []
+    jahre = set(_JAHR.findall(_COPYRIGHT.sub(" ", text)))
+    jahre |= {str(d.year) for _, _, d, stand_da in daten_im_text(text, heute) if stand_da}
+    aktuell = not jahre or jahr in jahre or jahr in quelle["url"]
+    for k, name in namen.items():
+        stellen = [m.start() for m in muster(name).finditer(text)]
+        # Die letzte Überschrift mit Jahr kurz vor dem Namen entscheidet
+        davor = [_AUSGABE.findall(text, max(von - 200, 0), von)[-1:] for von in stellen]
+        if aktuell and any(j in ([], [jahr]) for j in davor):
+            funde.append(Fund(k, quelle["datum"], quelle["stadt"], quelle["land"], quelle["name"], quelle["name"],
+                              quelle["url"], quelle.get("bis") or "", sicher=False, festival=True,
+                              info="Name steht auf der Festivalseite, bitte prüfen"))
+        elif stellen:
+            hinweise.append(k)
+    return funde, hinweise
 
 
 def auswerten(html, namen, quelle, heute):
@@ -509,8 +532,10 @@ def auswerten(html, namen, quelle, heute):
     else:
         s.feed(html)
     if quelle.get("datum"):
-        funde = funde_festival(s.text(), namen, quelle, heute)
-        return funde, [], len(funde)
+        if len(s.text()) < 200:  # sonst sähe ein Umbau der Seite aus wie „kein Künstler dabei“
+            raise ValueError("Seite zeigt ohne Browser fast keinen Text")
+        funde, hinweise = funde_festival(s.text(), namen, quelle, heute)
+        return funde, hinweise, len(funde)
     funde, bekannt = funde_ld(s.ld, namen, quelle, heute)
     hinweise, gesehen = [], sum(termine_ld(b, heute) for b in s.ld)
     if quelle["portal"]:  # Artikel über einen Künstler nennen ihn immer, dort zählt nur das strukturierte Datum
@@ -737,13 +762,16 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep):
                 key=lambda a: a["pause_bis"], default=None)
     for q in quellen:
         a = alt.get(q["url"]) or {}
-        gleich = a.get("kuenstler") == sorted(namen) and a.get("fassung") == FASSUNG
+        # Auch diese Angaben stecken im Ergebnis: Ein neues Festivaldatum muss wirken, obwohl die Seite gleich blieb
+        angaben = [q.get(f) or "" for f in ("daten", "stadt", "land", "datum", "bis")]
+        gleich = (a.get("kuenstler") == sorted(namen) and a.get("fassung") == FASSUNG
+                  and a.get("angaben") == angaben)
         if a.get("pause_bis", "") > jetzt.isoformat() or (
                 gleich and jetzt - datetime.fromisoformat(a["zeit"]) < MIN_ALTER):
             raus[q["url"]] = a
             continue
         n = {"zeit": jetzt.isoformat(), "kuenstler": sorted(namen), "ok": False, "text": "", "funde": [],
-             "hinweise": [], "termine": 0, "fassung": FASSUNG}
+             "hinweise": [], "termine": 0, "fassung": FASSUNG, "angaben": angaben}
         if pause:
             raus[q["url"]] = {**n, "text": pause["text"], "pause_bis": pause["pause_bis"]}
             continue

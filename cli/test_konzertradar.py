@@ -35,6 +35,7 @@ def termin(**felder):
             "status": "best", "datum_iso": "2027-07-01", "belege": ["lv"], **felder}
 
 
+VIEL = "<p>" + "mehr text " * 30 + "</p>"  # Festivalseiten fast ohne Text gelten als unlesbar
 HALLE = {"name": "Halle X", "url": "https://halle.de/programm", "stadt": "Berlin", "land": "Deutschland"}
 
 
@@ -391,12 +392,33 @@ class Auswerten(unittest.TestCase):
     def test_festival_name_im_line_up_reicht(self):
         fest = {**self.Q, "halle": False, "name": "Fest", "datum": "2027-07-08", "bis": "2027-07-10"}
         namen = {"maluma": "Maluma", "bunny": "Bad Bunny"}
-        funde, hinweise, _ = live.auswerten("<p>Seit 12.05.2027: Maluma</p><p>08.-10.07.2027</p>", namen, fest, JETZT.date())
+        funde, hinweise, _ = live.auswerten("<p>Seit 12.05.2027: Maluma</p><p>08.-10.07.2027</p>" + VIEL, namen, fest,
+                                            JETZT.date())
         self.assertEqual([(f.kuenstler, f.datum, f.bis, f.sicher) for f in funde],
                          [("maluma", "2027-07-08", "2027-07-10", False)])
         self.assertEqual(hinweise, [])
         # Nach dem Festival steht das alte Line-up oft noch monatelang da
-        self.assertEqual(live.auswerten("<p>Maluma</p>", namen, fest, date(2027, 7, 11))[0], [])
+        self.assertEqual(live.auswerten("<p>Maluma</p>" + VIEL, namen, fest, date(2027, 7, 11))[0], [])
+
+    def test_festival_nur_das_richtige_jahr(self):
+        fest = {**self.Q, "halle": False, "name": "Fest", "datum": "2027-07-08", "bis": "2027-07-10"}
+        for html, gefunden in (
+                ("Line-up 2027: Maluma", True), ("Maluma © 2026 Fest", True), ("Maluma, 8.7.27", True),
+                ("Line-up 2026: Maluma", False), ("Maluma, 9.7.26", False), ("Maluma © 2027 Fest, Juli 2026", False),
+                ("Line-up 2027 folgt. Rückblick 2024: Drake, Maluma", False),
+                ("Rückblick 2024: Maluma. Line-up 2027: Maluma", True),
+                ("Fest 2027. News 15.12.2026: Maluma kommt", True)):
+            funde, hinweise, _ = live.auswerten(f"<p>{html}</p>{VIEL}", {"maluma": "Maluma"}, fest, JETZT.date())
+            self.assertEqual((len(funde), hinweise), (1, []) if gefunden else (0, ["maluma"]), html)
+
+    def test_festival_ohne_text_ist_ein_fehler(self):
+        with self.assertRaises(ValueError):
+            live.auswerten("<div id=app></div>", {"maluma": "Maluma"}, {**self.Q, "datum": "2027-07-08"}, JETZT.date())
+
+    def test_jahr_der_ueberschrift_gehoert_nicht_zum_tag(self):
+        for tag, soll in (("12.06.", "2027-06-12"), ("30.06.", "2027-06-30")):
+            funde, _ = self.funde(f"<h2>Programm Herbst 2027.</h2><ul><li>{tag} Maluma</li></ul>")
+            self.assertEqual([f.datum for f in funde], [soll], tag)
 
     def test_festival_aus_der_quellenliste(self):
         kat = {"art": "festival", "eintraege": [{"name": "Fest", "url": "https://fest.de/", "stadt": "Köln",
@@ -683,6 +705,80 @@ class Wache(MitPush):
             self.assertEqual(self.lauf([], "wache")[0], 0)
             self.assertEqual(len(self.gesendet), 1, jetzt)
 
+    def festival(self, **felder):
+        e = {"name": "Fest", "url": "https://fest.de/", "stadt": "Köln", "land": "Deutschland",
+             "datum_iso": "2027-07-08", "datum_bis": "2027-07-10", **felder}
+        self.portale = [{"kategorie": "Hallen", "art": "halle", "eintraege": [HALLE]},
+                        {"kategorie": "Festivals", "art": "festival", "eintraege": [e]}]
+
+    def test_neues_festivaldatum_wirkt_trotz_unveraenderter_seite(self):
+        self.festival(datum_iso="2026-07-09", datum_bis="2026-07-11")
+        self.seiten["https://fest.de/"] = (200, {"ETag": "v1"}, "Line-up 2027: Maluma" + VIEL)
+        self.lauf([], "wache")
+        echt = self.http
+        live.http.side_effect = lambda url, kopf=None: (
+            (304, Message(), b"") if (kopf or {}).get("If-None-Match") else echt(url, kopf))
+        self.tag(2)
+        self.lauf([], "wache")
+        self.assertEqual(len(self.gesendet), 1)
+        self.festival()
+        self.tag(3)
+        self.lauf([], "wache")
+        self.assertEqual(self.gesendet[1][1], "Neues Tourdatum: Maluma")
+        self.tag(4)
+        self.lauf([], "wache")
+        self.assertEqual(len(self.gesendet), 2)
+
+    def test_festival_auf_der_webseite_ist_bekannt(self):
+        self.festival()
+        self.seiten["https://fest.de/"] = "leer" + VIEL
+        for ort, meldungen in (({"stadt": "Köln"}, 0), ({"stadt": "Anderswo", "festival": "Fest!"}, 0),
+                               ({"stadt": "Anderswo", "festival": "fest 2027"}, 0), ({"stadt": "Hamburg"}, 1)):
+            with self.subTest(ort):
+                self.gesendet.clear()
+                if os.path.exists(kr.status_pfad()):
+                    os.remove(kr.status_pfad())
+                L = [termin(datum_iso="2027-07-09", **ort)]
+                self.seiten["https://fest.de/"] = "leer" + VIEL
+                self.tag(1)
+                self.lauf(L, "wache")
+                self.seiten["https://fest.de/"] = "Maluma" + VIEL
+                self.tag(2)
+                self.lauf(L, "wache")
+                self.assertEqual(len(self.gesendet) - 1, meldungen)
+
+    def test_konzert_am_ersten_tag_verdeckt_festival_nicht(self):
+        self.festival()
+        self.lauf([], "wache")
+        self.seiten["https://fest.de/"] = "Maluma" + VIEL
+        self.seiten[HALLE["url"]] = ld(datum="2027-07-08")  # Köln, also der Auftritt beim Festival selbst
+        self.tag(2)
+        self.lauf([], "wache")
+        self.assertIn("Neues Tourdatum", self.gesendet[1][1])
+        self.seiten[HALLE["url"]] = "<li>Maluma 08.07.2027</li>"  # Berlin
+        self.festival(stadt="Bonn")
+        self.gesendet.clear()
+        os.remove(kr.status_pfad())
+        self.lauf([], "wache")
+        self.assertIn("Berlin", self.gesendet[0][2])
+        self.assertIn("Bonn", self.gesendet[0][2])
+        self.seiten[HALLE["url"]] = ld(datum="2027-07-08")
+        os.remove(kr.status_pfad())
+        self.lauf([], "wache")
+        self.assertIn("Köln", self.gesendet[1][2])
+        self.assertIn("Bonn", self.gesendet[1][2])
+
+    def test_unlesbare_festivalseite_wird_gemeldet(self):
+        self.festival()
+        self.seiten["https://fest.de/"] = "leer" + VIEL
+        self.lauf([], "wache")
+        for n, seite, meldungen in ((2, "<div></div>", 0), (3, "leer" + VIEL, 0), (4, (404, {}, ""), 0),
+                                    (6, (404, {}, ""), 1), (7, (404, {}, ""), 1)):
+            self.seiten["https://fest.de/"] = seite
+            self.tag(n)
+            self.lauf([], "wache")
+            self.assertEqual(sum("liefert nichts" in g[1] for g in self.gesendet), meldungen, n)
+
     def test_geruecht_meldet_nicht(self):
         self.lauf([], "wache")
         self.lauf([termin(status="ger")], "wache")
@@ -904,6 +1000,11 @@ class Stoerung(MitPush):
         self.jetzt += timedelta(minutes=minuten)
         with mock.patch.dict(os.environ, umgebung):
             return self.aufruf("stoerung", dienst)[0]
+
+    def test_einzelne_aussetzer_des_alarms_zaehlen_nicht(self):
+        for _ in range(12):  # jeder zweite Lauf scheitert
+            self.fehlschlag("konzertradar-erinnern", 10)
+        self.assertEqual(self.gesendet, [])
 
     def test_einmal_je_ausfall(self):
         for dienst, ab, takt in (("konzertradar", 4, 380), ("konzertradar-erinnern", 6, 5)):

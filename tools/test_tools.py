@@ -180,6 +180,10 @@ class Plan(unittest.TestCase):
         check.pruefe_websuche("K", {"sprachen": ["fr"], "medien": ["https://x.de/a"]})
         self.assertEqual(len(check.fehler), 2)
         check.fehler.clear()
+        for kaputt in (5, [{}], [5]):  # ein Fehler, kein Absturz
+            check.pruefe_websuche("K", {"sprachen": kaputt})
+            self.assertEqual(len(check.fehler), 1, kaputt)
+            check.fehler.clear()
         check.pruefe_websuche("K", {"namen": ["A"], "sprachen": ["es"], "medien": ["laut.de"]})
         self.assertEqual(check.fehler, [])
 

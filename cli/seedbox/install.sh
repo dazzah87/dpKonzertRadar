@@ -40,7 +40,7 @@ echo "Protokoll: journalctl -u konzertradar"
 echo
 neu=$(version)
 if [ "$vorher" = "$neu" ]; then
-  echo "Version $neu ist schon die neueste, es gab nichts Neues."
+  echo "Version $neu ist installiert, eine neuere gibt es nicht."
 elif [ -n "$vorher" ]; then
   echo "Neue Version $neu erfolgreich installiert (vorher $vorher)."
 else

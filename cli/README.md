@@ -26,10 +26,10 @@ Danach läuft die Prüfung viermal am Tag, auch nach einem Neustart. Ein zweiter
 | --- | --- |
 | Neues Tourdatum | sobald eine Prüfung eines findet |
 | Verkaufsstart | am Vortag ab 12 Uhr und noch einmal 20 Minuten vorher, mit Ticketlink und Tipp. Wird ein Start erst am selben Tag bekannt, kommt die erste Nachricht sofort (nachts erst ab 8 Uhr) |
-| Quelle liefert nichts mehr | wenn eine Halle oder ein Portal zwei Tage lang keine oder viel weniger Termine zeigt als vorher, oder wenn die Webseite selbst nicht mehr geprüft wird; einmal je Ausfall |
+| Quelle liefert nichts mehr | wenn eine Halle oder ein Portal zwei Tage lang keine oder viel weniger Termine zeigt als vorher, wenn eine Festivalseite zwei Tage lang nicht lesbar ist oder wenn die Webseite selbst nicht mehr geprüft wird; einmal je Ausfall |
 | Neue Version | einmal je Version, mit den Änderungen. Eingespielt wird sie nur mit `sudo konzertradar update` |
 | Wochenbericht | sonntags am Nachmittag. Bleibt er aus, läuft das Programm nicht mehr |
-| Gestört | wenn vier Prüfungen in Folge fehlschlagen (etwa ein Tag), wenn der Vorverkaufs-Alarm sechsmal in Folge fehlschlägt (etwa eine halbe Stunde) oder sofort, wenn die Statusdatei kaputt ist; einmal je Ausfall. Nach einem Neustart des Servers zählt es neu |
+| Gestört | wenn vier Prüfungen in Folge fehlschlagen (etwa ein Tag), wenn der Vorverkaufs-Alarm sechsmal in Folge fehlschlägt (etwa eine halbe Stunde) oder sofort, wenn die Statusdatei kaputt ist (nach vier Prüfungen folgt dann auch die allgemeine Meldung); sonst einmal je Ausfall. Nach einem Neustart des Servers zählt es neu |
 
 Verkaufsstarts kommen aus den Daten der Webseite. Der Alarm kennt also nur, was die tägliche Prüfung dort eingetragen hat.
 
@@ -65,7 +65,7 @@ Verkaufsstarts kommen aus den Daten der Webseite. Der Alarm kennt also nur, was 
 
 Ein neues Tourdatum kommt auf drei Wegen herein:
 
-1. **Seiten, die Programme zulassen:** vor allem Hallen, Veranstalter und regionale Portale. Erkannt werden strukturierte Veranstaltungsdaten und Künstlernamen mit einem Datum daneben. Letzteres ist unsicher und in der Nachricht mit „bitte prüfen“ markiert; fehlt auf der Seite das Jahr, wird es geschätzt (steht dann dabei). Bei Festivals reicht der Name im Line-up, das Datum kommt aus `data/portale.json`. Was höchstens 90 Tage her ist, gilt dabei als vorbei.
+1. **Seiten, die Programme zulassen:** vor allem Hallen, Veranstalter und regionale Portale. Erkannt werden strukturierte Veranstaltungsdaten und Künstlernamen mit einem Datum daneben. Letzteres ist unsicher und in der Nachricht mit „bitte prüfen“ markiert; fehlt auf der Seite das Jahr, wird es geschätzt (steht dann dabei). Bei Festivals reicht der Name im Line-up, das Datum kommt aus `data/portale.json`. Nennt die Seite nur andere Jahre, zählt der Name nicht. Was höchstens 90 Tage her ist, gilt dabei als vorbei.
 2. **Die Termine der Webseite**, die täglich recherchiert werden.
 3. **Ticketmaster**, freiwillig: Mit einem kostenlosen Schlüssel von [developer.ticketmaster.com](https://developer.ticketmaster.com/) fragt das Programm die offizielle Schnittstelle. Als `ticketmaster_key` in `/etc/konzertradar/config.ini` eintragen.
 
