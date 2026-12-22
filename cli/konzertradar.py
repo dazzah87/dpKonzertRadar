@@ -1,0 +1,832 @@
+#!/usr/bin/env python3
+"""Konzert-Radar für die Kommandozeile: prüft die Quellen live und meldet neue Tourdaten per Push.
+
+Aufruf im Repo-Ordner: python3 cli/konzertradar.py --help
+Nur Standardbibliothek. Künstler, Quellen und belegte Termine kommen von der veröffentlichten Seite.
+Abruf der Quellen und die Regeln dafür: konzertradar_live.py.
+
+Rückgabecode: 0 = in Ordnung, 1 = Daten nicht lesbar, Push oder Datei fehlgeschlagen, 2 = falscher Aufruf.
+"""
+import argparse
+import configparser
+import contextlib
+import getpass
+import json
+import os
+import re
+import sys
+import tempfile
+import textwrap
+import unicodedata
+import urllib.request
+from dataclasses import asdict
+from datetime import date, datetime, timedelta, timezone
+
+import konzertradar_live as live
+
+__version__ = "1.0.0"
+
+SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
+TIMEOUT = 15
+
+# Status -> (Name, Stufe, Farbe). Muss zu SL in app.js und STATUS in tools/check.py passen.
+STATUS = {
+    "vvk": ("Vorverkauf läuft", "fest", "32"),
+    "best": ("Bestätigt", "fest", "32"),
+    "ausv": ("Ausverkauft", "fest", "2"),
+    "versch": ("Verschoben", "fest", "31"),
+    "ang": ("Stadt angekündigt", "ang", "36"),
+    "unb": ("Unbestätigt", "unb", "33"),
+    "ger": ("Gerücht", "ger", "2"),
+    "abg": ("Abgesagt", "abg", "2"),
+}
+UNKLAR = ("Status unklar", "ger", "2")
+STUFEN = {"fest": "bestätigt, im Vorverkauf, ausverkauft oder verschoben", "ang": "Stadt angekündigt",
+          "unb": "unbestätigt", "ger": "Gerücht", "abg": "abgesagt"}
+
+# Abstand zu UTC im Winter; `zeit` ist die Ortszeit der Halle, Verkaufsstarts sind deutsche Zeit
+UTC_WINTER = {"Großbritannien": 0, "Portugal": 0, "Irland": 0, "Finnland": 2, "Griechenland": 2, "Rumänien": 2,
+              "Bulgarien": 2, "Estland": 2, "Lettland": 2, "Litauen": 2, "Zypern": 2}
+WD = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+
+
+class Fehler(Exception):
+    """Daten nicht lesbar oder nicht schreibbar: Meldung für den Nutzer, Rückgabecode 1."""
+
+
+# --- Datum und Zeit ---------------------------------------------------------------------------------------------
+
+def _umstellung(jahr, monat):
+    """Letzter Sonntag im Monat, 1 Uhr UTC: dann stellt ganz Europa die Uhr um."""
+    d = date(jahr, monat, 31)
+    d -= timedelta(days=(d.weekday() + 1) % 7)
+    return datetime(d.year, d.month, d.day, 1)
+
+
+def _sommer(utc):
+    return _umstellung(utc.year, 3) <= utc < _umstellung(utc.year, 10)
+
+
+def nach_utc(lokal, winter=1):
+    """Ortszeit in UTC umrechnen, ohne Zeitzonendaten (die fehlen unter Windows)."""
+    utc = lokal - timedelta(hours=winter)
+    return utc - timedelta(hours=1) if _sommer(utc - timedelta(hours=1)) else utc
+
+
+def jetzt_berlin():
+    utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    return utc + timedelta(hours=2 if _sommer(utc) else 1)
+
+
+def tag(wert):
+    """JJJJ-MM-TT als date, sonst None."""
+    if not isinstance(wert, str) or not re.match(r"^\d{4}-\d{2}-\d{2}\Z", wert):
+        return None
+    try:
+        return date.fromisoformat(wert)
+    except ValueError:
+        return None
+
+
+def zeitpunkt(wert, muster="%Y-%m-%dT%H:%M"):
+    try:
+        return datetime.strptime(wert, muster)
+    except (TypeError, ValueError):
+        return None
+
+
+def dfmt(d):
+    return f"{d.day}.{d.month}.{d.year}"
+
+
+def tfmt(t):
+    return f"{WD[t.weekday()]} {t.day}.{t.month}.{t.year}, {t:%H:%M} Uhr"
+
+
+# --- Daten laden ------------------------------------------------------------------------------------------------
+
+def sauber(x):
+    """Steuerzeichen aus allen Texten entfernen: Daten dürfen das Terminal nicht steuern."""
+    if isinstance(x, str):
+        return "".join(" " if c in "\r\n\t" else c for c in x
+                       if c in "\r\n\t" or unicodedata.category(c) not in ("Cc", "Cf"))
+    if isinstance(x, list):
+        return [sauber(v) for v in x]
+    if isinstance(x, dict):
+        return {sauber(k): sauber(v) for k, v in x.items()}
+    return x
+
+
+def https(url):
+    return isinstance(url, str) and url.startswith("https://")
+
+
+class Radar:
+    """Die Daten samt den Regeln der Seite: nur feste Künstler, nur Termine mit Beleg, Vergangenes getrennt."""
+
+    def __init__(self, kuenstler, termine, aenderungen, jetzt):
+        self.kuenstler = kuenstler.get("kuenstler") or {}
+        self.belege = termine.get("belege") or {}
+        self.stand = tag(aenderungen.get("stand"))
+        self.log = aenderungen.get("aenderungen") or []
+        self.jetzt = jetzt
+        self.heute = jetzt.date()
+        bekannt = [e for e in termine.get("termine") or [] if e.get("kuenstler") in self.kuenstler]
+        self.ohne_beleg = [e for e in bekannt if not self.quellen(e)]
+        gueltig = sorted((e for e in bekannt if self.quellen(e)), key=lambda e: tag(e.get("datum_iso")) or date.max)
+        self.vorbei = [e for e in gueltig if self.ist_vorbei(e)]
+        self.termine = [e for e in gueltig if not self.ist_vorbei(e)]
+
+    def name(self, k):
+        return self.kuenstler.get(k, {}).get("name") or k
+
+    def quellen(self, e):
+        alle = [self.belege.get(k) for k in e.get("belege") or []]
+        return [b for b in alle if b and https(b.get("url"))]
+
+    def nur_schwach(self, e):
+        return all(b.get("schwach") is True for b in self.quellen(e))
+
+    def ist_vorbei(self, e):
+        d = tag(e.get("datum_bis")) or tag(e.get("datum_iso"))
+        if d:
+            return d < self.heute
+        g = tag(e.get("geaendert"))
+        return e.get("status") == "abg" and bool(g) and g + timedelta(days=30) < self.heute
+
+    def verkaufsstarts(self, e):
+        """Liste (Zeitpunkt, Eintrag), nur mit gültigem Zeitpunkt."""
+        return [(zeitpunkt(v.get("start")), v) for v in e.get("verkauf") or [] if zeitpunkt(v.get("start"))]
+
+
+def _lies(quelle, name):
+    ort = f"{quelle.rstrip('/')}/{name}" if https(quelle) else os.path.join(quelle, name)
+    try:
+        if https(quelle):
+            anfrage = urllib.request.Request(ort, headers={"User-Agent": f"konzertradar-cli/{__version__}"})
+            with urllib.request.urlopen(anfrage, timeout=TIMEOUT) as r:
+                daten = json.load(r)
+        else:
+            with open(ort, encoding="utf-8") as f:
+                daten = json.load(f)
+    except (OSError, ValueError) as e:  # URLError ist ein OSError, JSONDecodeError ein ValueError
+        raise Fehler(f"{ort} nicht lesbar ({e})") from e
+    if not isinstance(daten, dict):
+        raise Fehler(f"{ort}: oberste Ebene muss ein Objekt sein")
+    return sauber(daten)
+
+
+def lade(args):
+    quelle = args.daten or SEITE + "data"
+    R = Radar(*(_lies(quelle, n) for n in ("kuenstler.json", "termine.json", "aenderungen.json")), jetzt_berlin())
+    R.quelle = quelle
+    R.funde, R.hinweise, R.bericht = [], [], None
+    return R
+
+
+# --- Einstellungen und Gedächtnis -------------------------------------------------------------------------------
+
+def config_pfad():
+    basis = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    return os.environ.get("KONZERTRADAR_CONFIG") or os.path.join(basis, "konzertradar", "config.ini")
+
+
+def lies_config():
+    c = configparser.ConfigParser(interpolation=None)
+    try:
+        with open(config_pfad(), encoding="utf-8") as f:
+            c.read_file(f)
+    except FileNotFoundError:
+        pass
+    except (OSError, configparser.Error, UnicodeDecodeError) as e:
+        raise Fehler(f"{config_pfad()} nicht lesbar ({e})") from e
+    cfg = {"discord_webhook": "", "ticketmaster_key": ""}
+    if c.has_section("konzertradar"):
+        cfg.update({k: v.strip() for k, v in c["konzertradar"].items() if v.strip()})
+    if cfg["discord_webhook"] and not live.WEBHOOK.match(cfg["discord_webhook"]):
+        raise Fehler(f"discord_webhook in {config_pfad()} ist keine Discord-Webhook-Adresse")
+    return cfg
+
+
+def status_pfad():
+    basis = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+    return os.path.join(os.environ.get("STATE_DIRECTORY") or os.path.join(basis, "konzertradar"), "status.json")
+
+
+def lies_status():
+    try:
+        with open(status_pfad(), encoding="utf-8") as f:
+            d = json.load(f)
+        if not isinstance(d, dict):
+            raise ValueError("kein Objekt")
+        return d
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as e:  # nicht still neu anfangen: sonst käme alles noch einmal als „neu“
+        raise Fehler(f"{status_pfad()} nicht lesbar ({e}). Zum Neuanfang die Datei löschen.") from e
+
+
+def schreibe_status(d):
+    """Erst daneben schreiben, dann ersetzen: ein Abbruch hinterlässt nie eine halbe Datei."""
+    pfad = status_pfad()
+    try:
+        os.makedirs(os.path.dirname(pfad), mode=0o700, exist_ok=True)
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=os.path.dirname(pfad), delete=False) as f:
+            json.dump(d, f, ensure_ascii=False)
+        os.replace(f.name, pfad)
+    except OSError as e:
+        raise Fehler(f"{pfad} nicht geschrieben ({e})") from e
+
+
+@contextlib.contextmanager
+def sperre():
+    """Nur eine Prüfung zur Zeit. Unter Windows gibt es kein fcntl, dort ohne Sperre."""
+    try:
+        import fcntl
+    except ImportError:
+        yield
+        return
+    try:
+        os.makedirs(os.path.dirname(status_pfad()), mode=0o700, exist_ok=True)
+        f = open(status_pfad() + ".lock", "w")
+    except OSError as e:
+        raise Fehler(f"{status_pfad()} nicht beschreibbar ({e})") from e
+    with f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Fehler("es läuft schon eine Prüfung") from None
+        yield
+
+
+# --- Live-Prüfung -----------------------------------------------------------------------------------------------
+
+def pruefe_live(R, cfg, status):
+    """Alle Quellen prüfen. Füllt R.funde, R.hinweise und R.bericht und erneuert den Zwischenspeicher in status."""
+    def melde(fertig, alle):
+        if sys.stderr.isatty():
+            print(f"\rPrüfe Quellen: {fertig} von {alle}", end="" if fertig < alle else "\n", file=sys.stderr,
+                  flush=True)
+
+    namen = {k: R.name(k) for k in R.kuenstler}
+    quellen = live.quellenliste(R, _lies(R.quelle, "portale.json"))
+    jetzt = live.utc_jetzt()
+    status["abruf"] = live.pruefe(quellen, namen, status.get("abruf") or {}, jetzt, melde)
+    bericht = []
+    for q in quellen:
+        a = status["abruf"].get(q["url"]) or {}
+        zustand = "nicht abgefragt" if q["grund"] else "geprüft" if a.get("ok") else "fehlgeschlagen"
+        bericht.append({"name": q["name"], "url": q["url"], "zustand": zustand,
+                        "grund": q["grund"] or a.get("text", "")})
+        if a.get("ok"):
+            R.funde += [live.Fund(**f) for f in a["funde"]]
+            R.hinweise += [{"kuenstler": k, "quelle": q["name"], "url": q["url"]} for k in a["hinweise"]]
+    if cfg["ticketmaster_key"]:
+        b = {"name": "Ticketmaster (offizielle Schnittstelle)", "url": "https://developer.ticketmaster.com/",
+             "zustand": "geprüft", "grund": ""}
+        try:
+            R.funde += live.ticketmaster(namen, cfg["ticketmaster_key"], jetzt)
+        except (OSError, ValueError) as e:
+            b.update(zustand="fehlgeschlagen", grund=str(e))
+        bericht.append(b)
+    R.bericht = status["bericht"] = bericht
+    status["bericht_zeit"] = jetzt.isoformat()
+    # Zwischengespeicherte Funde können inzwischen vorbei sein; je Konzert zählt die verlässlichste Quelle
+    eindeutig = {}
+    for f in sorted(R.funde, key=lambda f: not f.sicher):
+        if (f.bis or f.datum) >= R.heute.isoformat():
+            eindeutig.setdefault((f.kuenstler, f.datum), f)
+    R.funde = sorted(eindeutig.values(), key=lambda f: f.datum)
+
+
+def belegte_funde(R):
+    """Termine der Webseite mit festem Datum als Funde (ohne Gerüchte und Absagen)."""
+    raus = []
+    for e in R.termine:
+        d, bis = tag(e.get("datum_iso")), tag(e.get("datum_bis"))
+        if d and e.get("status") not in ("ger", "abg"):
+            b = R.quellen(e)[0]
+            raus.append(live.Fund(e["kuenstler"], d.isoformat(), e.get("stadt") or "", e.get("land") or "", halle(e),
+                                  b.get("name") or "Webseite", SEITE if b.get("link") is False else b["url"],
+                                  bis.isoformat() if bis and bis > d else "",
+                                  info=STATUS.get(e.get("status"), UNKLAR)[0]))
+    return raus
+
+
+def nur_live(R):
+    """Live gefundene Konzerte, die noch nicht unter den Terminen der Webseite stehen."""
+    bekannt = {s for f in belegte_funde(R) for s in f.schluessel()}
+    return [f for f in R.funde if not bekannt.issuperset(f.schluessel())]
+
+
+def fund_zeile(f):
+    ort = ", ".join(x for x in (f.stadt, f.land, f.halle) if x) or "Ort unbekannt"
+    zusatz = f.info or ("" if f.sicher else "aus dem Seitentext gelesen, bitte prüfen")
+    return f"{wann({'datum_iso': f.datum, 'datum_bis': f.bis})}: {ort}" + (f" ({zusatz})" if zusatz else "")
+
+
+# --- Ausgabe ----------------------------------------------------------------------------------------------------
+
+def farbe(text, code):
+    an = sys.stdout.isatty() and not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb"
+    return f"\033[{code}m{text}\033[0m" if an and code else text
+
+
+def absatz(text, einzug):
+    return textwrap.fill(text, 100, initial_indent=einzug, subsequent_indent=einzug,
+                         break_long_words=False, break_on_hyphens=False)
+
+
+def anzahl(n, eins, viele):
+    return f"{n} {eins if n == 1 else viele}"
+
+
+def wann(e):
+    d, bis = tag(e.get("datum_iso")), tag(e.get("datum_bis"))
+    if not d:
+        return f"{e.get('datum') or ''} (offen)".strip()
+    if bis and bis != d:
+        jahr = "" if d.year == bis.year else str(d.year)
+        return f"{d.day}.{d.month}.{jahr}–{dfmt(bis)}"
+    return f"{WD[d.weekday()]} {dfmt(d)}"
+
+
+def halle(e):
+    h = e.get("halle") or ""
+    return "Halle offen" if not h or "noch nicht bekannt" in h else h
+
+
+def fuss(R):
+    z = f"Webseite: Stand {dfmt(R.stand) if R.stand else 'unbekannt'}"
+    if R.bericht:
+        n = [sum(b["zustand"] == s for b in R.bericht) for s in ("geprüft", "nicht abgefragt", "fehlgeschlagen")]
+        z += f" · live geprüft: {n[0]}, nicht abgefragt: {n[1]}, fehlgeschlagen: {n[2]} (Liste: konzertradar quellen)"
+    return farbe(z, "2")
+
+
+def live_block(R, k):
+    """Was die Live-Prüfung über die Webseite hinaus gefunden hat."""
+    z = []
+    funde = [f for f in nur_live(R) if not k or f.kuenstler == k]
+    if funde:
+        z.append(farbe("Live gefunden, noch nicht auf der Webseite", "1"))
+        for f in funde:
+            z += [f"  {R.name(f.kuenstler)}, {fund_zeile(f)}", f"      {f.quelle}: {f.url}"]
+        z.append("")
+    hinweise = [h for h in R.hinweise if not k or h["kuenstler"] == k]
+    if hinweise:
+        z.append(farbe("Name ohne lesbares Datum gefunden, bitte selbst nachsehen", "1"))
+        z += [f"  {R.name(h['kuenstler'])} bei {h['quelle']}: {h['url']}" for h in hinweise] + [""]
+    return z
+
+
+def details(R, e):
+    z = []
+    if tag(e.get("datum_iso")) and e.get("zeit"):
+        z.append(f"      Beginn: {e['zeit']} Uhr")
+    if tag(e.get("verschoben_von")):
+        z.append(f"      Verschoben vom {dfmt(tag(e['verschoben_von']))}")
+    if e.get("entfernung"):
+        z.append(f"      Entfernung: {e['entfernung']}")
+    if e.get("hinweis"):
+        z.append(absatz(e["hinweis"], "      "))
+    for t, v in R.verkaufsstarts(e):
+        z.append(f"      {v.get('art') or 'Vorverkauf'}: {'läuft seit' if t <= R.jetzt else 'ab'} {tfmt(t)}")
+    for t in e.get("tickets") or []:
+        if https(t.get("url")):
+            wv = " (Wiederverkauf)" if t.get("wiederverkauf") and "Wiederverkauf" not in t.get("name", "") else ""
+            z.append(f"      Tickets: {t.get('name')}{wv}: {t['url']}")
+    for b in R.quellen(e):
+        ziel = "nicht verlinkt, leitet weiter" if b.get("link") is False else b["url"]
+        z.append(f"      Beleg: {b.get('name')}{' (schwach)' if b.get('schwach') else ''}: {ziel}")
+    return z
+
+
+def als_json(R, termine):
+    """Für Skripte: die Termine wie in den Daten, dazu Name des Künstlers und aufgelöste Belege."""
+    return json.dumps({"stand": R.stand and R.stand.isoformat(), "termine": [
+        {**e, "kuenstler_name": R.name(e["kuenstler"]), "belege": R.quellen(e)} for e in termine
+    ], "live": [asdict(f) for f in nur_live(R)], "hinweise": R.hinweise, "quellen": R.bericht},
+        ensure_ascii=False, indent=1)
+
+
+def filtern(R, args):
+    """Künstler-, Land- und Stufenfilter. Ein unbekannter Künstler ist ein Aufruffehler, keine Suche."""
+    k = kuenstler_schluessel(R, args)
+    L = R.vorbei if getattr(args, "vorbei", False) else R.termine
+    land, stufe = getattr(args, "land", None), getattr(args, "stufe", None)
+    return [e for e in L if (not k or e["kuenstler"] == k)
+            and (not land or str(e.get("land", "")).casefold() == land.casefold())
+            and (not stufe or STATUS.get(e.get("status"), UNKLAR)[1] == stufe)]
+
+
+def kuenstler_schluessel(R, args):
+    if not args.kuenstler:
+        return None
+
+    def norm(s):
+        return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", s).casefold())
+    for k in R.kuenstler:
+        if norm(args.kuenstler) in (norm(k), norm(R.name(k))):
+            return k
+    args.parser.error(f"„{sauber(args.kuenstler)}“ gehört nicht zu den festen Künstlern. Möglich: "
+                      + ", ".join(R.kuenstler))
+
+
+def cmd_termine(R, args):
+    L = filtern(R, args)
+    if not (args.vorbei or args.gespeichert):
+        with sperre():
+            status = lies_status()
+            pruefe_live(R, lies_config(), status)
+            schreibe_status(status)
+    if args.json:
+        return als_json(R, L)
+    # Land und Stufe sind bei Live-Funden oft unbekannt, deshalb filtert dort nur der Künstler
+    block = live_block(R, kuenstler_schluessel(R, args))
+    if not L:
+        return "\n".join(["Keine Termine mit dieser Auswahl.", ""] + block + [fuss(R)])
+    b_wann = max(len(wann(e)) for e in L)
+    b_ort = max(len(f"{e.get('stadt')}, {e.get('land')}") for e in L)
+    b_halle = max(len(halle(e)) for e in L)
+    z, schwach = [], False
+    for k in dict.fromkeys(e["kuenstler"] for e in L):  # Künstler mit dem nächsten Termin zuerst
+        z.append(farbe(R.name(k), "1"))
+        for e in (x for x in L if x["kuenstler"] == k):
+            name, _, code = STATUS.get(e.get("status"), UNKLAR)
+            stern = " *" if R.nur_schwach(e) else ""
+            schwach = schwach or bool(stern)
+            ort = f"{e.get('stadt')}, {e.get('land')}"
+            z.append(f"  {wann(e):<{b_wann}}  {ort:<{b_ort}}  {halle(e):<{b_halle}}  {farbe(name, code)}{stern}")
+            if args.details:
+                z += details(R, e) + [""]
+        if z[-1]:
+            z.append("")
+    if schwach:
+        z.append("* nur schwache Quelle")
+        z.append("")
+    z += block
+    z.append(f"{anzahl(len(L), 'Termin', 'Termine')} · {fuss(R)}")
+    return "\n".join(z)
+
+
+def cmd_vorverkauf(R, args):
+    L = sorted(((t, v, e) for e in filtern(R, args) if e.get("status") != "abg"
+                for t, v in R.verkaufsstarts(e) if t > R.jetzt), key=lambda x: x[0])
+    if not L:
+        return "Kein Verkaufsstart angekündigt.\n" + fuss(R)
+    z = []
+    for t, v, e in L:
+        z.append(f"{tfmt(t)}  {farbe(R.name(e['kuenstler']), '1')}, {e.get('stadt')}: {v.get('art') or 'Vorverkauf'}")
+        if v.get("weg"):
+            z.append(f"    {v['weg']}")
+        if https(v.get("url")):
+            z.append(f"    {v['url']}")
+    return "\n".join(z + ["", fuss(R)])
+
+
+def cmd_neu(R, args):
+    k = kuenstler_schluessel(R, args)
+    ab = R.heute - timedelta(days=args.tage)
+    L = [c for c in R.log if tag(c.get("datum")) and tag(c["datum"]) >= ab and (not k or c.get("kuenstler") == k)]
+    if not L:
+        return f"Keine Änderungen in den letzten {anzahl(args.tage, 'Tag', 'Tagen')}.\n" + fuss(R)
+    z = []
+    for c in L:
+        wer = R.name(c["kuenstler"]) if c.get("kuenstler") else "Allgemein"
+        z += [f"{dfmt(tag(c['datum']))}  {farbe(wer, '1')}", absatz(c.get("text") or "", "    ")]
+        if https(c.get("url")):
+            z.append(f"    {c['url']}")
+    return "\n".join(z + ["", fuss(R)])
+
+
+def cmd_tipps(R, args):
+    k = kuenstler_schluessel(R, args)
+    z = []
+    for s in [k] if k else R.kuenstler:
+        z.append(farbe(R.name(s), "1"))
+        for w in (R.kuenstler[s].get("vorverkauf") or {}).get("wege") or []:
+            z.append(f"  - {w.get('aktion') or w.get('text')}")
+            if https(w.get("url")):
+                z.append(f"    {w['url']}")
+            if args.details and w.get("aktion") and w.get("text"):
+                z.append(absatz(w["text"], "    "))
+                if w.get("quelle"):
+                    beleg = f", {w['beleg']}" if https(w.get("beleg")) else ""
+                    z.append(f"    Quelle: {w['quelle']}{beleg}")
+        z.append("")
+    return "\n".join(z + [fuss(R)])
+
+
+def cmd_kuenstler(R, args):
+    n = {k: sum(e["kuenstler"] == k and e.get("status") != "abg" for e in R.termine) for k in R.kuenstler}
+    b_key, b_name = max(map(len, R.kuenstler)), max(len(R.name(k)) for k in R.kuenstler)
+    z = [f"{k:<{b_key}}  {farbe(f'{R.name(k):<{b_name}}', '1')}  {anzahl(n[k], 'Termin', 'Termine'):<10}  "
+         f"{x.get('status') or ''}" for k, x in R.kuenstler.items()]
+    return "\n".join(z + ["", fuss(R)])
+
+
+def cmd_quellen(args):
+    status = lies_status()
+    if not status.get("bericht"):
+        return "Noch nichts geprüft. Erst „konzertradar“ oder „konzertradar wache“ ausführen."
+    z = [f"Letzte Prüfung: {status['bericht_zeit'].replace('T', ' ')} UTC", ""]
+    for zustand in ("geprüft", "fehlgeschlagen", "nicht abgefragt"):
+        L = [b for b in status["bericht"] if b["zustand"] == zustand]
+        z.append(farbe(f"{zustand[0].upper()}{zustand[1:]}: {len(L)}", "1"))
+        z += [f"  {b['name']}{': ' + b['grund'] if b['grund'] else ''}" for b in L] + [""]
+    return "\n".join(z + ["Was hier nicht geprüft werden kann, deckt nur die tägliche Prüfung der Webseite ab."])
+
+
+# --- Dauerbetrieb und Push --------------------------------------------------------------------------------------
+
+STOERUNG_AB = 4  # so viele fehlgeschlagene Läufe in Folge, dann einmal Bescheid geben
+
+
+def lies_config_push():
+    cfg = lies_config()
+    if not cfg["discord_webhook"]:
+        raise Fehler("kein Discord-Webhook eingestellt. Einmal „konzertradar einrichten“ ausführen.")
+    return cfg
+
+
+def sende(cfg, titel, text, url=""):
+    try:
+        live.push(cfg["discord_webhook"], titel, text, url)
+    except OSError as e:
+        raise Fehler(f"Push nicht zugestellt ({e})") from e
+
+
+def liste(zeilen, hoechstens=12):
+    mehr = len(zeilen) - hoechstens
+    return "\n".join(zeilen[:hoechstens] + ([f"… und {mehr} weitere"] if mehr > 0 else []))
+
+
+def cmd_wache(args):
+    """Ein Lauf für den Zeitgeber: prüfen, neue Tourdaten melden, merken."""
+    cfg = lies_config_push()
+    with sperre():
+        status = lies_status()
+        try:
+            R = lade(args)
+            pruefe_live(R, cfg, status)
+            if not any(b["zustand"] == "geprüft" for b in R.bericht):
+                raise Fehler("keine einzige Quelle erreichbar")
+        except Fehler as e:
+            status["stoerungen"] = status.get("stoerungen", 0) + 1
+            schreibe_status(status)
+            if status["stoerungen"] == STOERUNG_AB:
+                sende(cfg, "Konzert-Radar gestört", f"{STOERUNG_AB} Prüfungen in Folge sind fehlgeschlagen: {e}")
+            raise
+        status["stoerungen"] = 0
+        erster = "gesehen" not in status
+        gesehen = status.setdefault("gesehen", {})
+        funde = belegte_funde(R) + nur_live(R)
+        neu = [f for f in funde if any(s not in gesehen for s in f.schluessel())]
+
+        def merke(L):
+            for f in L:
+                for s in f.schluessel():
+                    gesehen.setdefault(s, R.heute.isoformat())
+            schreibe_status(status)
+
+        if erster:
+            bekannt = liste([f"{R.name(f.kuenstler)}, {fund_zeile(f)}" for f in funde]) or "Noch kein festes Datum."
+            sende(cfg, "Konzert-Radar läuft",
+                  f"Ab jetzt kommt nur noch bei neuen Tourdaten eine Nachricht. Schon bekannt:\n{bekannt}", SEITE)
+            merke(funde)
+        else:
+            # Je Künstler eine Nachricht. Erst nach dem Senden merken, sonst ginge sie bei einem Fehler verloren
+            for k in dict.fromkeys(f.kuenstler for f in neu):
+                L = [f for f in neu if f.kuenstler == k]
+                titel = "Neues Tourdatum" if len(L) == 1 else f"{len(L)} neue Tourdaten"
+                quellen = ", ".join(dict.fromkeys(f.quelle for f in L))
+                sende(cfg, f"{titel}: {R.name(k)}", liste([fund_zeile(f) for f in L]) + f"\nQuelle: {quellen}",
+                      L[0].url)
+                merke(L)
+        schreibe_status(status)
+    return f"{anzahl(len(neu), 'neues Tourdatum', 'neue Tourdaten')}. {fuss(R)}"
+
+
+def cmd_einrichten(args):
+    """Webhook abfragen und so speichern, dass nur der Besitzer ihn lesen kann (er ist ein Geheimnis)."""
+    pfad = config_pfad()
+    if os.path.exists(pfad):
+        raise Fehler(f"{pfad} gibt es schon. Dort ändern oder die Datei löschen und neu einrichten.")
+    if sys.stdin.isatty():
+        print("Discord: Kanal bearbeiten → Integrationen → Webhooks → Neuer Webhook → URL kopieren.")
+        webhook = getpass.getpass("Webhook-URL einfügen (bleibt unsichtbar): ").strip()
+    else:
+        webhook = sys.stdin.readline().strip()
+    if not live.WEBHOOK.match(webhook):
+        raise Fehler("das ist keine Discord-Webhook-Adresse (https://discord.com/api/webhooks/…)")
+    sende({"discord_webhook": webhook}, "Konzert-Radar", "Test: Push-Nachrichten kommen an.", SEITE)
+    text = (f"[konzertradar]\ndiscord_webhook = {webhook}\n"
+            "# freiwillig: kostenloser Schlüssel von https://developer.ticketmaster.com/\nticketmaster_key =\n")
+    try:
+        os.makedirs(os.path.dirname(pfad) or ".", mode=0o700, exist_ok=True)
+        with open(os.open(pfad, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as f:
+            f.write(text)
+    except OSError as e:
+        raise Fehler(f"{pfad} nicht geschrieben ({e})") from e
+    return f"Testnachricht verschickt, gespeichert in {pfad}."
+
+
+def cmd_push_test(args):
+    sende(lies_config_push(), "Konzert-Radar", "Test: Push-Nachrichten kommen an.", SEITE)
+    return "Testnachricht verschickt."
+
+
+# --- Kalender (.ics) --------------------------------------------------------------------------------------------
+
+def _ics_text(s):
+    return re.sub(r"([\\;,])", r"\\\1", str(s or ""))
+
+
+def _falten(zeile):
+    """Zeilen über 75 Byte umbrechen (RFC 5545), ohne ein Zeichen zu zerschneiden."""
+    teile, akt = [], ""
+    for c in zeile:
+        if len((akt + c).encode()) > 75:
+            teile.append(akt)
+            akt = " "
+        akt += c
+    return "\r\n".join(teile + [akt])
+
+
+def _ics_id(e):
+    """Gleiche Kennung wie auf der Seite (icsId in app.js): doppelt importieren ergibt keine doppelten Termine."""
+    s = f"{e['kuenstler']}-{e.get('stadt')}-{e.get('datum_iso') or 'offen'}"
+    s = "".join(c for c in unicodedata.normalize("NFD", s) if not "\u0300" <= c <= "\u036f")
+    return re.sub(r"[^A-Za-z0-9_-]", "", re.sub(r"\s+", "-", s.replace("ß", "ss")))
+
+
+def kalender(R, termine):
+    """Ein Eintrag je Abend und je Verkaufsstart. Uhrzeiten in UTC, der Kalender rechnet selbst um."""
+    stempel = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    z, n = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Konzert-Radar//DE", "CALSCALE:GREGORIAN"], 0
+
+    def eintrag(uid, zeiten, titel, text, ort="", alarm=""):
+        nonlocal n
+        n += 1
+        z.extend(["BEGIN:VEVENT", f"UID:{uid}@konzert-radar", f"DTSTAMP:{stempel}", *zeiten,
+                  f"SUMMARY:{_ics_text(titel)}", f"DESCRIPTION:{_ics_text(text)}"])
+        if ort:
+            z.append(f"LOCATION:{_ics_text(ort)}")
+        if alarm:
+            z.extend(["BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{_ics_text(alarm)}", "TRIGGER:-PT15M",
+                      "END:VALARM"])
+        z.append("END:VEVENT")
+
+    for e in termine:
+        uid, name = _ics_id(e), R.name(e["kuenstler"])
+        d = tag(e.get("datum_iso"))
+        if d:
+            bis = max(tag(e.get("datum_bis")) or d, d)
+            zeit = zeitpunkt(e.get("zeit"), "%H:%M")
+            text = f"{STATUS.get(e.get('status'), UNKLAR)[0]}. {e.get('hinweis') or ''}".strip()
+            ort = ", ".join(x for x in (e.get("halle"), e.get("stadt")) if x)
+            if zeit:
+                for i in range(min((bis - d).days, 31) + 1):
+                    utc = nach_utc(datetime.combine(d + timedelta(days=i), zeit.time()),
+                                   UTC_WINTER.get(e.get("land"), 1))
+                    eintrag(uid + (f"-{i}" if i else ""), [f"DTSTART:{utc:%Y%m%dT%H%M%SZ}", "DURATION:PT3H"],
+                            f"{name} in {e.get('stadt')}", text, ort)
+            else:
+                eintrag(uid, [f"DTSTART;VALUE=DATE:{d:%Y%m%d}", f"DTEND;VALUE=DATE:{bis + timedelta(days=1):%Y%m%d}"],
+                        f"{name} in {e.get('stadt')}", text, ort)
+        for i, (t, v) in enumerate(R.verkaufsstarts(e)):
+            art = v.get("art") or "Vorverkauf"
+            url = v["url"] if https(v.get("url")) else ""
+            eintrag(f"{uid}-vk{i}", [f"DTSTART:{nach_utc(t):%Y%m%dT%H%M%SZ}", "DURATION:PT30M"],
+                    f"{art}: {name} {e.get('stadt')}", f"{v.get('weg') or ''} {url}".strip(),
+                    alarm=f"{art} startet gleich")
+    return "\r\n".join(map(_falten, z + ["END:VCALENDAR"])) + "\r\n", n
+
+
+def cmd_kalender(R, args):
+    text, n = kalender(R, [e for e in filtern(R, args) if e.get("status") != "abg"])
+    if not n:
+        return "Kein Termin mit festem Datum, keine Kalenderdatei geschrieben.\n" + fuss(R)
+    try:
+        with open(args.datei, "w" if args.ueberschreiben else "x", encoding="utf-8", newline="") as f:
+            f.write(text)
+    except FileExistsError:
+        raise Fehler(f"{args.datei} gibt es schon. Mit --ueberschreiben ersetzen oder --datei angeben.") from None
+    except OSError as e:
+        raise Fehler(f"{args.datei} nicht geschrieben ({e})") from e
+    return f"{anzahl(n, 'Eintrag', 'Einträge')} in {args.datei} geschrieben.\n" + fuss(R)
+
+
+# --- Aufruf -----------------------------------------------------------------------------------------------------
+
+class Hilfe(argparse.RawDescriptionHelpFormatter):
+    def add_usage(self, usage, actions, groups, prefix=None):
+        super().add_usage(usage, actions, groups, "Aufruf: ")
+
+
+class Parser(argparse.ArgumentParser):
+    def __init__(self, **kw):
+        super().__init__(formatter_class=Hilfe, add_help=False, allow_abbrev=False, **kw)
+        self.opt = self.add_argument_group("Optionen")
+        self.opt.add_argument("-h", "--help", "--hilfe", action="help", help="diese Hilfe zeigen")
+
+    def error(self, message):
+        self.exit(2, f"Fehler: {message}\nHilfe: {self.prog} --help\n")
+
+
+def tage(s):
+    if not s.isdecimal() or not 0 < int(s) <= 3650:
+        raise argparse.ArgumentTypeError("eine Zahl von 1 bis 3650 angeben")
+    return int(s)
+
+
+def stufe(s):
+    if s not in STUFEN:
+        raise argparse.ArgumentTypeError("möglich sind " + ", ".join(STUFEN))
+    return s
+
+
+BEFEHLE = {
+    "termine": (cmd_termine, "alle Quellen live prüfen und kommende Termine zeigen (Standard)"),
+    "vorverkauf": (cmd_vorverkauf, "angekündigte Verkaufsstarts, der nächste zuerst"),
+    "neu": (cmd_neu, "Änderungen der letzten Tage"),
+    "tipps": (cmd_tipps, "Presale-Tipps je Künstler"),
+    "kuenstler": (cmd_kuenstler, "die festen Künstler mit Zahl der Termine"),
+    "kalender": (cmd_kalender, "Termine und Verkaufsstarts als Kalenderdatei (.ics) speichern"),
+    "quellen": (cmd_quellen, "Ergebnis der letzten Prüfung je Quelle, mit Grund"),
+    "wache": (cmd_wache, "alle Quellen prüfen und neue Tourdaten per Push melden (für den Zeitgeber)"),
+    "einrichten": (cmd_einrichten, "Push über Discord einrichten"),
+    "push-test": (cmd_push_test, "Testnachricht schicken"),
+}
+OHNE_DATEN = {"quellen", "wache", "einrichten", "push-test"}  # laden die Daten der Webseite selbst oder gar nicht
+
+
+def baue_parser():
+    p = Parser(prog="konzertradar", usage="konzertradar [Befehl] [Optionen]",
+               description="Kommende Konzerte fester Künstler in Deutschland und großen Städten Europas.",
+               epilog="Befehle:\n" + "\n".join(f"  {n:<11} {t}" for n, (_, t) in BEFEHLE.items())
+               + "\n\nOptionen eines Befehls: konzertradar <Befehl> --help")
+    p.opt.add_argument("--version", action="version", version=f"konzertradar {__version__}",
+                       help="Version zeigen")
+    sub = p.add_subparsers(dest="befehl", metavar="Befehl", help=argparse.SUPPRESS)
+    for name, (funktion, text) in BEFEHLE.items():
+        s = sub.add_parser(name, prog=f"konzertradar {name}", description=text[0].upper() + text[1:] + ".",
+                           usage=f"konzertradar {name} [Optionen]")
+        s.set_defaults(funktion=funktion, parser=s, kuenstler=None)
+        o = s.opt.add_argument
+        if name not in OHNE_DATEN | {"kuenstler"}:
+            o("-k", "--kuenstler", metavar="NAME", help="nur dieser Künstler, z. B. maluma")
+        if name in ("termine", "kalender"):
+            o("-l", "--land", metavar="LAND", help="nur dieses Land, z. B. Deutschland")
+            o("-s", "--stufe", type=stufe, metavar="STUFE",
+              help="nur diese Stufe: " + "; ".join(f"{a} = {b}" for a, b in STUFEN.items()))
+        if name in ("termine", "tipps"):
+            o("-d", "--details", action="store_true", help="mit Hintergrund, Quellen und Links")
+        if name == "termine":
+            o("--gespeichert", action="store_true", help="nur der Stand der Webseite, ohne Live-Prüfung")
+            o("--vorbei", action="store_true", help="vergangene statt kommender Termine")
+            o("--json", action="store_true", help="als JSON ausgeben, für eigene Skripte")
+        if name == "neu":
+            o("-t", "--tage", type=tage, default=7, metavar="N", help="Zeitraum in Tagen (Standard: 7)")
+        if name == "kalender":
+            o("--datei", default="konzertradar.ics", metavar="PFAD", help="Zieldatei (Standard: konzertradar.ics)")
+            o("--ueberschreiben", action="store_true", help="vorhandene Datei ersetzen")
+        if name not in OHNE_DATEN - {"wache"}:
+            o("--daten", metavar="ORDNER", help="Daten aus diesem Ordner statt von der Webseite")
+    return p
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    for strom in (sys.stdout, sys.stderr):  # Windows: Umlaute auch in Dateien und Pipes als UTF-8
+        if hasattr(strom, "reconfigure"):
+            strom.reconfigure(encoding="utf-8")
+    if not argv or (argv[0].startswith("-") and argv[0] not in ("-h", "--help", "--hilfe", "--version")):
+        argv.insert(0, "termine")
+    parser = baue_parser()
+    if not argv[0].startswith("-") and argv[0] not in BEFEHLE:
+        parser.error(f"Befehl „{sauber(argv[0])}“ gibt es nicht. Möglich: {', '.join(BEFEHLE)}")
+    args = parser.parse_args(argv)
+    try:
+        if args.befehl in OHNE_DATEN:
+            print(args.funktion(args))
+        else:
+            R = lade(args)
+            for e in R.ohne_beleg:
+                print(f"Warnung: Termin ohne Beleg ausgeblendet: {R.name(e['kuenstler'])}, {e.get('stadt')}",
+                      file=sys.stderr)
+            print(args.funktion(R, args))
+        sys.stdout.flush()
+    except Fehler as e:
+        print(f"Fehler: {e}", file=sys.stderr)
+        return 1
+    except BrokenPipeError:  # z. B. „konzertradar | head“
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+    except KeyboardInterrupt:
+        return 130
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

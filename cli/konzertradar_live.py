@@ -1,0 +1,441 @@
+"""Live-Prüfung für den Konzert-Radar: ruft die Quellen ab, findet Tourdaten und schickt Push-Nachrichten.
+
+Regeln, damit es keinen Ärger mit den Quellen gibt:
+- Seiten, deren Bedingungen Programme verbieten (GESPERRT), werden nie abgerufen, auch nicht über Umwege.
+- robots.txt gilt. Lehnt eine Seite ab (401, 403, 429), ist Pause. Nichts gibt sich als Browser aus.
+- Jede Adresse höchstens einmal je MIN_ALTER, je Server nacheinander.
+Was nicht geprüft wurde, steht mit Grund im Ergebnis. Nur Standardbibliothek.
+"""
+import json
+import re
+import time
+import unicodedata
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass
+from datetime import date, datetime, timedelta, timezone
+from html.parser import HTMLParser
+from urllib.parse import urlencode, urljoin, urlsplit
+from urllib.robotparser import RobotFileParser
+
+AGENT = "konzertradar-cli"
+TIMEOUT = 20
+MAX_BYTES = 5_000_000
+MIN_ALTER = timedelta(hours=1)
+PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
+SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
+
+_VERBOT = "Nutzungsbedingungen verbieten automatische Abfragen"
+_VORSICHT = "vorsorglich nicht abgefragt, Erlaubnis nicht geklärt"
+# Teil des Servernamens -> Grund. _VERBOT nur, wenn die Bedingungen gelesen wurden (Stand 22.12.2026).
+GESPERRT = {
+    **dict.fromkeys(("songkick", "bandsintown", "axs", "ticketmaster", "livenation", "setlist"), _VERBOT),
+    **dict.fromkeys(("eventim", "eventim-light", "ticketonline", "koelnticket", "bonnticket", "seetickets", "oeticket",
+                     "ticketcorner", "ticketone", "entradas", "eventbrite", "dice", "ra", "hellotickets",
+                     "eventworld", "viagogo", "stubhub", "ticketswap", "twickets", "fansale"), _VORSICHT),
+    **dict.fromkeys(("instagram", "facebook", "tiktok", "twitter", "x", "youtube", "threads"),
+                    "ohne Anmeldung nicht lesbar"),
+}
+UEBERSPRINGEN = {"wiederverkauf": "Wiederverkauf, keine Quelle für neue Termine", "referenz": "außerhalb des Gebiets"}
+
+# Gebiet: Ländercode -> Name wie auf der Seite (GEBIET in tools/check.py)
+LAENDER = {
+    "DE": "Deutschland", "AT": "Österreich", "CH": "Schweiz", "GB": "Großbritannien", "FR": "Frankreich",
+    "IT": "Italien", "ES": "Spanien", "PT": "Portugal", "NL": "Niederlande", "BE": "Belgien", "LU": "Luxemburg",
+    "DK": "Dänemark", "SE": "Schweden", "FI": "Finnland", "IE": "Irland", "PL": "Polen", "CZ": "Tschechien",
+    "SK": "Slowakei", "HU": "Ungarn", "RO": "Rumänien", "BG": "Bulgarien", "GR": "Griechenland", "HR": "Kroatien",
+    "SI": "Slowenien", "EE": "Estland", "LV": "Lettland", "LT": "Litauen", "MT": "Malta", "CY": "Zypern"}
+_ENGLISCH = {
+    "germany": "DE", "austria": "AT", "switzerland": "CH", "united kingdom": "GB", "uk": "GB", "england": "GB",
+    "scotland": "GB", "wales": "GB", "great britain": "GB", "france": "FR", "italy": "IT", "spain": "ES",
+    "españa": "ES", "netherlands": "NL", "the netherlands": "NL", "nederland": "NL", "belgium": "BE",
+    "belgië": "BE", "luxembourg": "LU", "denmark": "DK", "sweden": "SE", "finland": "FI", "ireland": "IE",
+    "poland": "PL", "czech republic": "CZ", "czechia": "CZ", "slovakia": "SK", "hungary": "HU", "romania": "RO",
+    "bulgaria": "BG", "greece": "GR", "croatia": "HR", "slovenia": "SI", "estonia": "EE", "latvia": "LV",
+    "lithuania": "LT", "cyprus": "CY"}
+MONATE = {"jan": 1, "gen": 1, "ene": 1, "feb": 2, "fév": 2, "mar": 3, "mär": 3, "maa": 3, "mrt": 3, "apr": 4,
+          "avr": 4, "abr": 4, "mai": 5, "may": 5, "mei": 5, "mag": 5, "jun": 6, "giu": 6, "juin": 6, "jul": 7,
+          "lug": 7, "juil": 7, "aug": 8, "ago": 8, "aoû": 8, "sep": 9, "set": 9, "okt": 10, "oct": 10, "ott": 10,
+          "nov": 11, "dez": 12, "dec": 12, "déc": 12, "dic": 12}
+
+
+@dataclass
+class Fund:
+    """Ein gefundenes Tourdatum. `sicher` ist False, wenn es nur aus dem Seitentext gelesen wurde."""
+    kuenstler: str
+    datum: str
+    stadt: str
+    land: str
+    halle: str
+    quelle: str
+    url: str
+    bis: str = ""
+    sicher: bool = True
+    info: str = ""
+
+    def schluessel(self):
+        """Künstler und Tag: ein Konzert meldet sich nur einmal, egal wie viele Quellen es nennen."""
+        d = date.fromisoformat(self.datum)
+        n = min((date.fromisoformat(self.bis) - d).days, 31) if self.bis else 0
+        return [f"{self.kuenstler}|{d + timedelta(days=i)}" for i in range(max(n, 0) + 1)]
+
+
+# --- Seiten auswerten -------------------------------------------------------------------------------------------
+
+def norm(s):
+    return " ".join(unicodedata.normalize("NFKC", str(s or "")).casefold().split())
+
+
+def sauber(s):
+    """Text fremder Seiten auf eine kurze Zeile ohne Steuerzeichen bringen."""
+    s = "".join(c if unicodedata.category(c) not in ("Cc", "Cf") else " " for c in str(s or ""))
+    return " ".join(s.split())[:120]
+
+
+def nennt(name, text):
+    """True, wenn der Name als ganzes Wort im (normalisierten) Text steht."""
+    return re.search(rf"(?<!\w){re.escape(norm(name))}(?!\w)", text) is not None
+
+
+class _Seite(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ld, self.text, self._stumm, self._ld = [], [], 0, False
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "noscript"):
+            self._stumm += 1
+            self._ld = tag == "script" and norm(dict(attrs).get("type")) == "application/ld+json"
+            if self._ld:
+                self.ld.append("")
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "noscript") and self._stumm:
+            self._stumm -= 1
+            self._ld = False
+
+    def handle_data(self, data):
+        if self._ld:
+            self.ld[-1] += data
+        elif not self._stumm:
+            self.text.append(data)
+
+
+def _liste(x):
+    return x if isinstance(x, list) else [] if x is None else [x]
+
+
+def _events(x):
+    """Alle schema.org-Veranstaltungen in beliebig verschachteltem JSON-LD."""
+    stapel = [x]
+    while stapel:
+        x = stapel.pop()
+        if isinstance(x, list):
+            stapel.extend(x)
+        elif isinstance(x, dict):
+            if any(isinstance(t, str) and (t.endswith("Event") or t == "Festival") for t in _liste(x.get("@type"))):
+                yield x
+            stapel.extend(v for v in x.values() if isinstance(v, (dict, list)))
+
+
+def _name(x):
+    return x.get("name") if isinstance(x, dict) else x
+
+
+def _tag(s):
+    try:
+        return date.fromisoformat(str(s or "")[:10])
+    except ValueError:
+        return None
+
+
+def land_name(wert):
+    """Deutscher Ländername; None, wenn das Land bekannt ist, aber nicht zum Gebiet gehört; "" wenn unbekannt."""
+    w = sauber(_name(wert))
+    if not w:
+        return ""
+    return LAENDER.get(w.upper()) or LAENDER.get(_ENGLISCH.get(norm(w), "")) or (w if w in LAENDER.values() else None)
+
+
+def funde_ld(bloecke, namen, quelle, heute):
+    raus = []
+    for roh in bloecke:
+        try:
+            daten = json.loads(roh, strict=False)
+        except (ValueError, RecursionError):
+            continue
+        for e in _events(daten):
+            d, bis = _tag(e.get("startDate")), _tag(e.get("endDate"))
+            if not d or (bis or d) < heute or "Cancelled" in str(e.get("eventStatus")):
+                continue
+            ort = next((o for o in _liste(e.get("location")) if isinstance(o, dict)), {})
+            adr = next((a for a in _liste(ort.get("address")) if isinstance(a, dict)), {})
+            land = land_name(adr.get("addressCountry"))
+            if land is None:
+                continue
+            wer = norm(" | ".join(str(_name(p) or "") for p in [e, *_liste(e.get("performer"))]))
+            url = urljoin(quelle["url"], e["url"]) if isinstance(e.get("url"), str) else quelle["url"]
+            for k, name in namen.items():
+                if nennt(name, wer):
+                    raus.append(Fund(
+                        k, d.isoformat(), sauber(adr.get("addressLocality")) or quelle["stadt"],
+                        land or quelle["land"], sauber(ort.get("name")), quelle["name"],
+                        url if url.startswith("https://") else quelle["url"],
+                        # Ende nach Mitternacht ist kein zweiter Abend
+                        bis.isoformat() if bis and (bis - d).days > 1 else ""))
+    return raus
+
+
+_DATUM = re.compile(
+    r"(?P<iso>20\d\d-\d\d-\d\d)|(?<!\d)(?P<t>\d{1,2})[./]\s?(?P<m>\d{1,2})[./]\s?(?P<j>20\d\d)"
+    r"|(?<!\d)(?P<t2>\d{1,2})\.?\s+(?:de\s+)?(?P<m2>[^\W\d_]{3,10})\.?,?\s+(?:de\s+)?(?P<j2>20\d\d)"
+    r"|(?P<m3>[^\W\d_]{3,10})\.?\s+(?P<t3>\d{1,2})(?:st|nd|rd|th)?,?\s+(?P<j3>20\d\d)")
+
+
+def daten_im_text(text):
+    """(Position, Datum) für jedes vollständige Datum im normalisierten Text."""
+    raus = []
+    for m in _DATUM.finditer(text):
+        g = m.groupdict()
+        try:
+            if g["iso"]:
+                d = date.fromisoformat(g["iso"])
+            elif g["t"]:
+                d = date(int(g["j"]), int(g["m"]), int(g["t"]))
+            else:
+                n = "2" if g["t2"] else "3"
+                wort = g["m" + n]
+                d = date(int(g["j" + n]), MONATE.get(wort[:4]) or MONATE[wort[:3]], int(g["t" + n]))
+        except (ValueError, KeyError):
+            continue
+        raus.append((m.start(), d))
+    return raus
+
+
+def funde_text(text, namen, quelle, heute):
+    """Künstlername im Programm einer Halle oder eines Portals: (Funde mit nahem Datum, Namen ohne Datum)."""
+    text = norm(text)
+    alle = daten_im_text(text)
+    funde, hinweise = [], []
+    for k, name in namen.items():
+        stellen = [m.start() for m in re.finditer(rf"(?<!\w){re.escape(norm(name))}(?!\w)", text)]
+        if not stellen:
+            continue
+        tage = set()
+        for s in stellen:
+            nah = min(alle, key=lambda x: abs(x[0] - s), default=None)
+            if nah and abs(nah[0] - s) <= 120 and heute <= nah[1] <= heute + timedelta(days=1100):
+                tage.add(nah[1])
+        funde += [Fund(k, d.isoformat(), quelle["stadt"], quelle["land"], quelle["name"] if quelle["halle"] else "",
+                       quelle["name"], quelle["url"], sicher=False) for d in sorted(tage)]
+        if not tage:
+            hinweise.append(k)
+    return funde, hinweise
+
+
+def auswerten(html, namen, quelle, heute):
+    s = _Seite()
+    s.feed(html)
+    funde = funde_ld(s.ld, namen, quelle, heute)
+    hinweise = []
+    if quelle["portal"]:  # Artikel über einen Künstler nennen ihn immer, dort zählt nur das strukturierte Datum
+        rest = {k: n for k, n in namen.items() if k not in {f.kuenstler for f in funde}}
+        mehr, hinweise = funde_text(" ".join(s.text), rest, quelle, heute)
+        funde += mehr
+    return funde, hinweise
+
+
+# --- Abrufen ----------------------------------------------------------------------------------------------------
+
+class NichtErlaubt(Exception):
+    """Diese Adresse darf oder soll nicht abgerufen werden; der Text ist der Grund."""
+
+
+class _KeineWeiterleitung(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+_oeffner = urllib.request.build_opener(_KeineWeiterleitung)
+
+
+def http(url, kopf=None):
+    """Ein GET ohne Weiterleitung: (Code, Kopfzeilen, Inhalt)."""
+    anfrage = urllib.request.Request(url, headers={"User-Agent": AGENT, **(kopf or {})})
+    try:
+        with _oeffner.open(anfrage, timeout=TIMEOUT) as r:
+            return r.status, r.headers, r.read(MAX_BYTES)
+    except urllib.error.HTTPError as e:
+        with e:
+            return e.code, e.headers, b""
+
+
+def sperrgrund(url):
+    teile = (urlsplit(url).hostname or "").split(".")[:-1]
+    return next((GESPERRT[t] for t in teile if t in GESPERRT), "")
+
+
+def robots(url, cache):
+    """Regeln aus robots.txt; wirft NichtErlaubt, wenn sie den Abruf verbieten oder nicht lesbar sind."""
+    s = urlsplit(url)
+    if s.netloc not in cache:
+        rp = RobotFileParser()
+        ziel = f"https://{s.netloc}/robots.txt"
+        for _ in range(4):
+            code, kopf, inhalt = http(ziel)
+            if code not in (301, 302, 303, 307, 308) or not kopf.get("Location"):
+                break
+            ziel = urljoin(ziel, kopf["Location"])
+            if not ziel.startswith("https://") or sperrgrund(ziel):
+                raise NichtErlaubt("robots.txt leitet auf eine fremde Seite")
+        if code == 200:
+            rp.parse(inhalt.decode("utf-8", "replace").splitlines())
+        elif code in (401, 403) or not 400 <= code < 500 or code == 429:
+            raise NichtErlaubt(f"robots.txt nicht lesbar (HTTP {code})")
+        else:
+            rp.parse([])  # keine robots.txt: alles erlaubt
+        cache[s.netloc] = rp
+    rp = cache[s.netloc]
+    if not rp.can_fetch(AGENT, url):
+        raise NichtErlaubt("robots.txt verbietet den Abruf")
+    warten = rp.crawl_delay(AGENT) or SERVER_ABSTAND
+    if warten > 60:
+        raise NichtErlaubt("robots.txt verlangt sehr lange Pausen")
+    return warten
+
+
+def abrufen(url, cache, kopf):
+    """Seite holen, jede Weiterleitung neu prüfen: (Code, Kopfzeilen, Inhalt, Wartezeit)."""
+    for _ in range(5):
+        if not url.startswith("https://"):
+            raise NichtErlaubt("leitet auf eine unverschlüsselte Seite")
+        if sperrgrund(url):
+            raise NichtErlaubt(f"leitet weiter: {sperrgrund(url)}")
+        warten = robots(url, cache)
+        code, k, inhalt = http(url, kopf)
+        if code in (301, 302, 303, 307, 308) and k.get("Location"):
+            url = urljoin(url, k["Location"])
+            continue
+        return code, k, inhalt, warten
+    raise NichtErlaubt("zu viele Weiterleitungen")
+
+
+def quellenliste(R, portale):
+    """Alle Quellen der Künstler und alle Portale, jede Adresse einmal."""
+    raus = {}
+    for k, x in R.kuenstler.items():
+        for q in x.get("quellen") or []:
+            grund = "leitet auf eine andere Seite" if q.get("link") is False else ""
+            raus.setdefault(q.get("url"), {"name": f"{R.name(k)}: {q.get('name')}", "url": q.get("url"), "stadt": "",
+                                           "land": "", "halle": False, "portal": False, "grund": grund})
+    for kat in portale.get("portale") or []:
+        for e in kat.get("eintraege") or []:
+            raus[e.get("url")] = {"name": e.get("name") or "?", "url": e.get("url"), "stadt": e.get("stadt") or "",
+                                  "land": e.get("land") or "", "halle": kat.get("art") == "halle", "portal": True,
+                                  "grund": UEBERSPRINGEN.get(kat.get("art"), "")}
+    for url, q in raus.items():
+        q["grund"] = sperrgrund(url or "") or q["grund"]
+    return [q for url, q in raus.items() if isinstance(url, str) and url.startswith("https://")]
+
+
+def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep):
+    """Alle Quellen eines Servers nacheinander: {url: Eintrag für den Zwischenspeicher}."""
+    raus, cache, warten = {}, {}, 0
+    for q in quellen:
+        a = alt.get(q["url"]) or {}
+        gleich = a.get("kuenstler") == sorted(namen)
+        if a.get("pause_bis", "") > jetzt.isoformat() or (
+                gleich and a.get("ok") and jetzt - datetime.fromisoformat(a["zeit"]) < MIN_ALTER):
+            raus[q["url"]] = a
+            continue
+        schlafen(warten)
+        n = {"zeit": jetzt.isoformat(), "kuenstler": sorted(namen), "ok": False, "text": "", "funde": [],
+             "hinweise": []}
+        # Nichts verändert? Dann schickt der Server keine Seite, das spart beiden Seiten Last
+        kopf = {}
+        if gleich and "inhalt_ok" in a:
+            kopf = {h: a[f] for h, f in (("If-None-Match", "etag"), ("If-Modified-Since", "geaendert")) if a.get(f)}
+        try:
+            code, k, inhalt, warten = abrufen(q["url"], cache, kopf)
+            if code == 304:
+                n = {**a, "zeit": n["zeit"], "ok": True}
+            elif code == 200:
+                art = k.get_content_charset() or "utf-8"
+                try:
+                    html = inhalt.decode(art, "replace")
+                except LookupError:
+                    html = inhalt.decode("utf-8", "replace")
+                funde, hinweise = auswerten(html, namen, q, jetzt.date())
+                n.update(ok=True, inhalt_ok=True, funde=[asdict(f) for f in funde], hinweise=hinweise,
+                         etag=k.get("ETag") or "", geaendert=k.get("Last-Modified") or "")
+            else:
+                n["text"] = f"Seite antwortet mit HTTP {code}"
+                if code in PAUSE:
+                    n["pause_bis"] = (jetzt + timedelta(days=PAUSE[code])).isoformat()
+                    n["text"] += f", Pause {PAUSE[code]} Tag{'e' if PAUSE[code] > 1 else ''}"
+        except NichtErlaubt as e:
+            n["text"] = str(e)
+        except Exception as e:  # eine kaputte Seite darf die übrigen nicht aufhalten; der Grund steht im Ergebnis
+            n["text"] = f"nicht erreichbar ({sauber(getattr(e, 'reason', None) or e) or type(e).__name__})"
+        raus[q["url"]] = n
+    return raus
+
+
+def pruefe(quellen, namen, alt, jetzt, melde=lambda fertig, alle: None):
+    """Alle erlaubten Quellen abrufen, verschiedene Server gleichzeitig. Gibt den neuen Zwischenspeicher zurück."""
+    server = {}
+    for q in quellen:
+        if not q["grund"]:
+            server.setdefault(urlsplit(q["url"]).hostname, []).append(q)
+    raus = {}
+    with ThreadPoolExecutor(8) as pool:
+        for teil in pool.map(lambda qs: _pruefe_server(qs, namen, alt, jetzt), server.values()):
+            raus.update(teil)
+            melde(len(raus), sum(map(len, server.values())))
+    return raus
+
+
+def ticketmaster(namen, schluessel, jetzt, schlafen=time.sleep):
+    """Offizielle Ticketmaster-Schnittstelle (Discovery API) mit eigenem kostenlosen Schlüssel."""
+    raus = []
+    for k, name in namen.items():
+        frage = urlencode({"apikey": schluessel, "keyword": name, "size": 200, "locale": "*", "sort": "date,asc"})
+        code, _, inhalt = http("https://app.ticketmaster.com/discovery/v2/events.json?" + frage)
+        if code != 200:  # Adresse nie ausgeben, sie enthält den Schlüssel
+            raise OSError("Schlüssel ungültig" if code == 401 else f"HTTP {code}")
+        for e in (json.loads(inhalt).get("_embedded") or {}).get("events") or []:
+            em, dates = e.get("_embedded") or {}, e.get("dates") or {}
+            d = _tag((dates.get("start") or {}).get("localDate"))
+            ort = (em.get("venues") or [{}])[0]
+            land = LAENDER.get((ort.get("country") or {}).get("countryCode"))
+            if (d and d >= jetzt.date() and land and (dates.get("status") or {}).get("code") != "canceled"
+                    and any(norm(a.get("name")) == norm(name) for a in em.get("attractions") or [])):
+                url = e.get("url") or ""
+                raus.append(Fund(k, d.isoformat(), sauber((ort.get("city") or {}).get("name")), land,
+                                 sauber(ort.get("name")), "Ticketmaster",
+                                 url if url.startswith("https://") else "https://www.ticketmaster.de/"))
+        schlafen(0.5)  # erlaubt sind 5 Anfragen je Sekunde
+    return raus
+
+
+# --- Push über Discord ------------------------------------------------------------------------------------------
+
+WEBHOOK = re.compile(r"https://(?:\w+\.)?discord(?:app)?\.com/api/webhooks/\d+/[\w-]+\Z")
+
+
+def push(webhook, titel, text, url=""):
+    """Nachricht an einen Discord-Webhook schicken. Wirft OSError, wenn sie nicht angekommen ist."""
+    def roh(s):  # Texte fremder Seiten dürfen in Discord nichts formatieren oder verlinken
+        return re.sub(r"([\\*_~`|<>\[\]()#])", r"\\\1", s)
+    ende = f"\n<{url}>" if url else ""
+    inhalt = f"**{roh(titel)}**\n{roh(text)}"[:2000 - len(ende)] + ende  # Discord erlaubt 2000 Zeichen
+    d = {"content": inhalt, "allowed_mentions": {"parse": []}}
+    anfrage = urllib.request.Request(webhook, json.dumps(d).encode(),
+                                     {"Content-Type": "application/json", "User-Agent": AGENT}, method="POST")
+    with _oeffner.open(anfrage, timeout=TIMEOUT) as r:
+        r.read(MAX_BYTES)
+
+
+def utc_jetzt():
+    return datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)

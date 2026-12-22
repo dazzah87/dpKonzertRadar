@@ -8,6 +8,10 @@ Die Seite besteht aus `index.html` (Gerüst und Aussehen), `app.js` (Logik), den
 
 Oben gibt es ein Menü mit fünf Unterseiten: **Termine** (Start), **Was ist neu?**, **Tipps** (Presale-Wege), **Ticketportale** und **Quellen** (mit „Quelle vorschlagen“). Jede Unterseite hat eine eigene Adresse, zum Beispiel `…/#tipps`, und lässt sich als Lesezeichen speichern.
 
+## Kommandozeile und Push
+
+In [`cli/`](cli/README.md) liegt ein eigenes Programm: `python3 cli/konzertradar.py` prüft die erlaubten Quellen live und zeigt alle Termine im Terminal. Auf einem Server läuft es im Hintergrund und schickt bei einem neuen Tourdatum eine Nachricht an Discord.
+
 ## Aktualisieren
 
 - `data/kuenstler.json`: Künstlerliste mit Presale-Tipps und geprüften Quellen. Künstler hinzufügen oder entfernen, ohne den Code anzufassen.

@@ -1,0 +1,28 @@
+#!/bin/sh
+# Installiert oder aktualisiert den Konzert-Radar als systemd-Dienst (Debian 12 oder neuer). Als root ausführen.
+set -eu
+[ "$(id -u)" = 0 ] || { echo "Bitte mit sudo oder als root ausführen." >&2; exit 1; }
+command -v python3 >/dev/null || { echo "python3 fehlt: apt install python3" >&2; exit 1; }
+hier=$(cd "$(dirname "$0")" && pwd)
+
+install -d -m 755 /opt/konzertradar
+install -m 644 "$hier/../konzertradar.py" "$hier/../konzertradar_live.py" /opt/konzertradar/
+install -m 644 "$hier/konzertradar.service" "$hier/konzertradar.timer" /etc/systemd/system/
+cat > /usr/local/bin/konzertradar <<'ENDE'
+#!/bin/sh
+# root nutzt die Einstellungen des Dienstes, alle anderen ihre eigenen
+if [ "$(id -u)" = 0 ]; then
+  export KONZERTRADAR_CONFIG="${KONZERTRADAR_CONFIG:-/etc/konzertradar/config.ini}"
+fi
+exec python3 /opt/konzertradar/konzertradar.py "$@"
+ENDE
+chmod 755 /usr/local/bin/konzertradar
+
+[ -e /etc/konzertradar/config.ini ] || /usr/local/bin/konzertradar einrichten
+
+systemctl daemon-reload
+systemctl enable --now konzertradar.timer
+echo "Erste Prüfung läuft, das dauert ein paar Minuten ..."
+systemctl start konzertradar.service
+systemctl list-timers konzertradar.timer --no-pager
+echo "Fertig. Protokoll: journalctl -u konzertradar"

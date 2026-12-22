@@ -130,6 +130,17 @@ Neue Datenfelder: zuerst hier beschreiben, dann in `app.js` auswerten, in `tools
 - `smoke.js`: Klick-Test der Seite mit Playwright (Menü, Zurück-Button, Filter, Karten, Anker, 360 px, Konsole). Nur lokal, Playwright ist keine Abhängigkeit des Repos: `python3 -m http.server 8765 &` und `node tools/smoke.js`. Vor jedem PR, der `index.html` oder `app.js` ändert, muss er „bestanden“ melden.
 - `app.js` ist mit Prettier formatiert (`.prettierrc.json`: Zeilenbreite 120, einfache Anführungszeichen). Prettier ist kein Teil des Repos; wer es lokal hat, formatiert vor dem Commit.
 
+## Kommandozeile (`cli/`)
+
+Eigenes Teilprojekt neben der Webseite, nur Python-Standardbibliothek (ab 3.9), Anleitung in `cli/README.md`. Die Webseite hängt nicht davon ab, `pages.yml` veröffentlicht den Ordner nicht. Die tägliche Prüfung ändert hier nichts.
+
+- `konzertradar.py`: Befehle, Ausgabe, Gedächtnis, Push-Lauf (`wache`). `konzertradar_live.py`: Abruf der Quellen, Erkennen von Tourdaten, Discord. `seedbox/`: systemd-Dienst, Zeitgeber und `install.sh` für Debian.
+- Künstler, Quellen und belegte Termine lädt das Programm von der veröffentlichten Seite. Es gelten dieselben Regeln: nur feste Künstler (keine Suche), nur Gebiet, nur Termine mit Beleg.
+- **Kein Ärger mit Quellen (Vorgabe des Besitzers):** Seiten in `GESPERRT` nie abrufen, robots.txt beachten, nicht als Browser ausgeben, keine Sperre umgehen. Was nicht geprüft wurde, zeigt `konzertradar quellen` mit Grund. Einen Eintrag nur aus `GESPERRT` nehmen, wenn die Bedingungen der Seite gelesen sind und es erlauben.
+- **Push nur bei neuem Tourdatum**, nur über Discord (Entscheidung des Besitzers). Die Webhook-Adresse ist ein Geheimnis und steht nur in der Einstellungsdatei auf dem Server, nie im Repo.
+- Neuer Status oder neues Land: auch in `STATUS` bzw. `LAENDER` nachtragen, die Tests vergleichen mit `tools/check.py`.
+- Tests: `python3 -m unittest discover -s cli -p "test_*.py"`, ohne Netz, laufen auch auf GitHub. Eigene Version in `__version__`, unabhängig von `version.json`.
+
 ## Version
 
 `version.json` = `{"version": "MAJOR.MINOR.PATCH", "commit": ""}`. Die Seite zeigt unten „Version … · <Hash>“ und verlinkt den Hash auf den Commit; ist `commit` leer, steht „dev“ da. **`commit` im Repo immer leer lassen**: den echten Hash (`GITHUB_SHA`) trägt `.github/workflows/pages.yml` beim Veröffentlichen ein. Die Versionsnummer wird von Hand erhöht (semantische Versionierung):
