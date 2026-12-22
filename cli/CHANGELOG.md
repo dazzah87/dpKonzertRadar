@@ -2,6 +2,13 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst.
 
+## 1.5.0
+
+- Mehrere Abende in einer Angabe („7. und 8. Juli“, „del 26 al 28 de ene.“) werden vollständig gelesen, bisher zählte nur der letzte.
+- Verteilt eine Halle ihr Programm auf mehrere Seiten, liest das Programm alle. Das hilft bei Palladium und E-Werk in Köln.
+- „konzertradar quellen“ zeigt, welche Hallen nur zum Teil gelesen wurden, zum Beispiel die Uber Arena.
+- Zeigt eine Halle statt des Programms nur „One moment, please“, gilt sie nicht mehr als geprüft.
+
 ## 1.4.1
 
 - Festivals: Ein geändertes Datum wirkt sofort, auch wenn die Festivalseite gleich geblieben ist. Namen aus dem Line-up eines anderen Jahres lösen keine Nachricht mehr aus.

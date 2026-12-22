@@ -7,6 +7,7 @@ Regeln, damit es keinen Ärger mit den Quellen gibt:
 Was nicht geprüft wurde, steht mit Grund im Ergebnis. Nur Standardbibliothek, brotli ist freiwillig.
 """
 import bisect
+import contextlib
 import json
 import re
 import time
@@ -19,7 +20,7 @@ from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
 from http.client import HTTPException, IncompleteRead
-from urllib.parse import quote, unquote, urlencode, urljoin, urlsplit
+from urllib.parse import quote, unquote, urldefrag, urlencode, urljoin, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 try:
@@ -32,9 +33,10 @@ TIMEOUT = 20  # Sekunden ohne ein einziges Datenpaket
 GESAMT = 60  # Sekunden für den Inhalt einer Seite, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 10  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 11  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
+MAX_SEITEN = 8  # so viele Seiten eines Programms, das sich auf mehrere verteilt
 
 _VERBOT = "Nutzungsbedingungen verbieten automatische Abfragen"
 _VORSICHT = "vorsorglich nicht abgefragt, Erlaubnis nicht geklärt"
@@ -150,6 +152,7 @@ class _Seite(HTMLParser):
         super().__init__()
         self.ld, self._stumm, self._ld = [], 0, False
         self.links, self.skripte, self._skript = [], [], False
+        self.weiter = ""  # Adresse der nächsten Seite, wenn das Programm sich auf mehrere verteilt
         self._stuecke, self._anfang, self._laenge = [], [], 0
         self._tiefe, self._flachste, self._grenzen = 0, 0, []  # _grenzen: flachste Ebene seit dem Stück davor
 
@@ -163,7 +166,7 @@ class _Seite(HTMLParser):
         return min(self._grenzen[i + 1:j + 1], default=float("inf"))
 
     def handle_startendtag(self, tag, attrs):
-        if tag == "br":
+        if tag in ("br", "link"):
             self.handle_starttag(tag, attrs)
 
     def handle_starttag(self, tag, attrs):
@@ -171,8 +174,12 @@ class _Seite(HTMLParser):
             self._flachste = min(self._flachste, self._tiefe - 0.5)
         elif tag not in LEER:
             self._tiefe += 1
+        a = dict(attrs)
         if tag == "a":
-            self.links.append(dict(attrs).get("href") or "")
+            self.links.append(a.get("href") or "")
+        if "next" in norm(a.get("rel")).split() and tag in ("a", "link"):
+            self.weiter = self.weiter or a.get("href") or ""
+        self.weiter = self.weiter or a.get("data-next-page") or ""
         if tag in ("script", "style", "noscript"):
             self._stumm += 1
             self._skript = tag == "script"
@@ -310,6 +317,38 @@ _DATUM = re.compile(
 _WOCHENTAG = re.compile(r"([^\W\d_]+)\.?,?\s*$")
 
 
+# „7. und 8. Juli 2027“, „del 26 al 28 de ene.“, „14 - 15 May“: Monat und Jahr stehen nur am letzten Tag.
+# Ohne Wort dazwischen nur wenige Tage, sonst würde aus „Saal 2 - 14. Mai“ der 2. Mai
+_WTAG = rf"(?:(?:{'|'.join(WOCHENTAGE)})\.?,?\s+)?"
+_DAVOR = re.compile(rf"(?<![\d:.,/£€$])(?P<t>\d{{1,2}})\.?\s*(?P<w>-|–|/|&|\+|,|(?<=[\s.])(?:bis|und|to|and|al|y|e|au|et|t/m|en)"
+                    rf"(?=\s))\s*{_WTAG}\Z")
+# „July 7 - 8, 2027“: nur auf Englisch steht der Monat vorn
+_DANACH = re.compile(rf"\s*(?P<w>-|–|&|\+|to\s|and\s)\s*(?P<t>\d{{1,2}})(?:st|nd|rd|th)?(?![\d:.]|\s*(?:[ap]\.?m|uhr|h)\b"
+                     rf"|\s+(?:{'|'.join(MONATSWORT)})\b)(?:,?\s+(?P<j>20\d\d)(?!\d))?")
+_BIS = ("-", "–", "bis", "to", "al", "au", "t/m")
+
+
+def _tage_davor(text, anfang, grenze, d):
+    """(Stelle, [Tage]) vor dem Datum d, die sich Monat und Jahr mit ihm teilen."""
+    tage, erster = [], d
+    while m := _DAVOR.search(text, max(anfang - 25, grenze), anfang):
+        t, wort = int(m["t"]), m["w"]
+        if wort == "," and not tage:  # „Halle 7, 8. Juli“ ist keine Aufzählung, „7, 8 y 9 de julio“ schon
+            break
+        if not 0 < t < erster.day or (erster.day - t > 4 and (wort == "en" or not wort.isalpha())) or erster.day - t > 14:
+            break
+        neu = erster.replace(day=t)
+        tage += _dazwischen(neu, erster, wort)
+        erster, anfang = neu, m.start()
+    return anfang, sorted(tage)
+
+
+def _dazwischen(von, bis, wort):
+    """Die Tage ab `von`, ohne `bis`. Lange Zeiträume sind selten Konzerte an jedem Abend, dort zählt nur der erste."""
+    n = (bis - von).days
+    return [von + timedelta(days=i) for i in range(n if wort in _BIS and n <= 4 else 1)]
+
+
 def _monat(wort):
     return int(wort) if wort.isdecimal() else MONATE.get(wort[:4]) or MONATE[wort[:3]]
 
@@ -348,13 +387,29 @@ def daten_im_text(text, heute):
                 d = _mit_jahr(tag, monat, w and WOCHENTAGE.get(w[1]), heute)
         except (ValueError, KeyError):
             continue
-        if d:
-            raus.append((*m.span(), d, bool(jahr)))
+        if not d:
+            continue
+        a, b = m.span()
+        if g["m6"] or g["m3"]:
+            if g["m6"] and (n := _DANACH.match(text, b)):
+                with contextlib.suppress(ValueError):
+                    letzter = date(int(n["j"]), d.month, int(n["t"])) if n["j"] else d.replace(day=int(n["t"]))
+                    erster = d.replace(year=letzter.year)
+                    if 0 < (letzter - erster).days <= 14:
+                        jahr = n["j"]
+                        raus.append((a, b, erster, bool(jahr)))
+                        raus += [(b, b, x, bool(jahr)) for x in _dazwischen(erster, letzter, n["w"].strip())[1:]]
+                        raus.append((b, n.end(), letzter, bool(jahr)))
+                        continue
+        elif not g["iso"]:
+            stelle, davor = _tage_davor(text, a, raus[-1][1] if raus else 0, d)
+            raus += [(stelle, stelle, x, bool(jahr)) for x in davor]
+        raus.append((a, b, d, bool(jahr)))
     return raus
 
 
 # Zwischen zwei Daten desselben Künstlers: „12.07.2027 20:00 Uhr + Di 13.07.2027“
-_DAZWISCHEN = re.compile(rf"(?:[\s\d:.,;+&/|()–—-]|\b(?:{'|'.join(WOCHENTAGE)}|uhr|h|und|and|y|e|et|en|bis|to)\b)*")
+_DAZWISCHEN = re.compile(rf"(?:[\s\d:.,;+&/|()–—-]|\b(?:{'|'.join(WOCHENTAGE)}|uhr|h|und|and|y|e|et|en|bis|to|al|au|t/m)\b)*")
 
 
 def _reihe(seite, text, alle, i, naehe):
@@ -519,7 +574,12 @@ def funde_festival(text, namen, quelle, heute):
 
 
 def auswerten(html, namen, quelle, heute):
-    """(Funde, Namen ohne Datum, Zahl erkannter kommender Termine beliebiger Künstler).
+    return lies_seite(html, namen, quelle, heute)[:3]
+
+
+def lies_seite(html, namen, quelle, heute):
+    """(Funde, Namen ohne Datum, Zahl erkannter kommender Termine beliebiger Künstler,
+    letzter erkannter Tag oder None, Adresse der nächsten Seite oder "").
 
     Die Zahl ist ein Anhaltspunkt, ob das Programm eine Halle oder ein Portal lesen kann: Veranstaltungen aus JSON-LD
     oder verschiedene Tage im Text, in Skripten und Links, der größte Wert.
@@ -535,9 +595,9 @@ def auswerten(html, namen, quelle, heute):
         if len(s.text()) < 200:  # sonst sähe ein Umbau der Seite aus wie „kein Künstler dabei“
             raise ValueError("Seite zeigt ohne Browser fast keinen Text")
         funde, hinweise = funde_festival(s.text(), namen, quelle, heute)
-        return funde, hinweise, len(funde)
+        return funde, hinweise, len(funde), None, ""
     funde, bekannt = funde_ld(s.ld, namen, quelle, heute)
-    hinweise, gesehen = [], sum(termine_ld(b, heute) for b in s.ld)
+    hinweise, gesehen, letzter = [], sum(termine_ld(b, heute) for b in s.ld), None
     if quelle["portal"]:  # Artikel über einen Künstler nennen ihn immer, dort zählt nur das strukturierte Datum
         text = s.text()
         alle = daten_im_text(text, heute)
@@ -553,7 +613,12 @@ def auswerten(html, namen, quelle, heute):
                     and k not in {f.kuenstler for f in funde}]
         tage = {d for _, _, d, _ in alle}, {d for d, _ in versteckt}
         gesehen = max(gesehen, *(sum(d > heute for d in t) for t in tage))
-    return funde, hinweise, gesehen
+        if not (gesehen or funde or hinweise) and s.skripte and 0 < len(text) < 200:
+            # etwa „One moment, please …“: eine Prüfseite statt des Programms, darf nicht als gelesen gelten
+            raise ValueError("Seite zeigt ohne Browser fast keinen Text")
+        tage_ld = {_tag_ld(e.get("startDate")) for b in s.ld for e in _ld(b)} - {None}
+        letzter = max((d for t in (*tage, tage_ld) for d in t if d > heute), default=None)
+    return funde, hinweise, gesehen, letzter, s.weiter
 
 
 # --- Abrufen ----------------------------------------------------------------------------------------------------
@@ -753,6 +818,46 @@ def quellenliste(R, portale):
     return [q for url, q in raus.items() if isinstance(url, str) and url.startswith("https://")]
 
 
+def _weitere_seiten(q, erste, weiter, namen, n, cache, jetzt, warten, schlafen):
+    """Die übrigen Seiten eines Programms: ([(Funde, Namen ohne Datum, Zahl, letzter Tag)], Wartezeit).
+
+    Nur beim selben Server. Klappt eine nicht, zählt, was bis dahin gelesen ist; der Grund steht in n["text"]."""
+    raus, gesehen, adresse = [], set(), q.get("daten") or q["url"]
+    server = urlsplit(adresse).hostname
+    if n["weiter_pause"] > jetzt.isoformat():
+        n["text"] = "nur die erste Seite gelesen, der Server lehnt weitere ab"
+        return raus, warten
+    n["weiter_pause"] = ""
+    while weiter:
+        try:
+            gesehen.add(adresse)
+            adresse = urldefrag(urljoin(adresse, weiter))[0]
+            if urlsplit(adresse).hostname != server or adresse in gesehen:
+                break
+            if len(gesehen) >= MAX_SEITEN:
+                n["text"] = f"nur die ersten {MAX_SEITEN} Seiten gelesen"
+                break
+            schlafen(warten)
+            code, k, inhalt, warten = abrufen(adresse, cache, {})
+            if code != 200:
+                raise NichtErlaubt(f"HTTP {code}", code)
+            *teil, weiter = lies_seite(inhalt.decode("utf-8", "replace"), namen, q, jetzt.date())
+            if teil == (raus or [erste])[-1]:  # manche Seiten verlinken endlos weiter und zeigen immer dasselbe
+                n["text"] = f"nur {anzahl_seiten(len(gesehen))} gelesen, die nächste zeigt dasselbe"
+                break
+            raus.append(teil)
+        except Exception as e:  # die Funde der ersten Seiten bleiben gültig
+            n["text"] = f"nur {anzahl_seiten(len(gesehen))} gelesen ({sauber(e) or type(e).__name__})"
+            if getattr(e, "code", 0) in PAUSE:
+                n["weiter_pause"] = (jetzt + timedelta(days=PAUSE[e.code])).isoformat()
+            break
+    return raus, warten
+
+
+def anzahl_seiten(n):
+    return "die erste Seite" if n == 1 else f"die ersten {n} Seiten"
+
+
 def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep):
     """Alle Quellen eines Servers nacheinander: {url: Eintrag für den Zwischenspeicher}.
 
@@ -791,9 +896,21 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep):
                     html = inhalt.decode(art, "replace")
                 except LookupError:
                     html = inhalt.decode("utf-8", "replace")
-                funde, hinweise, gesehen = auswerten(html, namen, q, jetzt.date())
-                n.update(ok=True, inhalt_ok=True, funde=[asdict(f) for f in funde], hinweise=hinweise, termine=gesehen,
-                         etag=k.get("ETag") or "", geaendert=k.get("Last-Modified") or "")
+                funde, hinweise, gesehen, letzter, weiter = lies_seite(html, namen, q, jetzt.date())
+                n.update(ok=True, inhalt_ok=True, etag=k.get("ETag") or "", geaendert=k.get("Last-Modified") or "")
+                if q["portal"] and weiter:
+                    # Die erste Seite sagt nichts darüber, ob sich die übrigen geändert haben: immer ganz lesen
+                    n.update(etag="", geaendert="", weiter_pause=a.get("weiter_pause", ""))
+                    mehr, warten = _weitere_seiten(q, [funde, hinweise, gesehen, letzter], weiter, namen, n, cache,
+                                                   jetzt, warten, schlafen)
+                    for f2, h2, g2, l2 in mehr:
+                        bekannt = {s for f in funde for s in f.schluessel()}
+                        funde += [f for f in f2 if bekannt.isdisjoint(f.schluessel())]
+                        hinweise, gesehen = hinweise + h2, gesehen + g2
+                        letzter = max(filter(None, (letzter, l2)), default=None)
+                    hinweise = sorted(set(hinweise) - {f.kuenstler for f in funde})
+                n.update(funde=[asdict(f) for f in funde], hinweise=hinweise, termine=gesehen,
+                         letzter=letzter.isoformat() if letzter else "")
             else:
                 n["text"], ablehnung = f"Seite antwortet mit HTTP {code}", code
         except NichtErlaubt as e:

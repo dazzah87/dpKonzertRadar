@@ -255,6 +255,26 @@ class Auswerten(unittest.TestCase):
                   "<p>Stand: 01.04.2027</p><p>12.07. Maluma</p>"):
             self.assertEqual([f.datum for f in self.funde(t)[0]], ["2027-07-12"], t)
 
+    def test_mehrere_tage_mit_einem_monat(self):
+        for t in ("7. und 8. Juli 2027", "7. bis 8. Juli 2027", "del 7 al 8 de jul. 2027", "7 y 8 de julio de 2027",
+                  "7 - 8 Jul 2027", "07./08.07.2027", "07.-08.07.2027", "7 & 8 July 2027", "7 et 8 juillet 2027",
+                  "July 7 - 8, 2027", "Mi 7. + Do 8. Juli 2027", "del 7 al 8 de jul. 21:00h", "July 7-8", "7 en 8 juli 2027"):
+            for html in (f"<li>{t} <b>Maluma</b></li>", f"<li><b>Maluma</b> {t}</li>"):
+                self.assertEqual([f.datum for f in self.funde(html)[0]], ["2027-07-07", "2027-07-08"], html)
+        for t, tage in (("del 26 al 28 de julio 2027", "26 27 28"), ("7, 8 y 9 de julio 2027", "07 08 09"),
+                        ("7 y 14 de julio 2027", "07 14"), ("1. bis 14. Juli 2027", "01 14")):
+            self.assertEqual([f.datum[8:] for f in self.funde(f"<li>Maluma {t}</li>")[0]], tage.split(), t)
+
+    def test_zahl_vor_dem_datum_ist_kein_tag(self):
+        for t in ("Saal 2 - 14. Juli 2027", "Halle 7, 14. Juli 2027", "20:00 - 14. Juli 2027", "£7 - 14 July 2027",
+                  "19 - 14. Juli 2027", "14 July 2027 - 20 Uhr", "July 14 - 8pm", "July 14 - 18:00"):
+            self.assertEqual([f.datum for f in self.funde(f"<li>Maluma {t}</li>")[0]], ["2027-07-14"], t)
+
+    def test_mehrere_tage_bleiben_beim_eigenen_eintrag(self):
+        html = "<li>del 5 al 6 de jul. 2027 Abba</li><li>del 7 al 8 de jul. 2027 Maluma</li><li>9 y 10 jul 2027 Queen</li>"
+        self.assertEqual([f.datum for f in self.funde(html)[0]], ["2027-07-07", "2027-07-08"])
+        self.assertEqual(self.funde("<li>del 7 al 8 de jul. 2027 Maluma, abgesagt</li>")[0], [])
+
     def test_programm_in_skripten(self):
         def satz(titel, tag, **mehr):
             return {"id": 1, "start_time": tag, "presale_date": "2027-06-01T10:00", "title": titel,
@@ -525,6 +545,58 @@ class Abrufen(Basis):
         self.assertEqual((a["funde"][0]["datum"], a["funde"][0]["url"]), ("2027-07-12", HALLE["url"]))
         self.assertNotIn(HALLE["url"], self.abrufe)
 
+    def mehrseitig(self, zwei):
+        weiter = '<link rel="next" href="/programm/2" />'
+        self.seiten[HALLE["url"]] = (200, {"ETag": "a"}, weiter + "<p>1.8.2027 Abba</p>")
+        self.seiten[HALLE["url"] + "/2"] = zwei
+        self.seiten[HALLE["url"] + "/3"] = "<p>3.9.2027 Queen</p>"
+
+    def test_programm_auf_mehreren_seiten(self):
+        self.mehrseitig('<div data-next-page="https://halle.de/programm/3"><p>2.8.2027 Maluma</p></div>')
+        self.assertIn("2.8.2027", self.lauf([])[1])
+        self.assertIn("3 kommende Termine\n", self.aufruf("quellen")[1])
+        self.assertEqual([u for u in self.abrufe if "programm" in u], [HALLE["url"] + x for x in ("", "/2", "/3")])
+
+    def test_weitere_seite_zeigt_dasselbe(self):
+        for x in ("", "/2", "/3"):
+            self.seiten[HALLE["url"] + x] = f'<link rel="next" href="/programm/{int(x[1:] or 1) + 1}" /><p>1.8.2027 Abba</p>'
+        self.lauf([])
+        self.assertIn("1 kommendes Datum, bis 1.8.2027, nur die erste Seite gelesen, die nächste", self.aufruf("quellen")[1])
+        self.assertNotIn(HALLE["url"] + "/3", self.abrufe)
+
+    def test_weitere_seiten_enden(self):
+        for ziel in ("https://andere.de/2", "/programm", "#", ""):
+            self.seiten[HALLE["url"]] = f'<a rel="next" href="{ziel}">x</a><p>1.8.2027 Maluma</p>'
+            self.abrufe.clear()
+            q = {**HALLE, "halle": True, "portal": True, "grund": ""}
+            (a,) = live.pruefe([q], {"maluma": "Maluma"}, {}, JETZT).values()
+            self.assertEqual((a["ok"], a["text"], self.abrufe.count(HALLE["url"]), len(self.abrufe)), (True, "", 1, 2))
+
+    def test_quellen_zeigt_nur_zum_teil_gelesene(self):
+        self.seiten[HALLE["url"]] = (200, {"ETag": "a"}, "1.6.2027 Abba 2.6.2027 Queen 3.6.2027 Kiss")
+        self.lauf([])
+        soll = "können fehlen: 1\n  Halle X: 3 kommende Termine, bis 3.6.2027\n"
+        self.assertIn(soll, self.aufruf("quellen")[1])
+        self.jetzt = datetime(2027, 5, 2)
+        self.seiten[HALLE["url"]] = (304, {}, "")
+        self.lauf([])
+        self.assertIn(soll, self.aufruf("quellen")[1])
+
+    def test_weitere_seite_abgelehnt(self):
+        self.mehrseitig((403, {}, ""))
+        self.lauf([])
+        self.assertRegex(self.aufruf("quellen")[1], r"Nur zum Teil.*: 1\n  Halle X.*nur die erste Seite gelesen")
+        self.jetzt = datetime(2027, 5, 7)  # die Ablehnung gilt, die erste Seite wird weiter gelesen
+        self.lauf([])
+        self.assertEqual([self.abrufe.count(HALLE["url"] + x) for x in ("", "/2")], [2, 1])
+        self.jetzt = datetime(2027, 5, 9)
+        self.lauf([])
+        self.assertEqual(self.abrufe.count(HALLE["url"] + "/2"), 2)
+
+    def test_pruefseite_gilt_nicht_als_gelesen(self):
+        self.seiten[HALLE["url"]] = "<script>setTimeout(1)</script><title>One moment, please...</title>"
+        self.assertIn("fehlgeschlagen: 1", self.lauf([])[1])
+
     def test_pause_nach_ablehnung(self):
         self.seiten[HALLE["url"]] = (403, {}, "")
         self.assertIn("fehlgeschlagen: 1", self.lauf([])[1])
@@ -548,7 +620,7 @@ class Abrufen(Basis):
         self.assertEqual(self.abrufe.count(HALLE["url"]), 2)
 
     def test_quellen_zeigt_ob_termine_lesbar_sind(self):
-        self.seiten[HALLE["url"]] = (200, {"ETag": "a"}, "1.6.2027 Abba 2.6.2027 Queen 3.6.2027 Kiss")
+        self.seiten[HALLE["url"]] = (200, {"ETag": "a"}, "1.6.2027 Abba 2.6.2027 Queen 3.9.2027 Kiss")
         self.lauf([])
         self.assertIn("Termine erkannt: 1\n  Halle X: 3 kommende", self.aufruf("quellen")[1])
         self.jetzt = datetime(2027, 5, 2)
