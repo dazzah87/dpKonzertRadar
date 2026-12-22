@@ -21,10 +21,11 @@ import unicodedata
 import urllib.request
 from dataclasses import asdict
 from datetime import date, datetime, timedelta, timezone
+from http.client import HTTPException
 
 import konzertradar_live as live
 
-__version__ = "1.2.0"
+__version__ = "1.2.1"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 TIMEOUT = 15
@@ -169,7 +170,7 @@ def _lies(quelle, name):
         else:
             with open(ort, encoding="utf-8") as f:
                 daten = json.load(f)
-    except (OSError, ValueError) as e:  # URLError ist ein OSError, JSONDecodeError ein ValueError
+    except (OSError, ValueError, HTTPException) as e:  # auch URLError und JSONDecodeError
         raise Fehler(f"{ort} nicht lesbar ({e})") from e
     if not isinstance(daten, dict):
         raise Fehler(f"{ort}: oberste Ebene muss ein Objekt sein")
@@ -229,6 +230,13 @@ def lies_status():
         raise Fehler(f"{status_pfad()} nicht lesbar ({e}). Zum Neuanfang die Datei löschen.") from e
 
 
+def _wie_ordner(f):
+    """Als root angelegte Dateien dem Besitzer des Ordners geben, sonst kann der Dienst sie nicht mehr lesen."""
+    if hasattr(os, "fchown") and os.geteuid() == 0:
+        o = os.stat(os.path.dirname(status_pfad()))
+        os.fchown(f.fileno(), o.st_uid, o.st_gid)
+
+
 def schreibe_status(d):
     """Erst daneben schreiben, dann ersetzen: ein Abbruch hinterlässt nie eine halbe Datei."""
     pfad = status_pfad()
@@ -236,6 +244,7 @@ def schreibe_status(d):
         os.makedirs(os.path.dirname(pfad), mode=0o700, exist_ok=True)
         with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=os.path.dirname(pfad), delete=False) as f:
             json.dump(d, f, ensure_ascii=False)
+            _wie_ordner(f)
         os.replace(f.name, pfad)
     except OSError as e:
         raise Fehler(f"{pfad} nicht geschrieben ({e})") from e
@@ -251,7 +260,9 @@ def sperre():
         return
     try:
         os.makedirs(os.path.dirname(status_pfad()), mode=0o700, exist_ok=True)
-        f = open(status_pfad() + ".lock", "w")
+        # Keinem Verweis folgen: root würde sonst eine fremde Datei öffnen und verschenken
+        f = open(os.open(status_pfad() + ".lock", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "w")
+        _wie_ordner(f)
     except OSError as e:
         raise Fehler(f"{status_pfad()} nicht beschreibbar ({e})") from e
     with f:
@@ -408,11 +419,12 @@ def details(R, e):
     return z
 
 
-def als_json(R, termine):
+def als_json(R, termine, k=None):
     """Für Skripte: die Termine wie in den Daten, dazu Name des Künstlers und aufgelöste Belege."""
     return json.dumps({"stand": R.stand and R.stand.isoformat(), "termine": [
         {**e, "kuenstler_name": R.name(e["kuenstler"]), "belege": R.quellen(e)} for e in termine
-    ], "live": [asdict(f) for f in nur_live(R)], "hinweise": R.hinweise, "quellen": R.bericht},
+    ], "live": [asdict(f) for f in nur_live(R) if not k or f.kuenstler == k],
+        "hinweise": [h for h in R.hinweise if not k or h["kuenstler"] == k], "quellen": R.bericht},
         ensure_ascii=False, indent=1)
 
 
@@ -447,7 +459,7 @@ def cmd_termine(R, args):
             pruefe_live(R, lies_config(), status)
             schreibe_status(status)
     if args.json:
-        return als_json(R, L)
+        return als_json(R, L, kuenstler_schluessel(R, args))
     # Land und Stufe sind bei Live-Funden oft unbekannt, deshalb filtert dort nur der Künstler
     block = live_block(R, kuenstler_schluessel(R, args))
     if not L:
@@ -586,11 +598,26 @@ def altes_konzert(f, gesehen):
     return f.geschaetzt and f"{f.kuenstler}|{int(f.datum[:4]) - 1}{f.datum[4:]}" in gesehen
 
 
+def melde_kaputten_status(cfg, fehler):
+    """Ohne lesbares Gedächtnis läuft keine Prüfung mehr. Einmal Bescheid geben; das merkt sich eine Datei daneben."""
+    merker = status_pfad() + ".gemeldet"
+    if not os.path.exists(merker):
+        sende(cfg, "Konzert-Radar gestört", f"Es läuft keine Prüfung mehr: {fehler}")
+        with contextlib.suppress(OSError):  # dann kommt die Nachricht eben noch einmal
+            open(merker, "x").close()
+
+
 def cmd_wache(args):
     """Ein Lauf für den Zeitgeber: prüfen, neue Tourdaten melden, merken."""
     cfg = lies_config_push()
     with sperre():
-        status = lies_status()
+        try:
+            status = lies_status()
+        except Fehler as e:
+            melde_kaputten_status(cfg, e)
+            raise
+        with contextlib.suppress(OSError):
+            os.remove(status_pfad() + ".gemeldet")
         try:
             R = lade(args)
             pruefe_live(R, cfg, status)
@@ -599,10 +626,14 @@ def cmd_wache(args):
         except Fehler as e:
             status["stoerungen"] = status.get("stoerungen", 0) + 1
             schreibe_status(status)
-            if status["stoerungen"] == STOERUNG_AB:
-                sende(cfg, "Konzert-Radar gestört", f"{STOERUNG_AB} Prüfungen in Folge sind fehlgeschlagen: {e}")
+            # Klappt das Senden nicht (Netz weg), versucht es der nächste Lauf wieder
+            if status["stoerungen"] >= STOERUNG_AB and not status.get("stoerung_gemeldet"):
+                sende(cfg, "Konzert-Radar gestört",
+                      f"{status['stoerungen']} Prüfungen in Folge sind fehlgeschlagen: {e}")
+                status["stoerung_gemeldet"] = True
+                schreibe_status(status)
             raise
-        status["stoerungen"] = 0
+        status["stoerungen"], status["stoerung_gemeldet"] = 0, False
         erster = "gesehen" not in status
         gesehen = status.setdefault("gesehen", {})
         funde = belegte_funde(R) + nur_live(R)

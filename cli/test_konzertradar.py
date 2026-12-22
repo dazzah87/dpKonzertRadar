@@ -11,7 +11,9 @@ import tempfile
 import unittest
 from datetime import date, datetime
 from email.message import Message
+from http.client import IncompleteRead
 from unittest import mock
+from urllib.error import URLError
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HIER, os.path.join(os.path.dirname(HIER), "tools")]
@@ -135,6 +137,12 @@ class Termine(Basis):
         d = json.loads(self.lauf([termin()], "--json")[1])
         self.assertEqual(d["stand"], "2027-05-01")
         self.assertEqual(d["termine"][0]["belege"][0]["url"], "https://lv.de/")
+
+    def test_json_filtert_auch_live_funde(self):
+        self.seiten[HALLE["url"]] = ld() + "<p>A.R. Rahman kommt</p>"
+        for k, funde, hinweise in (("maluma", 1, 0), ("rahman", 0, 1)):
+            d = json.loads(self.lauf([], "-k", k, "--json")[1])
+            self.assertEqual((len(d["live"]), len(d["hinweise"])), (funde, hinweise), k)
 
     def test_details_nur_https_und_wiederverkauf(self):
         L = [termin(tickets=[{"name": "viagogo", "url": "https://v.de/", "wiederverkauf": True},
@@ -303,6 +311,37 @@ class Auswerten(unittest.TestCase):
         self.assertEqual(n(ld(datum="2027-04-30", endDate="2027-05-02")), 1)
         self.assertEqual(n(ld() + "<p>1.6.2027 A</p><p>2.6.2027 B</p>"), 2)
 
+    def test_mehrere_termine_eines_kuenstlers(self):
+        tage = ["2027-07-12", "2027-07-13"]
+        for t in ("Maluma 12.07.2027 + 13.07.2027 Zusatzkonzert", "Maluma 12.07. und 13.07.2027",
+                  "Mo 12.07.2027, 20:00 Uhr | Di 13.07.2027, 20:00 Uhr Maluma",
+                  "Maluma <time>12.07.2027</time> <time>13.07.2027</time>",
+                  ld(datum="2027-07-12") + "Maluma 12.07.2027, 13.07.2027"):
+            self.assertEqual([f.datum for f in self.funde(f"<li>{t}</li><li>14.07.2027 Abba</li>")[0]], tage, t)
+        # Nur der ausgezeichnete Termin stand bisher da, der zweite Eintrag ging verloren
+        funde, _ = self.funde(ld(datum="2027-07-12") + "<li>Maluma 12.07.2027</li><li>Maluma 13.07.2027</li>")
+        self.assertEqual([(f.datum, f.sicher) for f in funde], [(tage[0], True), (tage[1], False)])
+        funde, _ = self.funde('<li>Maluma 12.07.2027</li><a href="/maluma-13-07-2027">x</a>')
+        self.assertEqual([f.datum for f in funde], tage)
+
+    def test_jahr_der_reihe_ueber_silvester(self):
+        self.assertEqual([f.datum for f in self.funde("Maluma 30.12. und 02.01.2028")[0]], ["2027-12-30", "2028-01-02"])
+
+    def test_verworfenes_kommt_nicht_ueber_den_text(self):
+        for html in (ld(land="CO"), ld(eventStatus="https://schema.org/EventCancelled")):
+            self.assertEqual(self.funde(html + "<li>Maluma 01.07.2027</li>"), ([], []), html)
+
+    def test_mitternacht_in_utc(self):
+        for d, soll in (("2027-06-30T22:00:00Z", "2027-07-01"), ("2027-07-01T20:00:00+01:00", "2027-07-01"),
+                        ("2027-07-01", "2027-07-01")):
+            self.assertEqual([f.datum for f in self.funde(ld(datum=d))[0]], [soll], d)
+
+    def test_party_ist_nicht_sicher(self):
+        for name, sicher in (("Maluma Party – Reggaeton", False), ("Tribute to Maluma", False),
+                             ("Maluma-Partynacht", False), ("Maluma: Loco X Volver World Tour", True)):
+            (f,), _ = self.funde(ld(name=name))
+            self.assertEqual((f.sicher, "bitte prüfen" in f.info), (sicher, not sicher), name)
+
     def test_text_ohne_datum_ist_nur_hinweis(self):
         self.assertEqual(self.funde("<p>Maluma kommt</p>"), ([], ["maluma"]))
         self.assertEqual(self.funde("<script>var a='Maluma'</script>"), ([], []))
@@ -330,6 +369,55 @@ class Abrufen(Basis):
         self.assertNotIn(HALLE["url"], self.abrufe)
         self.seiten["https://halle.de/robots.txt"] = (503, {}, "")
         self.assertIn("nicht lesbar", self.grund())
+
+    def test_robots_regeln(self):
+        for text, pfad, erlaubt in (
+                ("User-agent: *\nDisallow: /*/events", "/de/events", False),
+                ("User-agent: *\nDisallow: /*/events", "/events", True),
+                ("User-agent: *\nDisallow: /*?q=", "/x?a=1&q=2", True),
+                ("User-agent: *\nDisallow: /*?q=", "/x?q=2", False),
+                ("User-agent: *\nDisallow: /*.pdf$", "/a.pdf", False),
+                ("User-agent: *\nDisallow: /*.pdf$", "/a.pdf?x", True),
+                ("User-agent: *\nDisallow: /$", "/", False),
+                ("User-agent: *\nDisallow: /$", "/a", True),
+                ("User-agent: *\nAllow: /\nDisallow: /de/", "/de/x", False),
+                ("User-agent: *\nDisallow: /de/\nAllow: /de/x", "/de/x", True),
+                ("User-agent: *\nDisallow: /a\nAllow: /a", "/a", True),
+                ("User-agent: *\nDisallow: /köln", "/k%C3%B6ln", False),
+                ("User-agent: *\nDisallow:", "/x", True),
+                ("User-agent: a\nUser-agent: *\n\nDisallow: / # alles", "/x", False),
+                ("User-agent: googlebot\nDisallow: /", "/x", True),
+                ("User-agent: *\nDisallow: /\nUser-agent: Konzertradar-CLI\nAllow: /", "/x", True),
+                ("", "/x", True)):
+            self.assertIs(live.Regeln(text).erlaubt("https://halle.de" + pfad), erlaubt, (text, pfad))
+        self.assertEqual(live.Regeln("User-agent: *\nCrawl-delay: 10").warten, 10)
+        self.seiten["https://halle.de/robots.txt"] = "\ufeffUser-agent: *\nDisallow: /"
+        self.assertIn("verbietet", self.grund())
+
+    def pruefe_drei(self, alt, jetzt=JETZT):
+        self.abrufe.clear()
+        quellen = [{**HALLE, "url": f"https://halle.de/{i}", "halle": True, "portal": True} for i in range(3)]
+        return live._pruefe_server(quellen, {"maluma": "Maluma"}, alt, jetzt, lambda s: None)
+
+    def test_auch_fehler_nur_einmal_je_stunde(self):
+        alt = self.pruefe_drei({})  # überall 404
+        self.assertEqual(len(self.abrufe), 4)
+        self.pruefe_drei(alt, JETZT.replace(minute=59))
+        self.assertEqual(self.abrufe, [])
+        self.pruefe_drei(alt, JETZT.replace(hour=13))
+        self.assertEqual(len(self.abrufe), 4)
+
+    def test_ablehnung_gilt_fuer_den_ganzen_server(self):
+        for adresse, abrufe in (("https://halle.de/0", 2), ("https://halle.de/robots.txt", 1)):
+            self.seiten = {adresse: (403, {}, "")}
+            alt = self.pruefe_drei({})
+            self.assertEqual(len(self.abrufe), abrufe, adresse)
+            self.assertTrue(all("Pause 7 Tage" in a["text"] for a in alt.values()))
+            alt.pop("https://halle.de/2")  # neue Quelle beim selben Server
+            self.pruefe_drei(alt, datetime(2027, 5, 7))
+            self.assertEqual(self.abrufe, [])
+            self.pruefe_drei(alt, datetime(2027, 5, 9))
+            self.assertTrue(self.abrufe)
 
     def test_weiterleitung_auf_gesperrte_seite(self):
         self.seiten[HALLE["url"]] = (302, {"Location": "https://www.eventim.de/x"}, "")
@@ -414,9 +502,24 @@ class Abrufen(Basis):
         antwort = json.dumps({"_embedded": {"events": events}})
         with mock.patch.object(live, "http", return_value=(200, {}, antwort.encode())):
             self.assertEqual(len(live.ticketmaster({"maluma": "Maluma"}, "k", JETZT)), 1)
+        antwort = json.dumps({"_embedded": {"events": [e(wer="A.R. Rahman"), e(wer="AR Rahman Tribute")]}})
+        with mock.patch.object(live, "http", return_value=(200, {}, antwort.encode())):
+            self.assertEqual(len(live.ticketmaster({"rahman": "A. R. Rahman"}, "k", JETZT, lambda s: None)), 1)
         with mock.patch.object(live, "http", return_value=(429, {}, b"")), self.assertRaises(OSError) as c:
             live.ticketmaster({"maluma": "Maluma"}, "geheim", JETZT)
         self.assertNotIn("geheim", str(c.exception))
+
+
+class Netzfehler(unittest.TestCase):
+    def test_jeder_fehler_wird_oserror(self):
+        for fehler in (URLError("weg"), IncompleteRead(b""), TimeoutError()):
+            with mock.patch.object(live, "_oeffner") as o:
+                o.open.side_effect = fehler
+                for aufruf in (lambda: live.http("https://halle.de/"),
+                               lambda: live.push("https://discord.com/api/webhooks/1/a", "T", "x")):
+                    self.assertRaises(OSError, aufruf)
+            with mock.patch.object(kr.urllib.request, "urlopen", side_effect=fehler):
+                self.assertRaises(kr.Fehler, kr._lies, "https://halle.de", "x.json")
 
 
 class Packen(unittest.TestCase):
@@ -492,12 +595,37 @@ class Wache(Basis):
             self.assertEqual(self.aufruf("wache", "--daten", self.pfad("nix"))[0], 1)
         self.assertEqual([g[1] for g in self.gesendet[1:]], ["Konzert-Radar gestört"])
 
+    def test_stoerung_wird_nachgeholt(self):
+        self.lauf([], "wache")
+        with mock.patch.object(live, "push", side_effect=OSError("weg")):
+            for _ in range(5):
+                self.aufruf("wache", "--daten", self.pfad("nix"))
+        for _ in range(3):
+            self.aufruf("wache", "--daten", self.pfad("nix"))
+        self.assertEqual([g[1] for g in self.gesendet[1:]], ["Konzert-Radar gestört"])
+        self.lauf([], "wache")  # wieder in Ordnung: die nächste Störung zählt neu
+        for _ in range(4):
+            self.aufruf("wache", "--daten", self.pfad("nix"))
+        self.assertEqual(len(self.gesendet), 3)
+
     def test_kaputter_status_meldet_nicht_alles_neu(self):
         self.lauf([], "wache")
-        with open(kr.status_pfad(), "w") as f:
-            f.write("{")
-        self.assertEqual(self.lauf([termin()], "wache")[0], 1)
-        self.assertEqual(len(self.gesendet), 1)
+        with open(kr.status_pfad()) as f:
+            gut = f.read()
+        for inhalt, code, nachrichten in (("{", 1, 2), ("{", 1, 2), (gut, 0, 2), ("{", 1, 3)):
+            with open(kr.status_pfad(), "w") as f:
+                f.write(inhalt)
+            self.assertEqual(self.lauf([], "wache")[0], code)
+            self.assertEqual(len(self.gesendet), nachrichten)
+        self.assertEqual(self.gesendet[1][1], "Konzert-Radar gestört")
+
+    @unittest.skipUnless(hasattr(os, "geteuid") and os.geteuid() == 0, "nur als root")
+    def test_root_nimmt_dem_dienst_den_status_nicht_weg(self):
+        os.makedirs(self.pfad("status"))
+        os.chown(self.pfad("status"), 65534, 65534)
+        self.lauf([], "wache")
+        for name in ("status.json", "status.json.lock"):
+            self.assertEqual(os.stat(os.path.join(self.pfad("status"), name)).st_uid, 65534, name)
 
     def test_einrichten(self):
         os.remove(self.pfad("config.ini"))

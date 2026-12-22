@@ -18,7 +18,7 @@ Braucht nur Python ab 3.9, keine weiteren Pakete.
    Das Skript fragt nach der Webhook-Adresse, schickt eine Testnachricht und startet die erste Prüfung.
 3. In der Discord-App für den Kanal die Benachrichtigungen auf „Alle Nachrichten“ stellen, sonst bleibt das Handy still.
 
-Danach läuft die Prüfung viermal am Tag, auch nach einem Neustart. Dazwischen belegt das Programm keinen Speicher. Schlagen vier Prüfungen in Folge fehl, kommt einmal eine Nachricht.
+Danach läuft die Prüfung viermal am Tag, auch nach einem Neustart. Dazwischen belegt das Programm keinen Speicher. Schlagen vier Prüfungen in Folge fehl oder ist die Statusdatei kaputt, kommt einmal eine Nachricht.
 
 | Aufgabe | Befehl |
 | --- | --- |
@@ -56,7 +56,7 @@ Ein neues Tourdatum kommt auf drei Wegen herein:
 
 Songkick, Bandsintown, AXS, Ticketmaster, Live Nation und setlist.fm verbieten automatische Abfragen in ihren Nutzungsbedingungen (gelesen am 22.12.2026). Eventim und einige andere fragt das Programm vorsorglich nicht ab, weil die Erlaubnis nicht geklärt ist. Bei diesen Seiten hilft nur Weg 2.
 
-Außerdem beachtet das Programm die robots.txt jeder Seite, gibt sich nicht als Browser aus, ruft jede Adresse höchstens einmal pro Stunde ab und macht Pause, wenn eine Seite ablehnt. Seiten, die ihren Inhalt erst im Browser nachladen, kann es nicht auswerten.
+Außerdem beachtet das Programm die robots.txt jeder Seite, gibt sich nicht als Browser aus, ruft jede Adresse höchstens einmal pro Stunde ab (auch nach einem Fehler) und macht bei allen Adressen eines Servers Pause, wenn er ablehnt. Seiten, die ihren Inhalt erst im Browser nachladen, kann es nicht auswerten.
 
 ## Entwickeln
 
