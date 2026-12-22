@@ -615,6 +615,164 @@
    ]
   },
   {
+   "kategorie": "Große Hallen in weiteren EU-Städten",
+   "art": "halle",
+   "hinweis": "Eigener Spielplan je Halle.",
+   "eintraege": [
+    {
+     "name": "Unipol Forum Mailand",
+     "url": "https://www.unipolforum.it/",
+     "notiz": "in Assago",
+     "stadt": "Mailand",
+     "land": "Italien",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Unter den Konzerten auf der Startseite stand kein Termin der Künstler."
+    },
+    {
+     "name": "Wiener Stadthalle",
+     "url": "https://www.stadthalle.com/en/events/all-events",
+     "stadt": "Wien",
+     "land": "Österreich",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "MEO Arena Lissabon",
+     "url": "https://arena.meo.pt/en/full-agenda",
+     "stadt": "Lissabon",
+     "land": "Portugal",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Stockholm Live",
+     "url": "https://stockholmlive.com/en/events/",
+     "notiz": "Avicii Arena, Strawberry Arena und 3Arena",
+     "stadt": "Stockholm",
+     "land": "Schweden",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Royal Arena Kopenhagen",
+     "url": "https://www.royalarena.dk/",
+     "stadt": "Kopenhagen",
+     "land": "Dänemark",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Tauron Arena Krakau",
+     "url": "https://www.tauronarenakrakow.pl/en/events/",
+     "stadt": "Krakau",
+     "land": "Polen",
+     "daten": "https://www.tauronarenakrakow.pl/wp-json/tribe/events/v1/events?per_page=50",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "MVM Dome Budapest",
+     "url": "https://mvm-dome.hu/hu/events",
+     "stadt": "Budapest",
+     "land": "Ungarn",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    }
+   ]
+  },
+  {
+   "kategorie": "Stadien",
+   "art": "halle",
+   "hinweis": "Für Künstler, die eher Stadien als Hallen füllen.",
+   "eintraege": [
+    {
+     "name": "Merkur Spiel-Arena Düsseldorf",
+     "url": "https://www.merkur-spiel-arena.de/events-tickets/eventkalender",
+     "daten": "https://www.merkur-spiel-arena.de/events-tickets/eventkalender/dates",
+     "stadt": "Düsseldorf",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "RheinEnergieStadion Köln",
+     "url": "https://www.rheinenergiestadion.de/",
+     "stadt": "Köln",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Veltins-Arena Gelsenkirchen",
+     "url": "https://veltins-arena.de/events/",
+     "stadt": "Gelsenkirchen",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Tottenham Hotspur Stadium London",
+     "url": "https://www.tottenhamhotspurstadium.com/whats-on",
+     "notiz": "Arijit Singh 2025",
+     "stadt": "London",
+     "land": "Großbritannien",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    }
+   ]
+  },
+  {
+   "kategorie": "Festivals",
+   "art": "festival",
+   "hinweis": "Künstler stehen manchmal in einem Line-up, ohne dass eine Tour angekündigt ist.",
+   "eintraege": [
+    {
+     "name": "splash! Festival",
+     "url": "https://splash-festival.de/en/lineup",
+     "datum_iso": "2027-07-08",
+     "datum_bis": "2027-07-10",
+     "notiz": "Hip-Hop, Ferropolis bei Dessau",
+     "stadt": "Gräfenhainichen",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Auf der Festivalseite für 2027 stand keiner der Künstler."
+    },
+    {
+     "name": "Summerjam",
+     "url": "https://summerjam.de/en/artists-2027/",
+     "datum_iso": "2027-07-02",
+     "datum_bis": "2027-07-04",
+     "notiz": "Reggae und Hip-Hop, Fühlinger See",
+     "stadt": "Köln",
+     "land": "Deutschland",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Auf der Festivalseite für 2027 stand keiner der Künstler."
+    },
+    {
+     "name": "Openair Frauenfeld",
+     "url": "https://openair-frauenfeld.ch/en/",
+     "datum_iso": "2027-07-08",
+     "datum_bis": "2027-07-10",
+     "notiz": "Hip-Hop, bei Zürich",
+     "stadt": "Frauenfeld",
+     "land": "Schweiz",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Das Line-up für 2027 war noch nicht veröffentlicht."
+    },
+    {
+     "name": "Mad Cool",
+     "url": "https://madcoolfestival.es/line-up",
+     "datum_iso": "2027-07-07",
+     "datum_bis": "2027-07-10",
+     "notiz": "Rock und Pop",
+     "stadt": "Madrid",
+     "land": "Spanien",
+     "geprueft": "2026-12-22",
+     "ergebnis": "Auf der Festivalseite für 2027 stand keiner der Künstler."
+    }
+   ]
+  },
+  {
    "kategorie": "Fan- und Künstlershops",
    "art": "shop",
    "eintraege": [

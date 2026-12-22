@@ -2,6 +2,12 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst.
 
+## 1.4.0
+
+- Festivals: Steht einer der Künstler im Line-up von splash!, Openair Frauenfeld, Summerjam oder Mad Cool, kommt eine Nachricht.
+- Neue Hallen und Stadien, unter anderem in Wien, Lissabon, Stockholm, Krakau, Budapest, Düsseldorf, Köln und London.
+- Ungarische Datumsangaben wie „2027. 03. 09.“ werden richtig gelesen.
+
 ## 1.3.3
 
 - „sudo konzertradar update“ zeigt am Anfang die aktuelle Version und am Ende, welche neue Version erfolgreich installiert wurde.

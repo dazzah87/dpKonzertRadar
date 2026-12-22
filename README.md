@@ -15,7 +15,7 @@ In [`cli/`](cli/README.md) liegt ein eigenes Programm: `python3 cli/konzertradar
 ## Aktualisieren
 
 - `data/kuenstler.json`: Künstlerliste mit Presale-Tipps und geprüften Quellen. Künstler hinzufügen oder entfernen, ohne den Code anzufassen.
-- `data/portale.json`: Ticketportale, Veranstalter und Hallen mit Stadt, Land und Datum der letzten Prüfung.
+- `data/portale.json`: Ticketportale, Veranstalter, Hallen, Stadien und Festivals mit Stadt, Land und Datum der letzten Prüfung.
 - `data/termine.json`: Termine mit Belegen und Ticketlinks.
 - `data/aenderungen.json`: Änderungsprotokoll und Datum der letzten Prüfung.
 - `feed.xml`: RSS-Feed der Änderungen, erzeugt mit `python3 tools/feed.py` nach jeder Prüfung. Mit einer Feed-App abonnieren, um bei neuen Terminen Bescheid zu bekommen.

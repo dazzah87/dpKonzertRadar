@@ -30,10 +30,11 @@ ROTATION = {
     3: {"halle:de"},
     4: {"halle:ausland"},
     5: {"ausland", "international"},
-    6: {"shop"},
+    6: {"shop", "festival"},
 }
-# Nur am Sonntag zusätzlich von Hand: Festival-Line-ups und Musik-News (keine festen Adressen)
-EXTRA = {6: "Festival-Line-ups (Lollapalooza Berlin, Splash, Summerjam, Primavera Sound, Mad Cool) und Musik-News"}
+# Nur am Sonntag zusätzlich per Websuche: Festivals, deren Seite Programme verbietet oder nicht lesbar ist, und News
+EXTRA = {6: "Per Websuche (Presse, nicht die Festivalseite): Line-ups von Lollapalooza Berlin und Paris, Wireless London, "
+            "Primavera Sound; dazu Musik-News"}
 
 
 # Suchanfragen je Sprache; {n} = Name, {j} = Tourjahr. Nur Gebiet: Deutschland, große EU-Städte, UK, Schweiz.

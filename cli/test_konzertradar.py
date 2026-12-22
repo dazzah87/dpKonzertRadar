@@ -381,6 +381,29 @@ class Auswerten(unittest.TestCase):
             (f,), _ = self.funde(ld(name=name))
             self.assertEqual((f.sicher, "bitte prüfen" in f.info), (sicher, not sicher), name)
 
+    def test_datum_mit_jahr_vorne(self):
+        # Ungarische Schreibweise: weder der 3. September noch das Datum des Eintrags davor
+        funde, _, n = live.auswerten("<li>zene 2027. 05. 03. péntek Nox</li><li>zene 2027. 09. 03. kedd Maluma</li>",
+                                     {"maluma": "Maluma"}, self.Q, JETZT.date())
+        self.assertEqual([(f.datum, f.geschaetzt) for f in funde], [("2027-09-03", False)])
+        self.assertEqual(n, 2)
+
+    def test_festival_name_im_line_up_reicht(self):
+        fest = {**self.Q, "halle": False, "name": "Fest", "datum": "2027-07-08", "bis": "2027-07-10"}
+        namen = {"maluma": "Maluma", "bunny": "Bad Bunny"}
+        funde, hinweise, _ = live.auswerten("<p>Seit 12.05.2027: Maluma</p><p>08.-10.07.2027</p>", namen, fest, JETZT.date())
+        self.assertEqual([(f.kuenstler, f.datum, f.bis, f.sicher) for f in funde],
+                         [("maluma", "2027-07-08", "2027-07-10", False)])
+        self.assertEqual(hinweise, [])
+        # Nach dem Festival steht das alte Line-up oft noch monatelang da
+        self.assertEqual(live.auswerten("<p>Maluma</p>", namen, fest, date(2027, 7, 11))[0], [])
+
+    def test_festival_aus_der_quellenliste(self):
+        kat = {"art": "festival", "eintraege": [{"name": "Fest", "url": "https://fest.de/", "stadt": "Köln",
+               "land": "Deutschland", "datum_iso": "2027-07-08", "datum_bis": "2027-07-10"}]}
+        q = live.quellenliste(mock.Mock(kuenstler={}), {"portale": [kat]})[0]
+        self.assertEqual((q["datum"], q["bis"], q["halle"]), ("2027-07-08", "2027-07-10", False))
+
     def test_text_ohne_datum_ist_nur_hinweis(self):
         self.assertEqual(self.funde("<p>Maluma kommt</p>"), ([], ["maluma"]))
         self.assertEqual(self.funde("<script>var a='Maluma'</script>"), ([], []))
@@ -520,7 +543,7 @@ class Abrufen(Basis):
         with mock.patch.dict(K["kuenstler"]["maluma"], {"quellen": [{"name": "Presse", "url": "https://p.de/a"}]}):
             self.seiten["https://p.de/a"] = "Maluma 1.6.2027"
             self.lauf([])
-        self.assertIn("ohne Termin (normal): 1\n  Maluma: Presse", self.aufruf("quellen")[1])
+        self.assertIn("ohne Treffer (normal): 1\n  Maluma: Presse", self.aufruf("quellen")[1])
 
     def test_quellen_zeigt_ticketmaster(self):
         with open(self.pfad("config.ini"), "w") as f:
