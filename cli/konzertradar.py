@@ -17,7 +17,9 @@ import re
 import sys
 import tempfile
 import textwrap
+import time
 import unicodedata
+import urllib.error
 import urllib.request
 from dataclasses import asdict
 from datetime import date, datetime, timedelta, timezone
@@ -25,7 +27,7 @@ from http.client import HTTPException
 
 import konzertradar_live as live
 
-__version__ = "1.3.0"
+__version__ = "1.3.1"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 VERSIONEN = "https://raw.githubusercontent.com/dazzah87/dpKonzertRadar/main/cli/CHANGELOG.md"
@@ -244,10 +246,16 @@ def schreibe_status(d, pfad=None):
     pfad = pfad or status_pfad()
     try:
         os.makedirs(os.path.dirname(pfad), mode=0o700, exist_ok=True)
-        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=os.path.dirname(pfad), delete=False) as f:
-            json.dump(d, f, ensure_ascii=False)
-            _wie_ordner(f)
-        os.replace(f.name, pfad)
+        f = tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=os.path.dirname(pfad), delete=False)
+        try:
+            with f:
+                json.dump(d, f, ensure_ascii=False)
+                _wie_ordner(f)
+            os.replace(f.name, pfad)
+        except BaseException:  # z. B. Platte voll: sonst bliebe bei jedem Lauf eine Datei liegen
+            with contextlib.suppress(OSError):
+                os.remove(f.name)
+            raise
     except OSError as e:
         raise Fehler(f"{pfad} nicht geschrieben ({e})") from e
 
@@ -579,9 +587,6 @@ def cmd_quellen(args):
 
 # --- Dauerbetrieb und Push --------------------------------------------------------------------------------------
 
-STOERUNG_AB = 4  # so viele fehlgeschlagene Läufe in Folge, dann einmal Bescheid geben
-
-
 def lies_config_push():
     cfg = lies_config()
     if not cfg["discord_webhook"]:
@@ -590,10 +595,19 @@ def lies_config_push():
 
 
 def sende(cfg, titel, text, url="", links=()):
-    try:
-        live.push(cfg["discord_webhook"], titel, text, url, links)
-    except OSError as e:
-        raise Fehler(f"Push nicht zugestellt ({e})") from e
+    """Bis zu drei Versuche, wenn Discord bremst, gestört oder nicht erreichbar ist. Eine Nachricht kann dabei
+    doppelt ankommen, wenn nur die Antwort verloren ging; das ist besser als keine."""
+    for warten in (2, 5, None):
+        try:
+            return live.push(cfg["discord_webhook"], titel, text, url, links)
+        except OSError as e:
+            code = e.code if isinstance(e, urllib.error.HTTPError) else 0
+            if warten is None or (code and code != 429 and code < 500):  # etwa 404: Webhook gelöscht
+                raise Fehler(f"Push nicht zugestellt ({e})") from e
+            vorgabe = str(e.headers.get("Retry-After") or "") if code == 429 and e.headers else ""
+            if re.fullmatch(r"\d{1,6}(?:\.\d+)?", vorgabe):
+                warten = min(float(vorgabe) + 0.5, 30)  # länger nicht, sonst läuft die Zeit des Dienstes ab
+        time.sleep(warten)
 
 
 def liste(zeilen, hoechstens=12):
@@ -729,6 +743,7 @@ def neue_woche(jetzt):
 KURZ_VORHER = timedelta(minutes=20)
 NACHZUEGLER = timedelta(minutes=60)  # so lange nach dem Start lohnt sich die Nachricht noch
 NEU_LADEN = timedelta(hours=1)
+VERALTET = timedelta(hours=6)  # so alte Daten gelten als Störung, benutzt werden sie trotzdem
 
 
 def verkauf_liste(R):
@@ -765,7 +780,8 @@ def alarm_stufe(start, jetzt):
 def cmd_erinnern(args):
     """Ein Lauf für den Zeitgeber alle fünf Minuten. Sagt nichts, wenn nichts zu tun ist."""
     cfg, jetzt = lies_config_push(), jetzt_berlin()
-    pfad = os.path.join(os.path.dirname(status_pfad()), "verkauf.json")
+    # Als Dienst unter /run, also im Arbeitsspeicher: Eine volle Platte darf den Alarm nicht verhindern
+    pfad = os.path.join(os.environ.get("RUNTIME_DIRECTORY") or os.path.dirname(status_pfad()), "verkauf.json")
     try:
         d = lies_status(pfad)
     except Fehler:
@@ -775,14 +791,16 @@ def cmd_erinnern(args):
         try:
             d["verkauf"] = verkauf_liste(lade(args))
             d["geladen"] = f"{jetzt:%Y-%m-%dT%H:%M}"
-        except Fehler:
-            if "verkauf" not in d:
+            geladen = jetzt
+        except Fehler as e:
+            if "verkauf" not in d or not geladen:
                 raise
+            print(f"Nutze die Daten vom {tfmt(geladen)}: {e}", file=sys.stderr)
         # Alte Merker wegräumen; das Ende der Kennung ist der Verkaufsstart
         gestern = f"{jetzt - timedelta(days=2):%Y-%m-%dT%H:%M}"
         d["erinnert"] = {k: s for k, s in (d.get("erinnert") or {}).items() if k.rsplit("|", 1)[1] > gestern}
         schreibe_status(d, pfad)
-    gruppen = {}
+    gruppen, fehler = {}, None
     for v in d["verkauf"]:
         s = alarm_stufe(zeitpunkt(v["start"]), jetzt)
         if s and d["erinnert"].get(v["id"]) not in (s, "kurz"):
@@ -797,11 +815,54 @@ def cmd_erinnern(args):
         links = [("Tickets", u) for u in dict.fromkeys(v["url"] for v in L if v["url"])][:3]
         if s == "vortag" and L[0]["tipp"]:
             links.append((f"Tipp: {L[0]['tipp'][0]}", L[0]["tipp"][1]))
-        sende(cfg, f"{vorne}: {art} für {name}",
-              "\n".join([f"Start: {tfmt(t)} (deutsche Zeit)", liste([v["ort"] for v in L]), *wege]), links=links)
+        try:
+            sende(cfg, f"{vorne}: {art} für {name}",
+                  "\n".join([f"Start: {tfmt(t)} (deutsche Zeit)", liste([v["ort"] for v in L]), *wege]), links=links)
+        except Fehler as e:  # die übrigen Erinnerungen trotzdem versuchen, diese holt der nächste Lauf nach
+            fehler = e
+            continue
         d["erinnert"].update({v["id"]: s for v in L})
         schreibe_status(d, pfad)  # sofort merken, sonst käme sie bei einem Fehler in der nächsten Gruppe doppelt
+    if fehler:
+        raise fehler
+    if jetzt - geladen >= VERALTET:
+        raise Fehler(f"die Daten der Webseite sind seit {tfmt(geladen)} nicht mehr lesbar, neue Verkaufsstarts fehlen")
     return f"{anzahl(len(gruppen), 'Erinnerung', 'Erinnerungen')} verschickt." if gruppen else ""
+
+
+# Dienst -> (Name in der Nachricht, was fehlt, ab so vielen Fehlschlägen in Folge, größter Abstand dazwischen)
+DIENSTE = {
+    "konzertradar": ("Die Prüfung der Quellen", "Neue Tourdaten melde ich gerade nicht zuverlässig.",
+                     4, timedelta(hours=8)),
+    "konzertradar-erinnern": ("Der Vorverkaufs-Alarm", "Erinnerungen an Verkaufsstarts können fehlen.",
+                              6, timedelta(minutes=12)),
+}
+
+
+def cmd_stoerung(args):
+    """Startet systemd nach jedem Fehlschlag eines Dienstes, auch nach Absturz oder Zeitüberschreitung.
+
+    Gemeldet wird einmal je Ausfall. Ein gelungener Lauf dazwischen zeigt sich nur am größeren Abstand."""
+    name, folge, ab, abstand = DIENSTE[args.dienst]
+    pfad = os.path.join(os.environ.get("RUNTIME_DIRECTORY") or os.path.dirname(status_pfad()),
+                        f"stoerung-{args.dienst}.json")
+    jetzt = live.utc_jetzt()
+    try:
+        d = lies_status(pfad)
+    except Fehler:
+        d = {}
+    if not d or jetzt - datetime.fromisoformat(d["zuletzt"]) > abstand:
+        d = {"zahl": 0}
+    d.update(zahl=d["zahl"] + 1, zuletzt=jetzt.isoformat())
+    schreibe_status(d, pfad)
+    if d["zahl"] < ab or d.get("gemeldet"):
+        return ""
+    grund = " (Zeitüberschreitung)" if os.environ.get("MONITOR_SERVICE_RESULT") == "timeout" else ""
+    sende(lies_config_push(), "Konzert-Radar gestört", f"{name} ist {d['zahl']}-mal in Folge fehlgeschlagen{grund}. "
+          f"{folge}\nGrund auf dem Server nachsehen: journalctl -u {args.dienst} -n 30")
+    d["gemeldet"] = True
+    schreibe_status(d, pfad)
+    return "Störung gemeldet."
 
 
 def cmd_update(args):
@@ -824,19 +885,12 @@ def cmd_wache(args):
             pruefe_live(R, cfg, status)
             if not any(b["zustand"] == "geprüft" for b in R.bericht):
                 raise Fehler("keine einzige Quelle erreichbar")
-        except Fehler as e:
-            status["stoerungen"] = status.get("stoerungen", 0) + 1
+        except Exception:  # auch Programmfehler zählen im Wochenbericht; die Störung meldet cmd_stoerung
             if "woche" in status:
                 status["woche"]["schlecht"] += 1
-            schreibe_status(status)
-            # Klappt das Senden nicht (Netz weg), versucht es der nächste Lauf wieder
-            if status["stoerungen"] >= STOERUNG_AB and not status.get("stoerung_gemeldet"):
-                sende(cfg, "Konzert-Radar gestört",
-                      f"{status['stoerungen']} Prüfungen in Folge sind fehlgeschlagen: {e}")
-                status["stoerung_gemeldet"] = True
+            with contextlib.suppress(Fehler):  # der eigentliche Fehler ist wichtiger
                 schreibe_status(status)
             raise
-        status["stoerungen"], status["stoerung_gemeldet"] = 0, False
         status.setdefault("woche", neue_woche(R.jetzt))["gut"] += 1
         pruefe_ausfaelle(R, status)
         schreibe_status(status)  # vor dem Senden: Scheitert das, gelten Abrufpausen und Stundenabstand trotzdem
@@ -860,20 +914,30 @@ def cmd_wache(args):
                   f"Schon bekannt:\n{bekannt}", SEITE)
             merke(funde)
         else:
-            # Je Künstler eine Nachricht. Erst nach dem Senden merken, sonst ginge sie bei einem Fehler verloren
+            # Je Künstler eine Nachricht. Erst nach dem Senden merken, sonst ginge sie bei einem Fehler verloren.
+            # Scheitert eine, kommen die übrigen trotzdem dran; der nächste Lauf holt sie nach
+            fehler = None
             for k in dict.fromkeys(f.kuenstler for f in neu):
                 L = [f for f in neu if f.kuenstler == k]
                 titel = "Neues Tourdatum" if len(L) == 1 else f"{len(L)} neue Tourdaten"
                 quellen = ", ".join(dict.fromkeys(f.quelle for f in L))
-                sende(cfg, f"{titel}: {R.name(k)}", liste([fund_zeile(f) for f in L]) + f"\nQuelle: {quellen}",
-                      L[0].url)
+                try:
+                    sende(cfg, f"{titel}: {R.name(k)}", liste([fund_zeile(f) for f in L]) + f"\nQuelle: {quellen}",
+                          L[0].url)
+                except Fehler as e:
+                    fehler = e
+                    continue
                 status["woche"]["neu"] += [f"{R.name(k)}, {fund_zeile(f)}" for f in L]
                 merke(L)
-            for melde in (melde_ausfaelle, melde_version):
-                melde(cfg, status)
+            for melde in (lambda: melde_ausfaelle(cfg, status), lambda: melde_version(cfg, status),
+                          lambda: melde_woche(R, cfg, status, funde)):
+                try:
+                    melde()
+                except Fehler as e:
+                    fehler = e
                 schreibe_status(status)
-            melde_woche(R, cfg, status, funde)
-        schreibe_status(status)
+            if fehler:
+                raise fehler
     return f"{anzahl(len(neu), 'neues Tourdatum', 'neue Tourdaten')}. {fuss(R)}"
 
 
@@ -1026,12 +1090,13 @@ BEFEHLE = {
     "quellen": (cmd_quellen, "Ergebnis der letzten Prüfung je Quelle, mit Grund"),
     "wache": (cmd_wache, "alle Quellen prüfen und neue Tourdaten per Push melden (für den Zeitgeber)"),
     "erinnern": (cmd_erinnern, "vor Verkaufsstarts per Push erinnern (für den Zeitgeber)"),
+    "stoerung": (cmd_stoerung, "Ausfall eines Dienstes per Push melden (startet systemd selbst)"),
     "einrichten": (cmd_einrichten, "Push über Discord einrichten"),
     "push-test": (cmd_push_test, "Testnachricht schicken"),
     "update": (cmd_update, "neue Version einspielen (auf dem Server, mit sudo)"),
 }
 # Laden die Daten der Webseite selbst oder gar nicht
-OHNE_DATEN = {"quellen", "wache", "erinnern", "einrichten", "push-test", "update"}
+OHNE_DATEN = {"quellen", "wache", "erinnern", "stoerung", "einrichten", "push-test", "update"}
 
 
 def baue_parser():
@@ -1059,6 +1124,8 @@ def baue_parser():
             o("--gespeichert", action="store_true", help="nur der Stand der Webseite, ohne Live-Prüfung")
             o("--vorbei", action="store_true", help="vergangene statt kommender Termine")
             o("--json", action="store_true", help="als JSON ausgeben, für eigene Skripte")
+        if name == "stoerung":
+            o("dienst", choices=DIENSTE, metavar="DIENST", help=" oder ".join(DIENSTE))
         if name == "neu":
             o("-t", "--tage", type=tage, default=7, metavar="N", help="Zeitraum in Tagen (Standard: 7)")
         if name == "kalender":

@@ -2,6 +2,7 @@
 Description=Konzert-Radar: Quellen prüfen und neue Tourdaten melden
 Wants=network-online.target
 After=network-online.target
+OnFailure=konzertradar-stoerung@%p.service
 
 [Service]
 Type=oneshot
