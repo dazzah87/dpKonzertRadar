@@ -451,7 +451,8 @@
     },
     {
      "name": "Mitsubishi Electric Halle Düsseldorf",
-     "url": "https://www.mitsubishi-electric-halle.de/",
+     "url": "https://www.mitsubishi-electric-halle.de/events-tickets/eventkalender",
+     "daten": "https://www.mitsubishi-electric-halle.de/events-tickets/eventkalender/dates",
      "stadt": "Düsseldorf",
      "land": "Deutschland",
      "geprueft": "2026-12-20",

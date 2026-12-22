@@ -186,6 +186,9 @@ def pruefe_portale(P):
                 warn(wo, "steht doppelt in den Ticketportalen")
             namen.add(e.get("name"))
             url_pflicht(wo, e.get("url"))
+            url_optional(wo, e.get("daten"))
+            if e.get("daten") and host(e["daten"]) != host(e.get("url")):
+                err(wo, "daten muss auf demselben Server liegen wie url")
             if c.get("art") == "halle":
                 if not e.get("stadt"):
                     err(wo, "stadt fehlt (Hallen brauchen Stadt und Land für den Prüfplan)")
