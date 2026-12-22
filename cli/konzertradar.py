@@ -27,7 +27,7 @@ from http.client import HTTPException
 
 import konzertradar_live as live
 
-__version__ = "1.7.0"
+__version__ = "1.7.1"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 VERSIONEN = "https://raw.githubusercontent.com/dazzah87/dpKonzertRadar/main/cli/CHANGELOG.md"
@@ -766,8 +766,10 @@ def melde_woche(R, cfg, status, funde, feiern):
     # Jede Party nur einmal nennen, damit der Bericht kurz bleibt
     genannt = set(status.get("feiern") or [])
     neu = [f for f in feiern if not (genannt | set(status["gesehen"])).issuperset(f.schluessel())]
+    rest, neu = len(neu) - 5, neu[:5]  # die übrigen nennt der nächste Bericht
     if neu:
-        z += [f"{NUR_PARTY}:", liste([f"{R.name(f.kuenstler)}, {fund_zeile(f)}" for f in neu], 5)]
+        z += [f"{NUR_PARTY}:", liste([f"{R.name(f.kuenstler)}, {fund_zeile(f)}" for f in neu])]
+        z += [f"… und {rest} weitere, im nächsten Bericht"] if rest > 0 else []
     if probleme:
         z += ["Liefern gerade nichts:", liste([f"{a['name']}: {a['grund']}" for a in probleme], 5)]
     titel = f"{anzahl(len(probleme), 'Quelle', 'Quellen')} gestört" if probleme else "alles läuft"

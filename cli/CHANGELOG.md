@@ -2,6 +2,14 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst.
 
+## 1.7.1
+
+- Steht ein Konzert erst auf einer hinteren Seite des Programms, verdeckt eine Party am selben Tag es nicht mehr.
+- Touren wie „Maluma Party-Tour“ oder „Partytour“ und Abende wie „Maluma Night II“ werden wieder gemeldet.
+- Programme auf mehreren Seiten werden vollständiger gelesen, auch mit anderen Zeichensätzen und nach Weiterleitungen.
+- Aus „Jul 9 - 18+“ (Altersangabe) oder „Halle 4 - 8. Juli“ werden keine zusätzlichen Abende mehr.
+- Der Wochenbericht nennt wirklich jede Party einmal, auch wenn es mehr als fünf sind.
+
 ## 1.7.0
 
 - Partys und Tributes wie „A Tribute to Bad Bunny Party“ lösen keine Meldung mehr aus.
