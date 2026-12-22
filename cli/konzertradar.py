@@ -27,7 +27,7 @@ from http.client import HTTPException
 
 import konzertradar_live as live
 
-__version__ = "1.4.1"
+__version__ = "1.5.0"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 VERSIONEN = "https://raw.githubusercontent.com/dazzah87/dpKonzertRadar/main/cli/CHANGELOG.md"
@@ -302,7 +302,7 @@ def pruefe_live(R, cfg, status):
         zustand = "nicht abgefragt" if q["grund"] else "geprüft" if a.get("ok") else "fehlgeschlagen"
         bericht.append({"name": q["name"], "url": q["url"], "zustand": zustand,
                         "grund": q["grund"] or a.get("text", ""), "termine": a.get("termine", 0),
-                        "portal": q["portal"], "festival": bool(q.get("datum"))})
+                        "letzter": a.get("letzter", ""), "portal": q["portal"], "festival": bool(q.get("datum"))})
         if a.get("ok"):
             R.funde += [live.Fund(**f) for f in a["funde"]]
             R.hinweise += [{"kuenstler": k, "quelle": q["name"], "url": q["url"]} for k in a["hinweise"]]
@@ -577,14 +577,19 @@ def cmd_kuenstler(R, args):
     return "\n".join(z + ["", fuss(R)])
 
 
+KURZ = timedelta(days=60)  # endet ein Programm früher, zeigt die Seite vermutlich nur die nächsten Termine
+
+
 def cmd_quellen(args):
     status = lies_status()
     if not status.get("bericht"):
         return "Noch nichts geprüft. Erst „konzertradar“ oder „konzertradar wache“ ausführen."
+    heute = datetime.fromisoformat(status["bericht_zeit"]).date()
     z = [f"Letzte Prüfung: {status['bericht_zeit'].replace('T', ' ')} UTC", ""]
     gut, blind = "Geprüft, Termine erkannt", "Gelesen, aber kaum oder keine kommenden Termine erkannt"
+    kurz = "Nur zum Teil gelesen, spätere Konzerte können fehlen"
     artikel = "Artikel, Künstlerseiten und Festivals ohne Treffer (normal)"
-    gruppen = {gut: [], blind: [], artikel: [], "Fehlgeschlagen": [], "Nicht abgefragt": []}
+    gruppen = {gut: [], kurz: [], blind: [], artikel: [], "Fehlgeschlagen": [], "Nicht abgefragt": []}
     for b in status["bericht"]:
         n, portal = b.get("termine") or 0, b.get("portal", True)
         text = anzahl(n, "kommendes Datum", "kommende Termine") if n else ""
@@ -594,6 +599,10 @@ def cmd_quellen(args):
             titel, text = gut, b["ergebnis"]
         elif portal:  # ein, zwei Daten können auch aus einer Meldung oder der Fußzeile stammen
             titel = gut if n >= 3 else blind
+            letzter = tag(b.get("letzter"))
+            if b["grund"] or titel == gut and letzter and letzter < heute + KURZ:
+                titel = kurz
+                text = ", ".join(filter(None, (text, letzter and f"bis {dfmt(letzter)}", b["grund"])))
         else:
             titel = gut if n else artikel
         gruppen[titel].append(f"  {b['name']}{': ' + text if text else ''}")

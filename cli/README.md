@@ -52,7 +52,7 @@ Verkaufsstarts kommen aus den Daten der Webseite. Der Alarm kennt also nur, was 
 | `konzertradar` | prüft alle erlaubten Quellen und zeigt die Termine |
 | `konzertradar -k maluma -l Deutschland --details` | nur ein Künstler und ein Land, mit Quellen und Ticketlinks |
 | `konzertradar --gespeichert` | nur den Stand der Webseite, ohne Live-Prüfung |
-| `konzertradar quellen` | Ergebnis der letzten Prüfung je Quelle, auch ob dort überhaupt Termine erkannt wurden |
+| `konzertradar quellen` | Ergebnis der letzten Prüfung je Quelle, auch ob dort Termine erkannt wurden und welche Programme nur zum Teil lesbar sind |
 | `konzertradar vorverkauf` | angekündigte Verkaufsstarts |
 | `konzertradar neu --tage 14` | Änderungen auf der Webseite |
 | `konzertradar tipps -k maluma` | Presale-Tipps |
@@ -71,7 +71,9 @@ Ein neues Tourdatum kommt auf drei Wegen herein:
 
 Songkick, Bandsintown, AXS, Ticketmaster, Live Nation und setlist.fm verbieten automatische Abfragen in ihren Nutzungsbedingungen (gelesen am 22.12.2026). Eventim und einige andere fragt das Programm vorsorglich nicht ab, weil die Erlaubnis nicht geklärt ist. Bei diesen Seiten hilft nur Weg 2.
 
-Außerdem beachtet das Programm die robots.txt jeder Seite, gibt sich nicht als Browser aus, ruft jede Adresse höchstens einmal pro Stunde ab (auch nach einem Fehler) und macht bei allen Adressen eines Servers Pause, wenn er ablehnt. Seiten, die ihren Inhalt erst im Browser nachladen, kann es nicht auswerten.
+Außerdem beachtet das Programm die robots.txt jeder Seite, gibt sich nicht als Browser aus, ruft jede Adresse höchstens einmal pro Stunde ab (auch nach einem Fehler) und macht bei allen Adressen eines Servers Pause, wenn er ablehnt. Verteilt eine Halle ihr Programm auf mehrere Seiten, liest es bis zu acht davon, immer nur beim selben Server.
+
+Seiten, die ihren Inhalt erst im Browser nachladen, kann es nicht auswerten. Manche Hallen zeigen ohne Browser nur die nächsten Wochen, zum Beispiel die Uber Arena. `konzertradar quellen` führt eine Halle deshalb unter „Nur zum Teil gelesen“, wenn ihr letzter erkannter Termin weniger als 60 Tage entfernt ist oder eine weitere Seite nicht gelesen werden konnte. Spätere Konzerte dort findet nur Weg 2.
 
 ## Entwickeln
 
