@@ -1,0 +1,10 @@
+# Änderungen am Programm
+
+Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst.
+
+## 1.3.0
+
+- Vorverkaufs-Alarm: Nachricht am Vortag und 20 Minuten vor dem Start, mit Ticketlink und Tipp.
+- Warnung, wenn eine Halle zwei Tage lang plötzlich keine Termine mehr liefert.
+- Kurzer Wochenbericht am Sonntag.
+- Hinweis auf neue Versionen, eingespielt mit „sudo konzertradar update“.

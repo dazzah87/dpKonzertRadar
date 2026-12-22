@@ -1,0 +1,24 @@
+[Unit]
+Description=Konzert-Radar: an Verkaufsstarts erinnern
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/konzertradar/konzertradar.py erinnern
+TimeoutStartSec=4min
+# Läuft alle fünf Minuten: nur Meldungen ab „notice“ ins Protokoll, sonst füllt es sich mit Start und Ende
+SyslogLevel=notice
+LogLevelMax=notice
+# Eigener Wegwerf-Nutzer ohne Rechte. Der Webhook bleibt nur für root lesbar und wird hereingereicht.
+DynamicUser=yes
+StateDirectory=konzertradar-erinnern
+LoadCredential=config.ini:/etc/konzertradar/config.ini
+Environment=KONZERTRADAR_CONFIG=%d/config.ini
+Nice=10
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
