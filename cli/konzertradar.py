@@ -24,7 +24,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import konzertradar_live as live
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 TIMEOUT = 15
@@ -277,15 +277,17 @@ def pruefe_live(R, cfg, status):
         a = status["abruf"].get(q["url"]) or {}
         zustand = "nicht abgefragt" if q["grund"] else "geprüft" if a.get("ok") else "fehlgeschlagen"
         bericht.append({"name": q["name"], "url": q["url"], "zustand": zustand,
-                        "grund": q["grund"] or a.get("text", "")})
+                        "grund": q["grund"] or a.get("text", ""), "termine": a.get("termine", 0)})
         if a.get("ok"):
             R.funde += [live.Fund(**f) for f in a["funde"]]
             R.hinweise += [{"kuenstler": k, "quelle": q["name"], "url": q["url"]} for k in a["hinweise"]]
     if cfg["ticketmaster_key"]:
         b = {"name": "Ticketmaster (offizielle Schnittstelle)", "url": "https://developer.ticketmaster.com/",
-             "zustand": "geprüft", "grund": ""}
+             "zustand": "geprüft", "grund": "", "termine": 0}
         try:
-            R.funde += live.ticketmaster(namen, cfg["ticketmaster_key"], jetzt)
+            tm = live.ticketmaster(namen, cfg["ticketmaster_key"], jetzt)
+            R.funde += tm
+            b["termine"] = len(tm)
         except (OSError, ValueError) as e:
             b.update(zustand="fehlgeschlagen", grund=str(e))
         bericht.append(b)
@@ -531,10 +533,19 @@ def cmd_quellen(args):
     if not status.get("bericht"):
         return "Noch nichts geprüft. Erst „konzertradar“ oder „konzertradar wache“ ausführen."
     z = [f"Letzte Prüfung: {status['bericht_zeit'].replace('T', ' ')} UTC", ""]
-    for zustand in ("geprüft", "fehlgeschlagen", "nicht abgefragt"):
-        L = [b for b in status["bericht"] if b["zustand"] == zustand]
-        z.append(farbe(f"{zustand[0].upper()}{zustand[1:]}: {len(L)}", "1"))
-        z += [f"  {b['name']}{': ' + b['grund'] if b['grund'] else ''}" for b in L] + [""]
+    gruppen = {"Geprüft, Termine erkannt": [], "Gelesen, aber keine kommenden Termine erkannt": [],
+               "Fehlgeschlagen": [], "Nicht abgefragt": []}
+    for b in status["bericht"]:
+        n = b.get("termine") or 0
+        if b["zustand"] != "geprüft":
+            titel, text = b["zustand"].capitalize(), b["grund"]
+        elif n:
+            titel, text = "Geprüft, Termine erkannt", anzahl(n, "Termin", "Termine") + " aller Künstler"
+        else:
+            titel, text = "Gelesen, aber keine kommenden Termine erkannt", ""
+        gruppen[titel].append(f"  {b['name']}{': ' + text if text else ''}")
+    for titel, L in gruppen.items():
+        z += [farbe(f"{titel}: {len(L)}", "1"), *L, ""]
     return "\n".join(z + ["Was hier nicht geprüft werden kann, deckt nur die tägliche Prüfung der Webseite ab."])
 
 

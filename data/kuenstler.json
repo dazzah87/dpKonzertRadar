@@ -242,7 +242,8 @@
      "name": "festivalsandtours.eu",
      "url": "https://festivalsandtours.eu/bad-bunny-brings-his-2026-world-tour-to-europe-full-list-of-concert-dates",
      "ergebnis": "nur 2026",
-     "treffer": false
+     "treffer": false,
+     "link": false
     },
     {
      "name": "Meininger Blog",
@@ -266,7 +267,8 @@
      "name": "visitduesseldorf",
      "url": "https://www.visitduesseldorf.de/erleben/veranstaltungen/musik/bad-bunny-in-duesseldorf",
      "ergebnis": "nicht lesbar",
-     "treffer": false
+     "treffer": false,
+     "link": false
     },
     {
      "name": "basket-mag „Berlin 2027“",
@@ -387,7 +389,8 @@
      "name": "visitBerlin",
      "url": "https://www.visitberlin.de/en/node/2259273",
      "ergebnis": "Berlin 8.2.2026, vorbei",
-     "treffer": false
+     "treffer": false,
+     "link": false
     },
     {
      "name": "rausgegangen",
@@ -772,7 +775,8 @@
      "url": "https://obeta.ttef.in/entertainment/a-r-rahman-announces-dates-for-his-europe-tour-to-perform-in-france-germany-switzerland-and-uk/cid/1960990",
      "ergebnis": "Europa 2023: Paris, Dortmund (Westfalenhalle), London (The O2), Zürich (Hallenstadion); vorbei.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-20",
+     "link": false
     },
     {
      "name": "South Asian Herald, UK 2025",
