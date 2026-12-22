@@ -1,0 +1,63 @@
+# konzertradar
+
+Der Konzert-Radar für die Kommandozeile. Er prüft bei jeder Abfrage die Quellen live und kann auf einem Server dauerhaft laufen: Dann kommt eine Discord-Nachricht, sobald ein neues Tourdatum da ist, sonst nichts.
+
+Braucht nur Python ab 3.9, keine weiteren Pakete.
+
+## Auf der Seedbox einrichten (Debian 12)
+
+1. In Discord einen Webhook anlegen: auf einem eigenen Server den Kanal bearbeiten → Integrationen → Webhooks → Neuer Webhook → URL kopieren. Die Adresse geheim halten: Wer sie kennt, kann in den Kanal schreiben.
+2. Auf der Seedbox:
+
+   ```sh
+   sudo apt install git python3
+   git clone https://github.com/dazzah87/dpKonzertRadar
+   sudo dpKonzertRadar/cli/seedbox/install.sh
+   ```
+
+   Das Skript fragt nach der Webhook-Adresse, schickt eine Testnachricht und startet die erste Prüfung.
+3. In der Discord-App für den Kanal die Benachrichtigungen auf „Alle Nachrichten“ stellen, sonst bleibt das Handy still.
+
+Danach läuft die Prüfung viermal am Tag, auch nach einem Neustart. Dazwischen belegt das Programm keinen Speicher. Schlagen vier Prüfungen in Folge fehl, kommt einmal eine Nachricht.
+
+| Aufgabe | Befehl |
+| --- | --- |
+| Was ist passiert? | `journalctl -u konzertradar` |
+| Wann läuft es wieder? | `systemctl list-timers konzertradar` |
+| Sofort prüfen | `sudo systemctl start konzertradar` |
+| Push testen | `sudo konzertradar push-test` |
+| Welche Quelle ging, welche nicht? | `sudo STATE_DIRECTORY=/var/lib/konzertradar konzertradar quellen` |
+| Aktualisieren | `git -C dpKonzertRadar pull`, dann `install.sh` noch einmal |
+| Entfernen | `sudo systemctl disable --now konzertradar.timer`, dann `/opt/konzertradar`, `/etc/konzertradar`, `/var/lib/private/konzertradar`, `/usr/local/bin/konzertradar` und `/etc/systemd/system/konzertradar.*` löschen |
+
+## Befehle
+
+| Befehl | Zeigt |
+| --- | --- |
+| `konzertradar` | prüft alle erlaubten Quellen und zeigt die Termine |
+| `konzertradar -k maluma -l Deutschland --details` | nur ein Künstler und ein Land, mit Quellen und Ticketlinks |
+| `konzertradar --gespeichert` | nur den Stand der Webseite, ohne Live-Prüfung |
+| `konzertradar quellen` | Ergebnis der letzten Prüfung je Quelle |
+| `konzertradar vorverkauf` | angekündigte Verkaufsstarts |
+| `konzertradar neu --tage 14` | Änderungen auf der Webseite |
+| `konzertradar tipps -k maluma` | Presale-Tipps |
+| `konzertradar kuenstler` | die festen Künstler |
+| `konzertradar kalender` | Kalenderdatei (.ics) |
+
+`--json` gibt die Termine für eigene Skripte aus, `--help` erklärt jeden Befehl. Ohne Installation geht alles mit `python3 cli/konzertradar.py`.
+
+## Was geprüft wird und was nicht
+
+Ein neues Tourdatum kommt auf drei Wegen herein:
+
+1. **Seiten, die Programme zulassen:** vor allem Hallen, Veranstalter und regionale Portale. Erkannt werden strukturierte Veranstaltungsdaten und Künstlernamen mit einem Datum daneben. Letzteres ist unsicher und in der Nachricht mit „bitte prüfen“ markiert.
+2. **Die Termine der Webseite**, die täglich recherchiert werden.
+3. **Ticketmaster**, freiwillig: Mit einem kostenlosen Schlüssel von [developer.ticketmaster.com](https://developer.ticketmaster.com/) fragt das Programm die offizielle Schnittstelle. Als `ticketmaster_key` in `/etc/konzertradar/config.ini` eintragen.
+
+Songkick, Bandsintown, AXS, Ticketmaster, Live Nation und setlist.fm verbieten automatische Abfragen in ihren Nutzungsbedingungen (gelesen am 22.12.2026). Eventim und einige andere fragt das Programm vorsorglich nicht ab, weil die Erlaubnis nicht geklärt ist. Bei diesen Seiten hilft nur Weg 2.
+
+Außerdem beachtet das Programm die robots.txt jeder Seite, gibt sich nicht als Browser aus, ruft jede Adresse höchstens einmal pro Stunde ab und macht Pause, wenn eine Seite ablehnt. Seiten, die ihren Inhalt erst im Browser nachladen, kann es nicht auswerten.
+
+## Entwickeln
+
+`python3 -m unittest discover -s cli -p "test_*.py"` testet ohne Netz.

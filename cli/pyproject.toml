@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "konzertradar"
+description = "Konzert-Radar für die Kommandozeile"
+readme = "README.md"
+requires-python = ">=3.9"
+dynamic = ["version"]
+
+[project.scripts]
+konzertradar = "konzertradar:main"
+
+[tool.setuptools]
+py-modules = ["konzertradar", "konzertradar_live"]
+
+[tool.setuptools.dynamic]
+version = { attr = "konzertradar.__version__" }

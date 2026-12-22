@@ -22,6 +22,8 @@ jobs:
         run: python3 tools/check.py
       - name: Tests der Werkzeuge
         run: python3 -m unittest discover -s tools -p "test_*.py"
+      - name: Tests der Kommandozeile
+        run: python3 -m unittest discover -s cli -p "test_*.py"
       - name: JSON und RSS gültig
         run: |
           for f in data/*.json; do python3 -m json.tool "$f" > /dev/null; done

@@ -1,0 +1,10 @@
+[Unit]
+Description=Konzert-Radar viermal am Tag
+
+[Timer]
+OnCalendar=*-*-* 02,08,14,20:00:00
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,21 @@
+[Unit]
+Description=Konzert-Radar: Quellen prüfen und neue Tourdaten melden
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/konzertradar/konzertradar.py wache
+TimeoutStartSec=30min
+# Eigener Wegwerf-Nutzer ohne Rechte. Der Webhook bleibt nur für root lesbar und wird hereingereicht.
+DynamicUser=yes
+StateDirectory=konzertradar
+LoadCredential=config.ini:/etc/konzertradar/config.ini
+Environment=KONZERTRADAR_CONFIG=%d/config.ini
+Nice=10
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
