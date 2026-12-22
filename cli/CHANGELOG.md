@@ -2,6 +2,11 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst.
 
+## 1.3.2
+
+- Sicherheit: Adressen in Texten fremder Seiten sind in Discord nicht mehr anklickbar. Links kommen nur noch vom Programm selbst.
+- Sehr lange Seiten mit vielen Absagen halten die Prüfung nicht mehr auf.
+
 ## 1.3.1
 
 - Fällt der Vorverkaufs-Alarm aus, kommt nach etwa einer halben Stunde eine Störungsmeldung.

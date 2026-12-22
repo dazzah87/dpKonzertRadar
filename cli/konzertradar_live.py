@@ -373,12 +373,14 @@ _ABSAGE = re.compile(r"(?<!nicht )(?<!not )(?<!\w)(?:abgesagt|entfällt|cancell?
                      r"|annullato|geannuleerd|afgelast)(?!\w)")
 
 
-def _abgesagt(seite, text, alle, von, bis, tage):
+def _abgesagt(seite, text, alle, anfaenge, von, bis, tage):
     """Steht im Umkreis von 60 Zeichen eine Absage, die zu diesem Eintrag gehört?
 
     Ist ein Datum eines anderen Eintrags ihr ebenso nah, bleibt es offen: lieber einmal zu viel melden."""
     for m in _ABSAGE.finditer(text, max(von - 60, 0), bis + 60):
-        fremd = (seite.naehe(m.start(), a) for a, b, d, _ in alle
+        # Nur Daten in der Nähe ansehen (keines ist 100 Zeichen lang), sonst dauert eine lange Seite ewig
+        nah = alle[bisect.bisect_left(anfaenge, m.start() - 300):bisect.bisect(anfaenge, m.end() + 200)]
+        fremd = (seite.naehe(m.start(), a) for a, b, d, _ in nah
                  if d not in tage and max(a - m.end(), m.start() - b) <= 200)
         if seite.naehe(m.start(), von) > max(fremd, default=float("-inf")):
             return True
@@ -405,7 +407,7 @@ def funde_text(seite, text, alle, namen, quelle, heute):
             if nah:
                 naehe, *_, i = min(nah)
                 reihe = _reihe(seite, text, alle, i, -naehe)
-                if _abgesagt(seite, text, alle, min(von, alle[i][0]), max(bis, alle[i][1]), reihe):
+                if _abgesagt(seite, text, alle, anfaenge, min(von, alle[i][0]), max(bis, alle[i][1]), reihe):
                     weg.update(reihe)
                     continue
                 for d, geschaetzt in reihe.items():
@@ -805,8 +807,8 @@ def push(webhook, titel, text, url="", links=()):
     """Nachricht an einen Discord-Webhook schicken. Wirft OSError, wenn sie nicht angekommen ist.
 
     `url` steht allein am Ende, `links` sind Paare (Text, Adresse), je eine Zeile davor."""
-    def roh(s):  # Texte fremder Seiten dürfen in Discord nichts formatieren oder verlinken
-        return re.sub(r"([\\*_~`|<>\[\]()#])", r"\\\1", s)
+    def roh(s):  # Texte fremder Seiten dürfen in Discord nichts formatieren oder verlinken, auch kein „https://…“
+        return re.sub(r"([\\*_~`|<>\[\]()#/])", r"\\\1", s)
     ende = "".join(f"\n{roh(name)}: <{ziel}>" for name, ziel in links) + (f"\n<{url}>" if url else "")
     inhalt = f"**{roh(titel)}**\n{roh(text)}"[:2000 - len(ende)] + ende  # Discord erlaubt 2000 Zeichen
     d = {"content": inhalt, "allowed_mentions": {"parse": []}}

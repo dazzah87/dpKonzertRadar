@@ -344,6 +344,26 @@ class Auswerten(unittest.TestCase):
                      "<li>Maluma 01.07.2027 abgesagte Termine siehe unten</li>"):
             self.assertIn("maluma", [f.kuenstler for f in self.funde(html)[0]], html)
 
+    def test_viele_absagen_bremsen_nicht(self):
+        class Zaehler(list):
+            gelesen = 0
+
+            def __iter__(self):
+                for x in super().__iter__():
+                    self.gelesen += 1
+                    yield x
+
+            def __getitem__(self, i):
+                x = super().__getitem__(i)
+                self.gelesen += len(x) if isinstance(i, slice) else 1
+                return x
+
+        s = live._Seite()
+        s.feed("Maluma abgesagt 01.07.2027 " * 500)
+        alle = Zaehler(live.daten_im_text(s.text(), JETZT.date()))
+        live.funde_text(s, s.text(), alle, self.NAMEN, self.Q, JETZT.date())
+        self.assertLess(alle.gelesen, 500 * 150)  # je Absage nur die Daten in der Nähe, nicht alle der Seite
+
     def test_absage_in_skripten(self):
         for feld, n in (('"status":"cancelled"', 0), ('"eventStatus":"https://schema.org/EventCancelled"', 0),
                         ('"isCanceled":true', 0), ('"status":"onsale"', 1), ('"status":"not cancelled yet"', 1)):
@@ -980,6 +1000,14 @@ class Discord(unittest.TestCase):
         self.assertTrue(d["content"].endswith("<https://a.de/>"))
         self.assertEqual(d["allowed_mentions"], {"parse": []})
         self.assertNotIn("[x](", d["content"])
+
+    def test_adressen_in_fremden_texten_nicht_anklickbar(self):
+        # Discord macht jedes „https://…“ im Text zum Link, auch ohne Klammern
+        with mock.patch.object(live, "_oeffner") as o:
+            live.push("https://discord.com/api/webhooks/1/a", "T https://boese.de", "Halle: https://boese.de/x",
+                      "https://a.de/", [("Tipp https://boese.de", "https://b.de/")])
+        text = json.loads(o.open.call_args[0][0].data)["content"]
+        self.assertEqual(re.findall(r"\w+://[^\s>]+", text), ["https://b.de/", "https://a.de/"])
 
     def test_links_bleiben_ganz(self):
         with mock.patch.object(live, "_oeffner") as o:
