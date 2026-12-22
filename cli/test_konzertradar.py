@@ -9,11 +9,11 @@ import re
 import sys
 import tempfile
 import unittest
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from email.message import Message
 from http.client import IncompleteRead
 from unittest import mock
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HIER, os.path.join(os.path.dirname(HIER), "tools")]
@@ -697,24 +697,48 @@ class Wache(MitPush):
         self.lauf([termin()], "wache")  # jetzt bestätigt, gleiche Stadt
         self.assertEqual(len(self.gesendet), 2)
 
-    def test_stoerung_einmal_melden(self):
+    def test_discord_aussetzer_wird_sofort_wiederholt(self):
         self.lauf([], "wache")
-        for _ in range(6):
-            self.assertEqual(self.aufruf("wache", "--daten", self.pfad("nix"))[0], 1)
-        self.assertEqual([g[1] for g in self.gesendet[1:]], ["Konzert-Radar gestört"])
+        for code, warten, versuche, ergebnis in ((503, "", 3, 0), (429, "12", 3, 0), (404, "", 1, 1)):
+            with self.subTest(code):
+                kopf = Message()
+                if warten:
+                    kopf["Retry-After"] = warten
+                aus = HTTPError("https://discord.com/", code, "x", kopf, None)
+                with mock.patch.object(live, "push", side_effect=[aus, aus, None]) as push, \
+                        mock.patch.object(kr.time, "sleep") as schlaf:
+                    self.assertEqual(self.aufruf("push-test")[0], ergebnis)
+                self.assertEqual(push.call_count, versuche)
+                if warten:
+                    schlaf.assert_called_with(12.5)
 
-    def test_stoerung_wird_nachgeholt(self):
+    def test_gescheiterte_nachricht_haelt_andere_nicht_auf(self):
         self.lauf([], "wache")
-        with mock.patch.object(live, "push", side_effect=OSError("weg")):
-            for _ in range(5):
-                self.aufruf("wache", "--daten", self.pfad("nix"))
-        for _ in range(3):
-            self.aufruf("wache", "--daten", self.pfad("nix"))
-        self.assertEqual([g[1] for g in self.gesendet[1:]], ["Konzert-Radar gestört"])
-        self.lauf([], "wache")  # wieder in Ordnung: die nächste Störung zählt neu
-        for _ in range(4):
-            self.aufruf("wache", "--daten", self.pfad("nix"))
-        self.assertEqual(len(self.gesendet), 3)
+        L = [termin(), termin(kuenstler="rahman", datum_iso="2027-07-02")]
+
+        def push(webhook, titel, *a):
+            if "Maluma" in titel:
+                raise OSError("weg")
+            self.gesendet.append((webhook, titel, *a))
+        with mock.patch.object(live, "push", side_effect=push):
+            self.assertEqual(self.lauf(L, "wache")[0], 1)
+        self.assertEqual(self.lauf(L, "wache")[0], 0)
+        self.assertEqual([g[1] for g in self.gesendet[1:]],
+                         ["Neues Tourdatum: A. R. Rahman", "Neues Tourdatum: Maluma"])
+
+    def test_absturz_zaehlt_als_fehlgeschlagen(self):
+        self.lauf([], "wache")
+        with mock.patch.object(live, "pruefe", side_effect=TypeError("Programmfehler")), self.assertRaises(TypeError):
+            self.lauf([], "wache")
+        self.assertEqual(kr.lies_status()["woche"]["schlecht"], 1)
+
+    def test_platte_voll_laesst_keine_dateien_liegen(self):
+        self.lauf([], "wache")
+        vorher = sorted(os.listdir(self.pfad("status")))
+        with mock.patch.object(kr.json, "dump", side_effect=OSError(28, "No space left on device")), \
+                self.assertRaises(kr.Fehler):
+            kr.schreibe_status({})
+        self.assertEqual(sorted(os.listdir(self.pfad("status"))), vorher)
 
     def test_kaputter_status_meldet_nicht_alles_neu(self):
         self.lauf([], "wache")
@@ -809,7 +833,20 @@ class Erinnern(MitPush):
 
     def test_webseite_weg_nutzt_gespeicherte_daten(self):
         self.erinnern("2027-05-03T12:00", *self.shows())
-        self.assertEqual(self.erinnern("2027-05-05T09:45", daten=self.pfad("nix"))[0], 0)
+        code, _, err = self.erinnern("2027-05-03T17:00", daten=self.pfad("nix"))
+        self.assertEqual(code, 0)
+        self.assertIn("Nutze die Daten vom Mo 3.5.2027, 12:00 Uhr", err)
+        # Nach sechs Stunden gilt es als Störung, erinnert wird trotzdem
+        self.assertEqual(self.erinnern("2027-05-05T09:45", daten=self.pfad("nix"))[0], 1)
+        self.assertEqual([g[1] for g in self.gesendet], ["Gleich: Presale für Maluma"])
+
+    def test_alarm_braucht_die_platte_nicht(self):
+        with open(self.pfad("status"), "w"):  # eine Datei statt des Ordners: dort lässt sich nichts speichern
+            pass
+        os.mkdir(self.pfad("run"))
+        with mock.patch.dict(os.environ, {"RUNTIME_DIRECTORY": self.pfad("run")}):
+            for zeit in ("2027-05-05T09:45", "2027-05-05T09:50"):
+                self.assertEqual(self.erinnern(zeit, *self.shows())[0], 0)
         self.assertEqual(len(self.gesendet), 1)
 
     def test_kein_wiederverkauf_als_ticketlink(self):
@@ -817,6 +854,38 @@ class Erinnern(MitPush):
             {"name": "viagogo", "url": "https://v.de/", "wiederverkauf": True}, {"name": "E", "url": "https://e.de/x"}])
         self.erinnern("2027-05-05T09:45", t)
         self.assertEqual(self.gesendet[0][4], [("Tickets", "https://e.de/x")])
+
+
+class Stoerung(MitPush):
+    def fehlschlag(self, dienst, minuten, **umgebung):
+        self.jetzt += timedelta(minutes=minuten)
+        with mock.patch.dict(os.environ, umgebung):
+            return self.aufruf("stoerung", dienst)[0]
+
+    def test_einmal_je_ausfall(self):
+        for dienst, ab, takt in (("konzertradar", 4, 380), ("konzertradar-erinnern", 6, 5)):
+            with self.subTest(dienst):
+                self.gesendet.clear()
+                for n in range(1, 12):
+                    self.assertEqual(self.fehlschlag(dienst, takt), 0)
+                    self.assertEqual(len(self.gesendet), n >= ab, n)
+                self.assertIn(f"journalctl -u {dienst} ", self.gesendet[0][2])
+                self.fehlschlag(dienst, takt * 3)  # dazwischen lief es wieder: neuer Ausfall
+                self.assertEqual(len(self.gesendet), 1)
+                for _ in range(ab - 1):
+                    self.fehlschlag(dienst, takt)
+                self.assertEqual(len(self.gesendet), 2)
+
+    def test_push_fehler_wird_nachgeholt(self):
+        with mock.patch.object(live, "push", side_effect=OSError("weg")):
+            self.assertEqual([self.fehlschlag("konzertradar", 360) for _ in range(5)], [0, 0, 0, 1, 1])
+        self.fehlschlag("konzertradar", 360, MONITOR_SERVICE_RESULT="timeout")
+        self.assertIn("6-mal in Folge fehlgeschlagen (Zeitüberschreitung)", self.gesendet[0][2])
+
+    def test_dienste_melden_ausfaelle(self):
+        for dienst in kr.DIENSTE:
+            with open(os.path.join(HIER, "seedbox", dienst + ".service"), encoding="utf-8") as f:
+                self.assertIn("\nOnFailure=konzertradar-stoerung@%p.service\n", f.read())
 
 
 class Dauerbetrieb(MitPush):

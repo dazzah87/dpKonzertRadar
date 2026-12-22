@@ -2,6 +2,13 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst.
 
+## 1.3.1
+
+- Fällt der Vorverkaufs-Alarm aus, kommt nach etwa einer halben Stunde eine Störungsmeldung.
+- Auch Abstürze, Zeitüberschreitungen und eine volle Platte werden jetzt gemeldet.
+- Der Vorverkaufs-Alarm funktioniert auch bei voller Platte.
+- Ist Discord kurz gestört, versucht das Programm es sofort noch einmal statt erst Stunden später.
+
 ## 1.3.0
 
 - Vorverkaufs-Alarm: Nachricht am Vortag und 20 Minuten vor dem Start, mit Ticketlink und Tipp.

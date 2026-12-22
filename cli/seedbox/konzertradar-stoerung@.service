@@ -1,0 +1,22 @@
+[Unit]
+Description=Konzert-Radar: Ausfall von %i melden
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/konzertradar/konzertradar.py stoerung %i
+TimeoutStartSec=4min
+# Eigener Wegwerf-Nutzer ohne Rechte. Der Zähler liegt im Arbeitsspeicher, damit auch eine volle Platte gemeldet wird.
+DynamicUser=yes
+RuntimeDirectory=konzertradar-stoerung-%i
+RuntimeDirectoryPreserve=yes
+LoadCredential=config.ini:/etc/konzertradar/config.ini
+Environment=KONZERTRADAR_CONFIG=%d/config.ini
+Nice=10
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=

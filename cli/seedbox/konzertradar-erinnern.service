@@ -2,6 +2,7 @@
 Description=Konzert-Radar: an Verkaufsstarts erinnern
 Wants=network-online.target
 After=network-online.target
+OnFailure=konzertradar-stoerung@%p.service
 
 [Service]
 Type=oneshot
@@ -12,7 +13,10 @@ SyslogLevel=notice
 LogLevelMax=notice
 # Eigener Wegwerf-Nutzer ohne Rechte. Der Webhook bleibt nur für root lesbar und wird hereingereicht.
 DynamicUser=yes
-StateDirectory=konzertradar-erinnern
+# Gedächtnis im Arbeitsspeicher: funktioniert auch bei voller Platte. Nach einem Neustart kommt schlimmstenfalls
+# eine Erinnerung doppelt
+RuntimeDirectory=konzertradar-erinnern
+RuntimeDirectoryPreserve=yes
 LoadCredential=config.ini:/etc/konzertradar/config.ini
 Environment=KONZERTRADAR_CONFIG=%d/config.ini
 Nice=10
