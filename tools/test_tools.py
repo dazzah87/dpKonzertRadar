@@ -147,6 +147,30 @@ class Plan(unittest.TestCase):
         arten = set().union(*plan.ROTATION.values())
         self.assertTrue({a.split(":")[0] for a in arten} <= check.ARTEN)
 
+    def test_websuche_sprachen_und_vorverkauf(self):
+        x = {"name": "Maluma", "websuche": {"namen": ["Maluma", "Loco x Volver"], "sprachen": ["es", "de"],
+                                            "medien": ["laganzua.net"]}}
+        q = dict((z, a) for z, a in plan.suchanfragen(x, date(2026, 12, 22)))
+        self.assertIn("gira 2026 2027", q["Tour (es)"])
+        self.assertNotIn("Tour (en)", q)
+        self.assertIn('"Loco x Volver"', q["Anderer Name"])
+        self.assertIn("site:laganzua.net", q["Medien"])
+        self.assertIn("Uhr", q["Vorverkauf (de)"])
+
+    def test_websuche_ohne_feld(self):
+        q = [z for z, _ in plan.suchanfragen({"name": "Chefket"}, date(2027, 3, 1))]
+        self.assertIn("Tour (en)", q)
+        self.assertIn("Tour (de)", q)
+        self.assertEqual(plan.tourjahr(date(2027, 3, 1)), "2027")
+
+    def test_check_websuche(self):
+        check.fehler.clear()
+        check.pruefe_websuche("K", {"sprachen": ["fr"], "medien": ["https://x.de/a"]})
+        self.assertEqual(len(check.fehler), 2)
+        check.fehler.clear()
+        check.pruefe_websuche("K", {"namen": ["A"], "sprachen": ["es"], "medien": ["laut.de"]})
+        self.assertEqual(check.fehler, [])
+
 
 if __name__ == "__main__":
     unittest.main()

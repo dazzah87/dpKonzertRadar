@@ -106,6 +106,29 @@ def datum(wo, feld, wert, pflicht=False):
     return wert
 
 
+SPRACHEN = {"es", "en", "de"}
+
+
+def pruefe_websuche(wo, w):
+    """Feld websuche: namen, sprachen (es/en/de), medien (nur Domains)."""
+    if w is None:
+        warn(wo, "websuche fehlt: tools/plan.py sucht dann nur mit dem Namen auf Englisch und Deutsch")
+        return
+    if not isinstance(w, dict):
+        err(wo, "websuche muss ein Objekt sein")
+        return
+    for feld in ("namen", "sprachen", "medien"):
+        v = w.get(feld, [])
+        if not isinstance(v, list) or not all(isinstance(t, str) and t.strip() for t in v):
+            err(wo, f"websuche.{feld} muss eine Liste von Texten sein")
+    for s in w.get("sprachen") or []:
+        if s not in SPRACHEN:
+            err(wo, f"websuche.sprachen: unbekannte Sprache {s!r} (erlaubt: {', '.join(sorted(SPRACHEN))})")
+    for m in w.get("medien") or []:
+        if isinstance(m, str) and not re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}", m):
+            err(wo, f"websuche.medien: {m!r} ist keine reine Domain (ohne https:// und Pfad)")
+
+
 def pruefe_kuenstler(K):
     A = K.get("kuenstler")
     if not isinstance(A, dict) or not A:
@@ -133,6 +156,7 @@ def pruefe_kuenstler(K):
                 warn(qwo, "ergebnis fehlt: was hat die Quelle bei der Prüfung gezeigt?")
             if "geprueft" in q:
                 datum(qwo, "geprueft", q.get("geprueft"))
+        pruefe_websuche(wo, x.get("websuche"))
         for i, w in enumerate((x.get("vorverkauf") or {}).get("wege") or [], 1):
             wwo = f"{wo}, Presale-Weg {i}"
             url_optional(wwo, w.get("url"))
