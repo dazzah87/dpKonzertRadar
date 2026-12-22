@@ -2,6 +2,13 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst.
 
+## 1.6.0
+
+- Mit der Webseite kommen 43 neue Quellen dazu: 32 Clubs in Deutschland und elf Veranstalter, vor allem für kleinere Konzerte wie die von Chefket.
+- Programme mit dem Monat als Überschrift („Januar 2027“, darunter „Freitag 08“) werden gelesen, zum Beispiel im WERK 2 in Leipzig.
+- Knöpfe wie „Mehr laden“ führen das Programm zur nächsten Seite, zum Beispiel im Zoom in Frankfurt.
+- Partys mit der Musik eines Künstlers sind jetzt auch dann als „vielleicht nur eine Party“ markiert, wenn sie nur im Seitentext stehen.
+
 ## 1.5.0
 
 - Mehrere Abende in einer Angabe („7. und 8. Juli“, „del 26 al 28 de ene.“) werden vollständig gelesen, bisher zählte nur der letzte.

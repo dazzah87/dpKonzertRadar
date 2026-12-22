@@ -275,6 +275,25 @@ class Auswerten(unittest.TestCase):
         self.assertEqual([f.datum for f in self.funde(html)[0]], ["2027-07-07", "2027-07-08"])
         self.assertEqual(self.funde("<li>del 7 al 8 de jul. 2027 Maluma, abgesagt</li>")[0], [])
 
+    def test_party_und_feature_im_text(self):
+        for t, feier in (("¡Wepa! A Tribute to Maluma Party", True), ("Maluma Night", True), ("Maluma – Party", True),
+                         ("Maluma 20:00 Uhr Abba Party", False), ("Abba (feat. Maluma)", False), ("Maluma", False)):
+            (f,), *_ = self.funde(f"<li>9.7.2027 {t}</li>")
+            self.assertEqual("Party" in f.info, feier, t)
+        (f,), *_ = self.funde("<li>9.7.2027 Maluma, danach Maluma Party</li>")
+        self.assertEqual(f.info, "")
+        for t in ("Abba, bekannt durch ’Hawái’ (feat. Maluma & Queen)", "Abba mit 'Hawái' (ft. Queen, Maluma)"):
+            self.assertEqual(self.funde(f"<li>9.7.2027 {t}</li>")[:2], ([], []), t)
+
+    def test_monat_als_ueberschrift(self):
+        html = ("<h2>Juni 2027</h2><p>Freitag 11</p><p>Abba 20:00 Uhr</p><h2>Juli 2027</h2><div><p>Freitag 09</p>"
+                "<p>Maluma 20:00 Uhr</p></div><div><p>Sa 10</p><p>Queen</p></div>")
+        self.assertEqual([(f.datum, f.geschaetzt) for f in self.funde(html)[0]], [("2027-07-09", False)])
+        for t in ("Montag 09", "Freitag 09 Uhr", "Freitag 09:00", "Freitag 32"):  # Wochentag falsch oder kein Tag
+            self.assertEqual(self.funde(f"<h2>Juli 2027</h2><li>{t} Maluma</li>")[0], [], t)
+        html = "<h2>Juli 2027</h2><li>Fr 09.07.2027 Maluma</li><li>Fr 16. Juli Maluma</li>"
+        self.assertEqual([f.datum for f in self.funde(html)[0]], ["2027-07-09", "2027-07-16"])
+
     def test_programm_in_skripten(self):
         def satz(titel, tag, **mehr):
             return {"id": 1, "start_time": tag, "presale_date": "2027-06-01T10:00", "title": titel,
@@ -556,6 +575,12 @@ class Abrufen(Basis):
         self.assertIn("2.8.2027", self.lauf([])[1])
         self.assertIn("3 kommende Termine\n", self.aufruf("quellen")[1])
         self.assertEqual([u for u in self.abrufe if "programm" in u], [HALLE["url"] + x for x in ("", "/2", "/3")])
+
+    def test_mehr_laden_als_link(self):
+        self.seiten[HALLE["url"]] = ('<ol data-next-page="2"></ol><a class="load-more" href="#">x</a>'
+                                     '<a class="js-nachlader" href="/programm?skip=2">mehr</a><p>1.8.2027 Abba</p>')
+        self.seiten[HALLE["url"] + "?skip=2"] = "<p>2.8.2027 Maluma</p>"
+        self.assertIn("2.8.2027", self.lauf([])[1])
 
     def test_weitere_seite_zeigt_dasselbe(self):
         for x in ("", "/2", "/3"):
