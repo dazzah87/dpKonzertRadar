@@ -391,6 +391,21 @@ class Feed(Ordner):
         feed.main()
         return xml.dom.minidom.parse(os.path.join(self.root, "feed.xml"))
 
+    def test_check_meldet_veralteten_feed(self):
+        self.feed({"datum": "2026-12-20", "text": "Alt"})
+        check.pruefe_feed()
+        self.assertEqual(check.fehler, [])
+        self.schreibe("data/aenderungen.json", json.dumps({"stand": "2026-12-22", "aenderungen": [
+            {"datum": "2026-12-22", "text": "Neu"}, {"datum": "2026-12-20", "text": "Alt"}]}))
+        check.pruefe_feed()
+        self.assertEqual(len(check.fehler), 1)
+        self.assertIn("tools/feed.py", check.fehler[0])
+
+    def test_check_meldet_fehlenden_feed(self):
+        check.pruefe_feed()
+        self.assertEqual(len(check.fehler), 1)
+        self.assertIn("nicht lesbar", check.fehler[0])
+
     def test_beschreibung_nennt_die_kuenstler_aus_den_daten(self):
         d = self.feed(kuenstler={"a": {"name": "Neue Künstlerin"}, "b": {"name": "Zweiter"}, "c": {"name": "Dritte"}})
         text = d.getElementsByTagName("description")[0].firstChild.data

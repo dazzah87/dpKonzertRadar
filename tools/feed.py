@@ -12,7 +12,8 @@ from xml.sax.saxutils import escape
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-def main():
+def erzeuge():
+    """Der Feed als Text; tools/check.py vergleicht ihn mit feed.xml."""
     with open(os.path.join(ROOT, "data", "aenderungen.json"), encoding="utf-8") as f:
         L = json.load(f)
     with open(os.path.join(ROOT, "data", "kuenstler.json"), encoding="utf-8") as f:
@@ -35,13 +36,17 @@ def main():
             f"<pubDate>{format_datetime(d)}</pubDate>"
             "</item>")
     stand = datetime.strptime(L.get("stand", "2026-12-19"), "%Y-%m-%d").replace(hour=7, tzinfo=timezone.utc)
-    xml = ('<?xml version="1.0" encoding="utf-8"?>\n<rss version="2.0"><channel>'
-           "<title>Konzert-Radar: Änderungen</title>"
-           f"<link>{SEITE}</link>"
-           f"<description>Neue und geänderte Konzerttermine von {escape(namen)} in Deutschland und Europa.</description>"
-           "<language>de</language>"
-           f"<lastBuildDate>{format_datetime(stand)}</lastBuildDate>"
-           + "".join(items) + "</channel></rss>\n")
+    return ('<?xml version="1.0" encoding="utf-8"?>\n<rss version="2.0"><channel>'
+            "<title>Konzert-Radar: Änderungen</title>"
+            f"<link>{SEITE}</link>"
+            f"<description>Neue und geänderte Konzerttermine von {escape(namen)} in Deutschland und Europa.</description>"
+            "<language>de</language>"
+            f"<lastBuildDate>{format_datetime(stand)}</lastBuildDate>"
+            + "".join(items) + "</channel></rss>\n")
+
+
+def main():
+    xml = erzeuge()  # erst fertig bauen, sonst bliebe bei einem Fehler eine leere Datei
     with open(os.path.join(ROOT, "feed.xml"), "w", encoding="utf-8") as f:
         f.write(xml)
 

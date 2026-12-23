@@ -15,7 +15,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Dieselben Prüfungen wie bei einem Pull Request: Zwei einzeln grüne Änderungen können zusammen kaputt sein
+  pruefen:
+    uses: ./.github/workflows/check.yml
+
   build:
+    needs: pruefen
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -23,8 +28,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Daten und Seite prüfen
-        run: python3 tools/check.py
       - name: Seite zusammenstellen, Commit eintragen
         run: |
           mkdir _site
