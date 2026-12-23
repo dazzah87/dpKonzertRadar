@@ -248,6 +248,7 @@ class Kuenstler(Ordner):
                 ({"axs": "http://axs.com/"}, "https://"),
                 ({"quellen": [{"name": "Q", "url": "", "ergebnis": "x"}]}, "Adresse fehlt"),
                 ({"quellen": [{"name": "Q", "url": "https://q.de/", "ergebnis": "x", "geprueft": "heute"}]}, "geprueft"),
+                ({"quellen": [{"name": "Q", "url": "https://q.de/", "ergebnis": "x", "tourliste": "ja"}]}, "tourliste"),
                 ({"vorverkauf": {"wege": [{"url": "http://x.de/", "quelle": "X"}]}}, "https://"),
                 ({"social": {"x": "@maluma"}}, "nur der Handle")):
             with self.subTest(felder):

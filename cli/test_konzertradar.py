@@ -305,7 +305,7 @@ class Auswerten(unittest.TestCase):
             self.assertEqual([int(f.datum[-2:]) for f in self.funde(f"<li>{t}</li>")[0]], tage, t)
 
     # Schreibweisen von den Programmseiten der Clubs, der Name jeweils ersetzt
-    PARTYS = ("A Tribute to Maluma Party", "Maluma Party", "Maluma-Party 2027", "Maluma Tribute UK", "Maluma Night",
+    PARTYS = ("A Tribute to Maluma Party", "Maluma Songs & Coded Artists", "Maluma Party", "Maluma-Party 2027", "Maluma Tribute UK", "Maluma Night",
               "Die grosse Maluma Tribute Party", "The Big 80s & Maluma Party", "Maluma Partynacht",
               "Hommage an Maluma", "One Step Closer – A Tribute to Maluma", "A Night about Adele & Maluma Night",
               "A Night About Maluma", "Candlelight: The Best of Maluma", "Homenaje a Maluma", "Maluma's Night",
@@ -534,6 +534,54 @@ class Auswerten(unittest.TestCase):
         self.assertEqual(self.funde("<p>Maluma kommt</p>"), ([], ["maluma"]))
         self.assertEqual(self.funde("<script>var a='Maluma'</script>"), ([], []))
 
+    def test_ueberschrift_mit_monat_gibt_das_jahr(self):
+        # JETZT ist im Mai 2027: Ohne die Überschrift wäre der 19. April gerade erst vorbei
+        html = "<h2>April 2028</h2><div><p>19 Apr.</p><p>Maluma</p></div>"
+        self.assertEqual([(f.datum, f.geschaetzt) for f in self.funde(html)[0]], [("2028-04-19", False)])
+        self.assertEqual(self.funde("<h2>April 2027</h2><div><p>19 Apr.</p><p>Maluma</p></div>")[0], [])
+        self.assertEqual(self.funde("<h2>März 2028</h2><div><p>19 Apr.</p><p>Maluma</p></div>")[0], [])
+
+    def test_reihenfolge_gibt_das_jahr(self):
+        html = "<li>28 Jan Abba</li><li>19 Apr Maluma</li>"  # Januar liegt schon im nächsten Jahr
+        self.assertEqual([(f.datum, f.geschaetzt) for f in self.funde(html)[0]], [("2028-04-19", True)])
+        self.assertEqual(self.funde("<li>19 Apr Maluma</li><li>20 Juni Abba</li>")[0], [])  # steht nur noch da
+        self.assertEqual(self.funde("<li>20 Juni Abba</li><li>19 Apr Maluma</li>")[0], [])  # zu weit auseinander
+
+    def tour(self, html):
+        return [(f.datum, f.stadt, f.land) for f in self.funde(VIEL + html, portal=False, halle=False, stadt="", land="",
+                                                               tour="maluma")[0]]
+
+    def test_tourliste(self):
+        html = """<table><tr><td>22 abril 2028</td><td>Santiago, Chile</td><td>Santander Arena</td></tr>
+            <tr><td>? ??</td><td>Berlín, Alemania</td></tr><tr><td>12 julio 2027</td><td>Madrid, España</td></tr>
+            <tr><td>Sa. 17.07.2027</td><td>Zürich</td><td>Hallenstadion</td></tr>
+            <tr><td>20.07.2027</td><td>Trier, Deutschland</td></tr><tr><td>21.07.2027</td><td>Valencia, Venezuela</td></tr>
+            <tr><td>22.07.2027</td><td>Birmingham, AL</td></tr><tr><td>1.4.2027</td><td>Wien</td></tr>
+            <tr><td>24.07.2027</td><td>Paris</td><td>abgesagt</td></tr></table>"""
+        self.assertEqual(self.tour(html), [("2027-07-12", "Madrid", "Spanien"), ("2027-07-17", "Zürich", "Schweiz"),
+                                           ("2027-07-20", "Trier", "Deutschland")])
+        self.assertEqual(self.tour("<li>12.07. + 13.07.2027 Köln</li>"),
+                         [("2027-07-12", "Köln", "Deutschland"), ("2027-07-13", "Köln", "Deutschland")])
+        self.assertEqual(self.tour("<li>12. Juli Madrid</li>"), [])  # ohne Jahr kann es eine alte Tour sein
+        with self.assertRaises(ValueError):
+            self.funde("<p>Loading</p>", portal=False, tour="maluma")
+
+    def test_tourliste_nur_mit_kennzeichen(self):
+        class R:
+            kuenstler = {"maluma": {"quellen": [{"name": "Tour", "url": "https://m.de/tour", "tourliste": True},
+                                                {"name": "Presse", "url": "https://p.de/a"}]}}
+            name = staticmethod(str)
+        self.assertEqual([q["tour"] for q in live.quellenliste(R, {})], ["maluma", ""])
+
+    def test_stadt_bei_veranstaltern(self):
+        html = """<table><tr><td>23.07.27</td><td>Maluma</td><td>Leipzig</td><td>DE</td></tr>
+            <tr><td>24.07.27</td><td>Abba</td><td>Hamburg</td></tr><tr><td>25.07.27</td><td>Maluma</td><td>Wien</td></tr>
+            <tr><td>26.07.27</td><td>Maluma</td><td>Kleinstadt</td></tr></table>"""
+        orte = [(f.datum, f.stadt, f.land) for f in self.funde(html, stadt="", land="", halle=False)[0]]
+        self.assertEqual(orte, [("2027-07-23", "Leipzig", "Deutschland"), ("2027-07-25", "Wien", "Österreich"),
+                                ("2027-07-26", "", "")])
+        self.assertEqual({f.stadt for f in self.funde(html)[0]}, {HALLE["stadt"]})  # eine Halle steht fest
+
     def test_artikel_zaehlt_text_nicht(self):
         self.assertEqual(self.funde("Maluma 12.07.2027 Bogotá", portal=False), ([], []))
 
@@ -690,6 +738,22 @@ class Abrufen(Basis):
                                      '<a class="js-nachlader" href="/programm?skip=2">mehr</a><p>1.8.2027 Abba</p>')
         self.seiten[HALLE["url"] + "?skip=2"] = "<p>2.8.2027 Maluma</p>"
         self.assertIn("2.8.2027", self.lauf([])[1])
+
+    def test_seitenzahlen_ohne_weiter_knopf(self):
+        for form in ("?page=%d", "/page/%d/"):
+            zahlen = "".join(f'<a href="/programm{form % i}">{i}</a>' for i in (3, 1, 2))
+            self.abrufe.clear()
+            for i, tag in ((1, "1.8.2027 Abba"), (2, "2.8.2027 Queen"), (3, "3.8.2027 Maluma")):
+                self.seiten[HALLE["url"] + (form % i if i > 1 else "")] = f"{zahlen}<p>{tag}</p>"
+            self.assertEqual(self.lies(self.seiten[HALLE["url"]])[0], ["2027-08-03"], form)
+        self.assertEqual(live.naechste_nummer(["/anderes?page=2", "https://[", "/programm?page=5"], HALLE["url"]), "")
+
+    def test_leere_seiten_beenden_das_lesen(self):
+        for i in range(2, 9):
+            self.seiten[HALLE["url"] + f"/{i}"] = f'<a rel="next" href="/programm/{i + 1}">x</a><p>Rückblick {i}</p>'
+        self.assertEqual(self.lies(self.ZWEI + "<p>1.8.2027 Maluma</p>"), (["2027-08-01"], [False], ""))
+        self.assertIn(HALLE["url"] + "/3", self.abrufe)
+        self.assertNotIn(HALLE["url"] + "/4", self.abrufe)
 
     def test_weitere_seite_zeigt_dasselbe(self):
         for x in ("", "/2", "/3"):

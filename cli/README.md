@@ -65,15 +65,15 @@ Verkaufsstarts kommen aus den Daten der Webseite. Der Alarm kennt also nur, was 
 
 Ein neues Tourdatum kommt auf drei Wegen herein:
 
-1. **Seiten, die Programme zulassen:** vor allem Hallen, Veranstalter und regionale Portale. Erkannt werden strukturierte Veranstaltungsdaten und Künstlernamen mit einem Datum daneben. Letzteres ist unsicher und in der Nachricht mit „bitte prüfen“ markiert; fehlt auf der Seite das Jahr, wird es geschätzt (steht dann dabei). Bei Festivals reicht der Name im Line-up, das Datum kommt aus `data/portale.json`. Nennt die Seite nur andere Jahre, zählt der Name nicht. Was höchstens 90 Tage her ist, gilt dabei als vorbei.
+1. **Seiten, die Programme zulassen:** vor allem Hallen, Veranstalter und regionale Portale. Erkannt werden strukturierte Veranstaltungsdaten und Künstlernamen mit einem Datum daneben. Letzteres ist unsicher und in der Nachricht mit „bitte prüfen“ markiert; fehlt auf der Seite das Jahr, wird es geschätzt (steht dann dabei). Bei Festivals reicht der Name im Line-up, das Datum kommt aus `data/portale.json`. Nennt die Seite nur andere Jahre, zählt der Name nicht. Was höchstens 90 Tage her ist, gilt dabei als vorbei. Auf Tourseiten der Künstler (`tourliste` in `data/kuenstler.json`) zählt jede Zeile mit vollem Datum und einer Stadt im Gebiet dahinter.
 2. **Die Termine der Webseite**, die täglich recherchiert werden.
 3. **Ticketmaster**, freiwillig: Mit einem kostenlosen Schlüssel von [developer.ticketmaster.com](https://developer.ticketmaster.com/) fragt das Programm die offizielle Schnittstelle. Als `ticketmaster_key` in `/etc/konzertradar/config.ini` eintragen.
 
 Songkick, Bandsintown, AXS, Ticketmaster, Live Nation und setlist.fm verbieten automatische Abfragen in ihren Nutzungsbedingungen (gelesen am 22.12.2026). Eventim und einige andere fragt das Programm vorsorglich nicht ab, weil die Erlaubnis nicht geklärt ist. Bei diesen Seiten hilft nur Weg 2.
 
-Außerdem beachtet das Programm die robots.txt jeder Seite, gibt sich nicht als Browser aus, ruft jede Adresse höchstens einmal pro Stunde ab (auch nach einem Fehler) und macht bei allen Adressen eines Servers Pause, wenn er ablehnt. Verteilt eine Halle ihr Programm auf mehrere Seiten, liest es bis zu acht davon, immer nur beim selben Server. Ein Lauf ruft nach 20 Minuten nichts Neues mehr ab; was fehlt, steht im Protokoll und kommt beim nächsten Mal zuerst dran.
+Außerdem beachtet das Programm die robots.txt jeder Seite, gibt sich nicht als Browser aus, ruft jede Adresse höchstens einmal pro Stunde ab (auch nach einem Fehler) und macht bei allen Adressen eines Servers Pause, wenn er ablehnt. Verteilt eine Halle ihr Programm auf mehrere Seiten, liest es bis zu 20 davon, immer nur beim selben Server. Ein Lauf ruft nach 20 Minuten nichts Neues mehr ab; was fehlt, steht im Protokoll und kommt beim nächsten Mal zuerst dran.
 
-Seiten, die ihren Inhalt erst im Browser nachladen, kann es nicht auswerten. Manche Hallen zeigen ohne Browser nur die nächsten Wochen, zum Beispiel die Uber Arena. `konzertradar quellen` führt eine Halle deshalb unter „Nur zum Teil gelesen“, wenn ihr letzter erkannter Termin weniger als 60 Tage entfernt ist oder eine weitere Seite nicht gelesen werden konnte. Spätere Konzerte dort findet nur Weg 2.
+Seiten, die ihren Inhalt erst im Browser nachladen, kann es nicht auswerten. Manche Hallen zeigen ohne Browser nur die nächsten Wochen, zum Beispiel die Accor Arena in Paris. `konzertradar quellen` führt eine Halle deshalb unter „Nur zum Teil gelesen“, wenn ihr letzter erkannter Termin weniger als 60 Tage entfernt ist oder eine weitere Seite nicht gelesen werden konnte. Spätere Konzerte dort findet nur Weg 2.
 
 ## Entwickeln
 

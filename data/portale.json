@@ -166,10 +166,17 @@
     },
     {
      "name": "Landstreicher Booking",
-     "url": "https://landstreicher-booking.de/termine",
+     "url": "https://landstreicher-booking.de/termine/alle",
      "notiz": "Agentur für Rap und Indie, Termine ihrer Künstler in allen Städten",
      "geprueft": "2026-12-22",
      "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Landstreicher Konzerte",
+     "url": "https://landstreicher-konzerte.de/konzerte",
+     "notiz": "Konzerte in Berlin, Leipzig, Dresden und Ostdeutschland",
+     "geprueft": "2026-12-23",
+     "ergebnis": "Auf der Programmseite stand kein Termin der festen Künstler."
     },
     {
      "name": "Chimperator Live",
@@ -250,7 +257,7 @@
    "eintraege": [
     {
      "name": "Uber Arena Berlin",
-     "url": "https://www.uber-arena.de/events",
+     "url": "https://www.uber-arena.de/events/all",
      "notiz": "Tickets über AXS",
      "stadt": "Berlin",
      "land": "Deutschland"
@@ -374,7 +381,7 @@
     },
     {
      "name": "Uber Eats Music Hall",
-     "url": "https://www.uber-eats-music-hall.de/events",
+     "url": "https://www.uber-eats-music-hall.de/events/all",
      "notiz": "Friedrichshain, neben der Uber Arena",
      "stadt": "Berlin",
      "land": "Deutschland",
@@ -941,7 +948,7 @@
     },
     {
      "name": "Roig Arena Valencia",
-     "url": "https://www.roigarena.com/es/",
+     "url": "https://www.roigarena.com/es/eventos/",
      "stadt": "Valencia",
      "land": "Spanien",
      "geprueft": "2026-12-20",

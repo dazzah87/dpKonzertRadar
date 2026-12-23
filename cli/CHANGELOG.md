@@ -2,6 +2,15 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst. In Discord steht von jedem Punkt nur der erste Satz, dazu ein Link hierher. Das Wichtigste gehört also in den ersten Satz und nach oben.
 
+## 1.9.0
+
+- Tourseiten der Künstler werden gelesen, mit allen Städten im Gebiet, sobald dort ein Datum steht. Den Anfang macht die Seite von Maluma, weitere brauchen `tourliste` in `data/kuenstler.json`.
+- Konzerte im Herbst und Winter gelten nicht mehr als vergangen, wenn auf der Seite nur „19. Dez.“ unter der Überschrift „Dezember 2027“ steht.
+- Viele Hallen werden viel weiter gelesen, zum Beispiel Uber Arena, Uber Eats Music Hall, Roundhouse London und Roig Arena Valencia.
+- Bei Veranstaltern mit Konzerten in vielen Städten steht jetzt meist die Stadt dabei.
+- Partys wie „Bad Bunny Songs & Coded Artists“ lösen keine Nachricht aus.
+- Zeigt eine weitere Seite nur dasselbe Programm noch einmal, endet das Lesen dort.
+
 ## 1.8.2
 
 - Konzerte auf hinteren Seiten eines Programms werden auch gefunden, wenn sie nur in Skripten stehen.

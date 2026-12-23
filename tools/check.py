@@ -163,6 +163,8 @@ def pruefe_kuenstler(K):
                 warn(qwo, "ergebnis fehlt: was hat die Quelle bei der Prüfung gezeigt?")
             if "geprueft" in q:
                 datum(qwo, "geprueft", q.get("geprueft"))
+            if "tourliste" in q and not isinstance(q["tourliste"], bool):
+                err(qwo, "tourliste muss true oder false sein")
         pruefe_websuche(wo, x.get("websuche"))
         for i, w in enumerate((x.get("vorverkauf") or {}).get("wege") or [], 1):
             wwo = f"{wo}, Presale-Weg {i}"
