@@ -27,10 +27,11 @@ from http.client import HTTPException
 
 import konzertradar_live as live
 
-__version__ = "1.8.0"
+__version__ = "1.8.1"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 VERSIONEN = "https://raw.githubusercontent.com/dazzah87/dpKonzertRadar/main/cli/CHANGELOG.md"
+VERSIONEN_SEITE = "https://github.com/dazzah87/dpKonzertRadar/blob/main/cli/CHANGELOG.md"
 TIMEOUT = 15
 
 # Status -> (Name, Stufe, Farbe). Muss zu SL in app.js und STATUS in tools/check.py passen.
@@ -735,8 +736,14 @@ def melde_ausfaelle(cfg, status):
             a["gemeldet"] = True
 
 
+def kurzer_punkt(text):
+    """Nur der erste Satz, nie mitten im Wort gekürzt. Bei „8. Juli“ oder „z. B. Berlin“ endet kein Satz."""
+    satz = re.split(r"(?<=[a-zäöüß“)]{2}[.!?])\s+(?=[A-ZÄÖÜ„])", sauber(text), maxsplit=1)[0]
+    return "- " + textwrap.shorten(satz, 200, placeholder=" …")
+
+
 def neue_versionen():
-    """[(Version, Text)] aus dem Änderungsprotokoll auf GitHub, nur neuere als diese hier, die neueste zuerst."""
+    """[(Version, Punkte)] aus dem Änderungsprotokoll auf GitHub, nur neuere als diese hier, die neueste zuerst."""
     def zahl(v):
         return tuple(map(int, v.split(".")))
     try:
@@ -745,15 +752,17 @@ def neue_versionen():
         return []  # nicht wichtig genug für eine Störung, der nächste Lauf fragt wieder
     text = inhalt.decode("utf-8", "replace") if code == 200 else ""
     teile = re.split(r"^## (\d+\.\d+\.\d+)[ \t]*$", text, flags=re.M)
-    return [(v, sauber(t).strip()) for v, t in zip(teile[1::2], teile[2::2]) if zahl(v) > zahl(__version__)]
+    return [(v, [kurzer_punkt(p) for p in re.split(r"^- ", t, flags=re.M)[1:]])
+            for v, t in zip(teile[1::2], teile[2::2]) if zahl(v) > zahl(__version__)]
 
 
 def melde_version(cfg, status):
     """Nur ein Hinweis: Eingespielt wird eine neue Version erst mit dem Befehl."""
     L = neue_versionen()
     if L and status.get("version_gemeldet") != L[0][0]:
-        text = "\n".join(z for _, t in L for z in t.splitlines() if z.strip())[:1200]
-        sende(cfg, f"Neue Version {L[0][0]}", f"{text}\nEinspielen auf dem Server: sudo konzertradar update")
+        sende(cfg, f"Neue Version {L[0][0]}",
+              liste([p for _, punkte in L for p in punkte], 5) + "\n\nEinspielen: sudo konzertradar update",
+              links=[("Alle Änderungen", VERSIONEN_SEITE)])
         status["version_gemeldet"] = L[0][0]
 
 
