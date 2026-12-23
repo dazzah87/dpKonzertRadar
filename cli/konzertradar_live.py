@@ -34,9 +34,10 @@ TIMEOUT = 20  # Sekunden ohne ein einziges Datenpaket
 GESAMT = 60  # Sekunden für den Inhalt einer Seite, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 14  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 15  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
+TM_FRIST = 3 * 60  # Sekunden für Ticketmaster danach, eigene Zeit, damit langsame Hallen sie nicht aufbrauchen
 FRIST = 20 * 60  # Sekunden für alle Quellen zusammen; der Dienst bricht nach 30 Minuten ab und verlöre dann alles
 LANGSAM = 5 * 60  # ab so vielen Sekunden nennt das Protokoll den Server
 NEU_LESEN = timedelta(days=7)  # so oft auch unveränderte Seiten ganz lesen, sonst gälten vergangene Termine weiter
@@ -292,9 +293,13 @@ _FEIER_VOR = re.compile(r"(?<!\w)(?:tribute|tributo|hommage|homenaje)(?: \w+){0,
 _FEIER_NACH = re.compile(rf"(?:['’]s)?[ –|-]{{1,3}}{_FEIER.pattern}")
 VIELLEICHT = "vielleicht nur eine Party oder ein Tribute, bitte prüfen"
 # Eindeutig ist nur, was den Künstler direkt nennt. „Maluma + Aftershowparty“, „Maluma: Party Tour“ und „Maluma Night 2“
-# können Konzerte sein und werden weiter gemeldet, ebenso „Maluma Party-Tour“ und „Maluma Partytour“
-_NUR_FEIER_NACH = re.compile(r"(?:['’]s)?[ -](?:(?:tribute|tributo|homenaje|hommage)(?! (?:to|a|al|an|à|für|for)\b)"
-                             r"|(?:party(?!tour)\w*|parties|night|nacht)(?! ?[ –-] ?(?:\w+[ -]){0,2}tour\b| #?\d\b| i{1,3}\b)"
+# können Konzerte sein und werden weiter gemeldet, ebenso alles, wo kurz danach „Tour“ steht. In „Maluma Night 8. Juli“
+# ist die 8 aber der Tag und keine Nummer („Maluma Night 2 May 8“ schon)
+_TAG_DANACH = (rf"(?:\s?[./]\s?(?:0?[1-9]|1[0-2])(?:[./]|\b)|\.?\s*(?:de )?(?:{'|'.join(MONATSWORT)})\b"
+               r"(?!\.? \d{1,2}(?![\d:])))")
+_NUR_FEIER_NACH = re.compile(rf"(?:['’]s)?[ -](?:(?:tribute|tributo|homenaje|hommage)(?! (?:to|a|al|an|à|für|for)\b)"
+                             rf"|(?:party(?!tour)\w*|parties|night|nacht)(?!.{{0,40}}\btour\b| #?\d\b(?!{_TAG_DANACH})"
+                             r"| i{1,3}\b)"
                              r"|coverband|karaoke|candlelight)\b")
 _NUR_FEIER_VOR = re.compile(r"(?<!\w)(?:(?:tribute|tributo|homenaje|hommage) (?:to|a|al|an|à|für|for)|a night about"
                             r"|candlelight:?)(?: (?:the|best|music|musik|música|songs|of|von|de)){0,4}:? \Z")
@@ -388,10 +393,11 @@ _WTAG = rf"(?:(?:{'|'.join(WOCHENTAGE)})\.?,?\s+)?"
 _DAVOR = re.compile(rf"(?<![\d:.,/£€$])(?P<t>\d{{1,2}})\.?\s*(?P<w>-|–|/|&|\+|,|(?<=[\s.])(?:bis|und|to|and|al|y|e|au|et|t/m|en)"
                     rf"(?=\s))\s*{_WTAG}\Z")
 # „July 7 - 8, 2027“: nur auf Englisch steht der Monat vorn
-_DANACH = re.compile(rf"\s*(?P<w>-|–|&|\+|to\s|and\s)\s*(?P<t>\d{{1,2}})(?:st|nd|rd|th)?(?![\d:.+]|\s*(?:[ap]\.?m|uhr|h|years?|yrs?|jahren?)\b"
+_DANACH = re.compile(rf"\s*(?P<w>-|–|&|\+|to\s|and\s)\s*(?P<t>\d{{1,2}})(?:st|nd|rd|th)?(?![\d:.]|\+(?!\s?\d{{1,2}}(?![\d:.]))|\s*(?:[ap]\.?m|uhr|h|years?|yrs?|jahren?)\b"
                      rf"|\s+(?:{'|'.join(MONATSWORT)})\b)(?:,?\s+(?P<j>20\d\d)(?!\d))?")
-# „Halle 4 - 8. Juli“: Die 4 ist die Nummer der Halle. „Halle 7. - 8. Juli“ mit Punkt bleibt ein Tag
-_RAUM = re.compile(r"(?<!\w)(?:halle|hall|saal|sala|theater|studio|raum|room|bühne|stage) \Z")
+# „Halle 4 - 8. Juli“: Die 4 ist die Nummer der Halle. „Halle 7. - 8. Juli“ mit Punkt bleibt ein Tag,
+# ebenso „Columbia Theater 4 - 6. Juli“ und „Max-Schmeling-Halle 4 - 6. Juli“. „Theater 11“ heißt eine Halle in Zürich
+_RAUM = re.compile(r"(?<![\w-])(?:(?:halle|saal|sala|studio|raum|room|bühne|stage) \d+|theater 11)\Z")
 _BIS = ("-", "–", "bis", "to", "al", "au", "t/m")
 
 
@@ -402,7 +408,7 @@ def _tage_davor(text, anfang, grenze, d):
         t, wort = int(m["t"]), m["w"]
         if wort == "," and not tage:  # „Halle 7, 8. Juli“ ist keine Aufzählung, „7, 8 y 9 de julio“ schon
             break
-        if wort in ("-", "–") and text[m.end("t")] != "." and _RAUM.search(text, max(m.start() - 12, 0), m.start()):
+        if wort in ("-", "–") and text[m.end("t")] != "." and _RAUM.search(text, max(m.start() - 12, 0), m.end("t")):
             break
         if not 0 < t < erster.day or (erster.day - t > 4 and (wort == "en" or not wort.isalpha())) or erster.day - t > 14:
             break
@@ -410,6 +416,32 @@ def _tage_davor(text, anfang, grenze, d):
         tage += _dazwischen(neu, erster, wort)
         erster, anfang = neu, m.start()
     return anfang, sorted(tage)
+
+
+def _tage_danach(text, pos, d):
+    """Weitere Tage nach „July 7“: „- 8“, „+ 8 + 9, 2027“, im Format von daten_im_text. Ein Jahr am Ende gilt für alle."""
+    teile, tag, jahr, raus = [], d.day, False, []
+    while m := _DANACH.match(text, pos):
+        t, wort = int(m["t"]), m["w"].strip()
+        # Nach dem ersten nur noch Aufzählungen naher Tage, in „July 7 - 8 - 20 Euro“ ist die 20 keiner
+        if not 0 < t - tag <= (4 if teile else 14) or (teile and wort in _BIS):
+            break
+        teile.append((pos, m.end(), t, wort))
+        pos, tag = m.end(), t
+        if m["j"]:
+            try:
+                d, jahr = d.replace(year=int(m["j"])), True
+            except ValueError:  # 29. Februar
+                return []
+            break
+    for von, bis, t, wort in teile:
+        try:
+            neu = d.replace(day=t)
+        except ValueError:  # 31. Juni
+            break
+        raus += [(von, von, x, jahr) for x in _dazwischen(d, neu, wort)[1:]] + [(von, bis, neu, jahr)]
+        d = neu
+    return raus
 
 
 def _dazwischen(von, bis, wort):
@@ -478,16 +510,10 @@ def daten_im_text(text, heute):
             continue
         a, b = m.span()
         if g["m6"] or g["m3"]:
-            if g["m6"] and (n := _DANACH.match(text, b)):
-                with contextlib.suppress(ValueError):
-                    letzter = date(int(n["j"]), d.month, int(n["t"])) if n["j"] else d.replace(day=int(n["t"]))
-                    erster = d.replace(year=letzter.year)
-                    if 0 < (letzter - erster).days <= 14:
-                        jahr = n["j"]
-                        raus.append((a, b, erster, bool(jahr)))
-                        raus += [(b, b, x, bool(jahr)) for x in _dazwischen(erster, letzter, n["w"].strip())[1:]]
-                        raus.append((b, n.end(), letzter, bool(jahr)))
-                        continue
+            if g["m6"] and (folge := _tage_danach(text, b, d)):
+                jahr = folge[-1][3]
+                raus += [(a, b, d.replace(year=folge[-1][2].year), jahr), *folge]
+                continue
         elif not g["iso"]:
             stelle, davor = _tage_davor(text, a, raus[-1][1] if raus else 0, d)
             raus += [(stelle, stelle, x, bool(jahr)) for x in davor]
@@ -694,11 +720,13 @@ def ohne_ueberholte_partys(funde, mehr):
     return [f for f in funde if not f.feier or konzert.isdisjoint(f.schluessel())]
 
 
-def sichtbar(html):
-    """Alles, was eine Seite zeigt oder nachlädt, um zwei Seiten zu vergleichen. Ohne Text zählt der ganze Inhalt."""
+def inhalt_der_seite(html, adresse):
+    """Alles, was eine Seite zeigt oder an Terminen nachlädt, um zwei Seiten zu vergleichen. Ist da nichts, zählt der
+    ganze Inhalt. Skripte zählen nicht im Wortlaut, darin stehen oft Zufallswerte."""
     s = _Seite()
     s.feed(html)
-    return s.text() or html
+    teile = s.text(), s.ld, eintraege_versteckt(s, adresse)
+    return teile if any(teile) else html
 
 
 def lies_seite(html, namen, quelle, heute):
@@ -959,7 +987,7 @@ def _weitere_seiten(q, adresse, html, weiter, namen, n, cache, jetzt, warten, sc
     """Die übrigen Seiten eines Programms: ([(Funde, Namen ohne Datum, Zahl, letzter Tag)], Wartezeit).
 
     `adresse` und `html` gehören zur ersten Seite. Nur beim selben Server. Klappt eine nicht, zählt, was bis dahin gelesen ist; der Grund steht in n["text"]."""
-    raus, gesehen, davor = [], set(), sichtbar(html)
+    raus, gesehen, davor = [], set(), inhalt_der_seite(html, adresse)
     server = urlsplit(adresse).hostname
     if n["weiter_pause"] > jetzt.isoformat():
         n["text"] = "nur die erste Seite gelesen, der Server lehnt weitere ab"
@@ -982,7 +1010,7 @@ def _weitere_seiten(q, adresse, html, weiter, namen, n, cache, jetzt, warten, sc
                 raise NichtErlaubt(f"HTTP {code}", code)
             html = als_text(k, inhalt)
             *teil, weiter = lies_seite(html, namen, q, jetzt.date())
-            davor, zuletzt = sichtbar(html), davor
+            davor, zuletzt = inhalt_der_seite(html, adresse), davor
             if davor == zuletzt:  # manche Seiten verlinken endlos weiter und zeigen immer dasselbe
                 n["text"] = "" if raus else "nur die erste Seite gelesen, die nächste zeigt dasselbe"
                 break
@@ -1078,10 +1106,14 @@ def pruefe(quellen, namen, alt, jetzt, melde=lambda fertig, alle: None):
 
     Was am längsten nicht geprüft wurde, kommt zuerst dran, damit bei Zeitmangel nicht immer dieselben fehlen."""
     ende, server = time.monotonic() + FRIST, {}
-    for q in quellen:
+
+    def zuletzt(q):
+        return (alt.get(q["url"]) or {}).get("zeit", "")
+
+    for q in sorted(quellen, key=zuletzt):  # auch innerhalb eines Servers
         if not q["grund"]:
             server.setdefault(urlsplit(q["url"]).hostname, []).append(q)
-    reihe = sorted(server.values(), key=lambda qs: min((alt.get(q["url"]) or {}).get("zeit", "") for q in qs))
+    reihe = sorted(server.values(), key=lambda qs: zuletzt(qs[0]))
 
     def einer(qs):
         beginn = time.monotonic()
@@ -1103,11 +1135,13 @@ def ticketmaster(namen, schluessel, jetzt, schlafen=time.sleep):
     """Offizielle Ticketmaster-Schnittstelle (Discovery API) mit eigenem kostenlosen Schlüssel:
     (Funde, {Problem: Namen}, Namen mit mehr Treffern, als sie herausgibt).
 
-    Scheitert ein Künstler, bleiben die Funde der übrigen gültig."""
-    raus, probleme, gekuerzt = [], {}, []
+    Scheitert ein Künstler, bleiben die Funde der übrigen gültig. Nach TM_FRIST beginnt keine Abfrage mehr."""
+    raus, probleme, gekuerzt, ende = [], {}, [], time.monotonic() + TM_FRIST
     for k, name in namen.items():
         try:
             for seite in range(TM_SEITEN):
+                if time.monotonic() >= ende:
+                    raise OSError("Zeit für diesen Lauf ist um")
                 d = _ticketmaster_seite(name, schluessel, seite)
                 raus += _ticketmaster_funde(d, k, name, jetzt)
                 schlafen(0.5)  # erlaubt sind 5 Anfragen je Sekunde
