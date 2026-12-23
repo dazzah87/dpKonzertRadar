@@ -46,7 +46,7 @@ Die Daten stehen in vier JSON-Dateien in `data/`. `app.js` lädt sie per `fetch`
   - `seit` (JJJJ-MM-TT, erstes Auftauchen), optional `geaendert` (JJJJ-MM-TT, letzte wesentliche Änderung)
   - Mehrere Abende eines Künstlers in derselben Halle als **je ein Eintrag pro Abend** anlegen; die Seite fasst sie zu einer Zeile zusammen.
 - `data/aenderungen.json` = `erster_stand`, `stand` (Datum der letzten Prüfung) und `aenderungen` (neueste zuerst: `datum`, `kuenstler` oder leer, `text`, optional `url` als Beleg).
-- `feed.xml` = RSS-Feed des Änderungsprotokolls. **Nach jeder Prüfung mit Änderungen** `python3 tools/feed.py` ausführen (nur Standardbibliothek) und `feed.xml` mit committen.
+- `feed.xml` = RSS-Feed des Änderungsprotokolls. **Nach jeder Prüfung** `python3 tools/feed.py` ausführen (nur Standardbibliothek) und `feed.xml` mit committen.
 
 **„Neu“:** Die Seite merkt sich im Browser den zuletzt gesehenen Prüfstand (`stand`) und markiert alles, was danach dazukam (`seit`, `geaendert`, Protokoll-`datum`). Beim ersten Besuch gilt „seit gestern“. Bei jeder Prüfung `stand` auf das heutige Datum setzen; jede echte Änderung (neuer Termin, Datum/Halle bestätigt, Vorverkaufsstart, Tickets, ausverkauft, verschoben, Absage, neuer Presale-Weg) bekommt einen Protokolleintrag mit Beleg und beim Termin `geaendert`. Ohne Änderung nur `stand` anpassen.
 
@@ -124,10 +124,10 @@ Regeln:
    - Bei jeder Quelle und jedem Portal (in `data/portale.json`), das wirklich angesehen wurde, `geprueft` auf heute setzen und `ergebnis` aktualisieren. Quellen, die länger als 8 Tage nicht geprüft wurden (`geprueft` fehlt oder ist älter), haben Vorrang.
    - Für jeden Künstler auch die Ticketverkäufer und Veranstalter seiner bisherigen Europa-Konzerte in `quellen` führen (z. B. The O2 und AXS für A. R. Rahman, Live Nation für Kendrick Lamar, Eventim für Chefket).
 2. Nur die Daten ändern: `data/termine.json`, `data/kuenstler.json`, `data/portale.json`, `data/aenderungen.json` (`stand` auf heute, Protokolleintrag je echter Änderung). `index.html` und `app.js` bleiben bei der täglichen Prüfung unberührt. Danach **`python3 tools/fmt.py`** ausführen: Es schreibt alle JSON-Dateien in das feste Format (Einrückung 1 Leerzeichen, Umlaute als Zeichen, Zeilenende am Schluss). So bleiben Diffs klein und lesbar; `check.py` meldet abweichend formatierte Dateien als Fehler.
-3. **`python3 tools/check.py` ausführen.** Das Skript liest nur und prüft die Regeln dieser Datei: gültiges JSON, bekannte Künstler und Status, mindestens ein gültiger Beleg je Termin, Datumsformate, nur `https://`-Adressen, Wiederverkauf gekennzeichnet, Status passend zu Datum/Halle/Quellen, Entfernung nur „ab Berlin“, außerdem dass `index.html` kein Skript enthält und die CSP unverändert ist.
+3. **Immer `python3 tools/feed.py` ausführen** (`feed.xml`), auch wenn sich nur `stand` geändert hat.
+4. **`python3 tools/check.py` ausführen.** Das Skript liest nur und prüft die Regeln dieser Datei: gültiges JSON, bekannte Künstler und Status, mindestens ein gültiger Beleg je Termin, Datumsformate, nur `https://`-Adressen, Wiederverkauf gekennzeichnet, Status passend zu Datum/Halle/Quellen, Entfernung nur „ab Berlin“, außerdem dass `index.html` kein Skript enthält und die CSP unverändert ist, und dass `feed.xml` zu den Daten passt.
    - `FEHLER` (Rückgabecode 1): **nicht veröffentlichen**, erst beheben und erneut laufen lassen.
    - `WARNUNG` (Rückgabecode 0): ansehen und entweder beheben oder bewusst stehen lassen (z. B. Land außerhalb des Gebiets, Datum nach dem Stand, Ticketlink beim Erstverkäufer trotz Status `unb`).
-4. Bei Änderungen `python3 tools/feed.py` ausführen (`feed.xml`).
 5. Veröffentlichen: das Artefakt „Konzert-Radar“ unter demselben Link aus den Dateien `index.html`, `app.js`, `version.json`, `data/`, `fonts/`, `icons/`, `img/`, `favicon.ico`, `manifest.webmanifest`, `feed.xml` aktualisieren (ohne `img/` und `data/portale.json` fehlen dort Fotos und Ticketportale); im Repo dieselben Dateien plus `tools/`, `CLAUDE.md`, `README.md` committen. `app.js` muss immer zusammen mit `index.html` veröffentlicht werden, sonst bleibt die Seite leer.
 
 Neue Datenfelder: zuerst hier beschreiben, dann in `app.js` auswerten, in `tools/check.py` prüfen und in `tools/test_tools.py` einen Test ergänzen.
@@ -139,6 +139,7 @@ Neue Datenfelder: zuerst hier beschreiben, dann in `app.js` auswerten, in `tools
 - `plan.py [--datum JJJJ-MM-TT]`: Prüfplan des Tages als Markdown (täglich, feste Websuche je Künstler, Wochentagsgruppe, überfällig > 8 Tage, älteste zuerst, höchstens 25).
 - `feed.py`: erzeugt `feed.xml`.
 - `test_tools.py`: Tests für die Werkzeuge.
+- `browsertest.py`: öffnet die Seite in Chrome und prüft, ob sie sich aus den Daten aufbaut. Läuft auch auf GitHub, Pfad zu Chrome über `CHROME_PATH` (Cloud: `/opt/pw-browsers/chromium`).
 - `smoke.js`: Klick-Test der Seite mit Playwright (Menü, Zurück-Button, Filter, Karten, Anker, 360 px, Konsole, abgesagte Konzerte mit eigenen Testdaten). Nur lokal, Playwright ist keine Abhängigkeit des Repos. Vor jedem PR, der `index.html` oder `app.js` ändert, muss er „bestanden“ melden.
 - `app.js` ist mit Prettier formatiert (`.prettierrc.json`: Zeilenbreite 120, einfache Anführungszeichen). Prettier ist kein Teil des Repos; wer es lokal hat, formatiert vor dem Commit.
 
@@ -175,7 +176,7 @@ Fremde Skills für die Arbeit an der Seite, kein Teil der Seite: `pages.yml` ver
 - Reine Datenaktualisierungen (tägliche Prüfung, neue Termine) ändern die Versionsnummer **nicht**; sie sind am Commit-Hash und am „Stand“ erkennbar.
 - Vor dem Erhöhen von `version.json`, `__version__` oder `FASSUNG`: `git fetch origin main` und offene PRs ansehen, oft arbeiten mehrere Threads parallel.
 
-**Veröffentlichen:** Settings → Pages → Source „GitHub Actions“. `pages.yml` läuft bei jedem Push auf `main`, führt `tools/check.py` aus (bei Fehlern wird nichts veröffentlicht), kopiert nur die Seitendateien (`index.html`, `app.js`, `data/`, `fonts/`, `icons/`, `img/`, `favicon.ico`, `manifest.webmanifest`, `feed.xml`, `LICENSE`, `.nojekyll`, `version.json`) nach `_site` und lädt sie hoch. Neue Dateien, die die Seite braucht, dort in die Kopierliste aufnehmen. Actions nur mit vollem Commit-Hash; `.github/dependabot.yml` schlägt monatlich Updates als PR vor.
+**Veröffentlichen:** Settings → Pages → Source „GitHub Actions“. `pages.yml` läuft bei jedem Push auf `main`, führt zuerst alle Prüfungen aus `check.yml` aus (bei Fehlern wird nichts veröffentlicht), kopiert nur die Seitendateien (`index.html`, `app.js`, `data/`, `fonts/`, `icons/`, `img/`, `favicon.ico`, `manifest.webmanifest`, `feed.xml`, `LICENSE`, `.nojekyll`, `version.json`) nach `_site` und lädt sie hoch. Neue Dateien, die die Seite braucht, dort in die Kopierliste aufnehmen. Actions nur mit vollem Commit-Hash; `.github/dependabot.yml` schlägt monatlich Updates als PR vor.
 
 ## Prüfen vor dem Commit
 
@@ -183,11 +184,12 @@ Fremde Skills für die Arbeit an der Seite, kein Teil der Seite: `pages.yml` ver
 python3 tools/check.py
 python3 -m unittest discover -s tools -p "test_*.py"
 python3 -m unittest discover -s cli -p "test_*.py"
-python3 -m http.server 8765 &   # nur bei index.html oder app.js
+python3 tools/browsertest.py    # nur bei index.html oder app.js, ebenso die nächsten zwei
+python3 -m http.server 8765 &
 node tools/smoke.js             # Playwright ist in der Cloud schon da
 ```
 
-Auf GitHub läuft `.github/workflows/check.yml` bei jedem Push und Pull Request: `tools/check.py`, die Tests in `tools/test_tools.py` und `cli/test_konzertradar.py`, dazu gültiges JSON und gültiges `feed.xml`. Nur Lesezugriff (`permissions: contents: read`), keine Secrets, Actions auf einen Commit-Hash festgenagelt. Beim Aktualisieren einer Action wieder den vollen Commit-Hash eintragen, nie nur `@v6`.
+Auf GitHub läuft `.github/workflows/check.yml` bei jedem Pull Request und Push, auf `main` als Teil von `pages.yml`: `tools/check.py`, die Tests in `tools/test_tools.py` und `cli/test_konzertradar.py` (auch mit Python 3.9), `node --check app.js`, `tools/browsertest.py`, dazu gültiges JSON und gültiges `feed.xml`. Der Schutz von `main` hängt am Job-Namen `check`. Nur Lesezugriff (`permissions: contents: read`), keine Secrets, Actions auf einen Commit-Hash festgenagelt. Beim Aktualisieren einer Action wieder den vollen Commit-Hash eintragen, nie nur `@v6`.
 
 **Quelle vorschlagen:** Die Seite öffnet das Issue-Formular `.github/ISSUE_TEMPLATE/quelle.yml` (Label `quelle`) und füllt Adresse, Künstler und Notiz vor. Die Künstlerliste im Formular von Hand mit `data/kuenstler.json` abgleichen. Das Label `quelle` ist im Repo angelegt. Vorschläge sind Hinweise, keine Belege: erst selbst prüfen, dann in `quellen` aufnehmen.
 

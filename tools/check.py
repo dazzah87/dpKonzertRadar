@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import feed  # noqa: E402
 import fmt  # noqa: E402
 
 STATUS = {"vvk", "best", "ausv", "versch", "ang", "unb", "ger", "abg"}
@@ -416,6 +417,18 @@ def pruefe_format():
         err(name, "nicht im festen Format: python3 tools/fmt.py ausführen")
 
 
+def pruefe_feed():
+    """feed.xml muss zu den Daten passen, sonst fehlen Abonnenten die neuesten Änderungen."""
+    try:
+        with open(os.path.join(ROOT, "feed.xml"), encoding="utf-8") as f:
+            ist = f.read()
+    except OSError as e:
+        err("feed.xml", f"nicht lesbar ({e})")
+        return
+    if ist != feed.erzeuge():
+        err("feed.xml", "passt nicht zu den Daten: python3 tools/feed.py ausführen")
+
+
 def pruefe_formular(A):
     """Die Künstlerliste im Issue-Formular „Quelle vorschlagen“ muss zu kuenstler.json passen."""
     pfad = os.path.join(ROOT, ".github", "ISSUE_TEMPLATE", "quelle.yml")
@@ -441,6 +454,8 @@ def main():
     pruefe_formular(A)
     pruefe_format()
     pruefe_seite()
+    if not fehler:  # aus fehlerhaften Daten lässt sich kein Feed bauen
+        pruefe_feed()
     for w in warnungen:
         print("WARNUNG", w)
     for f in fehler:

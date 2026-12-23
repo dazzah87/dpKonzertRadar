@@ -23,6 +23,7 @@ In [`cli/`](cli/README.md) liegt ein eigenes Programm: `python3 cli/konzertradar
 - `python3 tools/fmt.py`: bringt alle JSON-Dateien in das feste Format.
 - `python3 tools/plan.py`: zeigt, welche Quellen heute dran sind.
 - `python3 -m unittest discover -s tools -p "test_*.py"`: Tests der Werkzeuge. Mit `-s cli` laufen die Tests der Kommandozeile.
+- `python3 tools/browsertest.py`: öffnet die Seite in Chrome und prüft, ob sie sich aus den Daten aufbaut.
 - `node tools/smoke.js`: Klick-Test der Seite, braucht Playwright und einen lokalen Webserver auf Port 8765.
 
 Die Daten werden täglich neu geprüft. Regeln dafür stehen in [CLAUDE.md](CLAUDE.md).
@@ -33,7 +34,7 @@ Kein Tracking, keine Cookies, keine fremden Server. Im Browser werden nur die Fi
 
 ## Automatische Prüfung und Vorschläge
 
-- `.github/workflows/check.yml` führt `tools/check.py` und die Tests von Werkzeugen und Kommandozeile bei jedem Push und Pull Request aus.
+- `.github/workflows/check.yml` führt `tools/check.py`, die Tests von Werkzeugen und Kommandozeile und einen Test der Seite im Browser bei jedem Pull Request und vor jeder Veröffentlichung aus.
 - `.github/ISSUE_TEMPLATE/quelle.yml` ist das Formular für „Quelle vorschlagen“. Vorschläge bekommen das Label `quelle`.
 
 ## Version

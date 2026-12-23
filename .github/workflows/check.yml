@@ -1,17 +1,20 @@
-# Prüft Daten und Seite bei jedem Push und Pull Request mit tools/check.py.
-# Nur Lesezugriff, keine Secrets, keine fremden Pakete (Python ist auf dem Runner vorhanden).
+# Prüft Daten, Seite, Werkzeuge und Kommandozeile bei jedem Push und Pull Request, für main ruft pages.yml sie auf.
+# Nur Lesezugriff, keine Secrets, keine fremden Pakete (Python, Node und Chrome sind auf dem Runner vorhanden).
+# Der Schutz von main verlangt den Job „check“: nicht umbenennen, und neue Prüfungen als Schritt hier hinein.
 name: Daten prüfen
 
 on:
   push:
+    branches-ignore: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # für ubuntu-latest (26.04) gibt es kein Python 3.9 mehr
     timeout-minutes: 5
     steps:
       # actions/checkout v7.0.1, auf den Commit festgenagelt
@@ -24,7 +27,18 @@ jobs:
         run: python3 -m unittest discover -s tools -p "test_*.py"
       - name: Tests der Kommandozeile
         run: python3 -m unittest discover -s cli -p "test_*.py"
+      - name: app.js ohne Schreibfehler
+        run: node --check app.js
+      - name: Seite im Browser öffnen
+        run: python3 tools/browsertest.py
       - name: JSON und RSS gültig
         run: |
           for f in data/*.json; do python3 -m json.tool "$f" > /dev/null; done
           python3 -c "import xml.dom.minidom as m; m.parse('feed.xml')"
+      # Älteste Version, die cli/pyproject.toml zusagt. Zuletzt, weil danach python3 diese Version ist
+      # actions/setup-python v7.1.0, auf den Commit festgenagelt
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.9"
+      - name: Tests der Kommandozeile mit Python 3.9
+        run: python3 -m unittest discover -s cli -p "test_*.py"

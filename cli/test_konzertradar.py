@@ -1621,6 +1621,27 @@ class EchteDaten(Basis):
     def test_gebiet_wie_in_check(self):
         self.assertEqual(set(live.LAENDER.values()), check.GEBIET)
 
+    def app_tabelle(self, name):
+        """Inhalt von „const NAME = {…};“ aus app.js. Seite und Kommandozeile führen dieselben Tabellen."""
+        with open(os.path.join(os.path.dirname(HIER), "app.js"), encoding="utf-8") as f:
+            m = re.search(rf"^ *const {name} = \{{\n(.*?)^ *\}};", f.read(), re.S | re.M)
+        self.assertIsNotNone(m, f"{name} in app.js nicht gefunden")
+        return m[1]
+
+    def test_status_wie_in_app_js(self):
+        app = {}
+        for zeile in self.app_tabelle("SL").splitlines():
+            schluessel, name, stufe = re.fullmatch(r" *(\w+): \['([^']*)', .*, '(\w+)'\],?", zeile).groups()
+            app[schluessel] = name, stufe
+        self.assertEqual(app, {k: v[:2] for k, v in kr.STATUS.items()})
+
+    def test_zeitzonen_wie_in_app_js(self):
+        zonen = {m[1]: int(m[2]) for m in re.finditer(r"'(Europe/\w+)': \['([+-]\d\d)00'", self.app_tabelle("TZ"))}
+        laender = {(a or b): zonen[z] for a, b, z in
+                   re.findall(r"^ *(?:'([^']+)'|(\w+)): '(Europe/\w+)'", self.app_tabelle("LTZ"), re.M)}
+        # app.js kennt dazu andere Schreibweisen wie „England“; das Gebiet nennt nur die hier
+        self.assertEqual({k: v for k, v in laender.items() if k in check.GEBIET}, kr.UTC_WINTER)
+
     def test_alle_befehle_laufen(self):
         daten = os.path.join(os.path.dirname(HIER), "data")
         for b in set(kr.BEFEHLE) - kr.OHNE_DATEN:
