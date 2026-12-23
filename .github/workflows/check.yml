@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # für ubuntu-latest (26.04) gibt es kein Python 3.9 mehr
     timeout-minutes: 5
     steps:
       # actions/checkout v7.0.1, auf den Commit festgenagelt
