@@ -2,6 +2,14 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst. In Discord steht von jedem Punkt nur der erste Satz, dazu ein Link hierher. Das Wichtigste gehört also in den ersten Satz und nach oben.
 
+## 1.8.2
+
+- Konzerte auf hinteren Seiten eines Programms werden auch gefunden, wenn sie nur in Skripten stehen.
+- Mehrere Abende wie „July 7+8+9, 2027“ oder „Columbia Theater 4 - 6. Juli“ werden vollständig erkannt.
+- Eine Tour wie „Maluma Night: World Tour“ gilt nicht mehr als Party, eine Party am 1. bis 9. eines Monats nicht mehr als Konzert.
+- Reicht die Zeit nicht, kommen auch bei mehreren Quellen auf einem Server die übrigen beim nächsten Mal zuerst dran.
+- Die freiwillige Ticketmaster-Abfrage hat ein eigenes Zeitlimit und kann keine Prüfung mehr zum Abbruch bringen.
+
 ## 1.8.1
 
 - Die Nachricht über eine neue Version ist kürzer und verlinkt alle Änderungen.

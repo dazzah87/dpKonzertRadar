@@ -297,7 +297,11 @@ class Auswerten(unittest.TestCase):
         for t, tage in (("Maluma Jul 9 - 18+", [9]), ("Maluma July 9 - 16 years and over", [9]),
                         ("Maluma Halle 4 - 8. Juli 2027", [8]), ("Maluma, Theater 11 – 12. Juli 2027", [12]),
                         ("Maluma Halle 7. - 8. Juli 2027", [7, 8]), ("Maluma Jul 9 - 10", [9, 10]),
-                        ("Maluma Halle 7 und 8. Juli 2027", [7, 8])):
+                        ("Maluma Halle 7 und 8. Juli 2027", [7, 8]), ("Maluma July 7+8+9, 2027", [7, 8, 9]),
+                        ("Maluma July 7 + 8 + 9, 2027", [7, 8, 9]), ("Maluma July 7 - 8 - 20 Euro", [7, 8]), ("Maluma February 29 + 30, 2027", [29]),
+                        ("Maluma Jul 9 - 18+ 20:00", [9]), ("Maluma June 29 + 30 + 31", [29, 30]),
+                        ("Maluma Columbia Theater 4 - 6. Juli 2027", [4, 5, 6]),
+                        ("Maluma Max-Schmeling-Halle 4 - 6. Juli 2027", [4, 5, 6])):
             self.assertEqual([int(f.datum[-2:]) for f in self.funde(f"<li>{t}</li>")[0]], tage, t)
 
     # Schreibweisen von den Programmseiten der Clubs, der Name jeweils ersetzt
@@ -319,6 +323,14 @@ class Auswerten(unittest.TestCase):
                          f"<script>{skript}</script>"):
                 (f,), *_ = self.funde(html)
                 self.assertEqual((f.datum, f.feier), ("2027-07-09", still), html)
+
+    def test_tag_nach_party_ist_keine_nummer(self):
+        for t, still in (("Night 8. Juli 2027", True), ("Party 9.7.2027", True), ("Night 8 July 2027", True),
+                         ("Night 2 18.7.2027", False), ("Night 2, 8. Juli 2027", False), ("Night 2 May 8, 2027", False),
+                         ("Night: World Tour 18.7.2027", False), ("Night (World Tour) 18.7.2027", False),
+                         ("Night of the Stars Tour 18.7.2027", False)):
+            (f,), *_ = self.funde(f"<li>Maluma {t}</li>")
+            self.assertEqual(f.feier, still, t)
 
     def test_schild_neben_dem_namen_macht_keine_party(self):
         for html in ("<li>9.7.2027 <h3>Maluma</h3><span>Party</span></li>",
@@ -1407,6 +1419,34 @@ class Dauerbetrieb(MitPush):
                 mock.patch.object(live, "ThreadPoolExecutor", lambda n: ThreadPoolExecutor(1)):
             live.pruefe(quellen, {}, alt, JETZT)
         self.assertEqual(folge, ["c", "b", "a"])
+
+    def test_lange_nicht_geprueftes_zuerst_auf_einem_server(self):
+        quellen = [{"name": n, "url": f"https://a.de/{n}", "grund": ""} for n in "abc"]
+        alt = {"https://a.de/a": {"zeit": "2027-05-01T10:00:00"}, "https://a.de/b": {"zeit": "2027-05-01T04:00:00"}}
+        with mock.patch.object(live, "_pruefe_server", return_value={}) as p:
+            live.pruefe(quellen, {}, alt, JETZT)
+        self.assertEqual([q["name"] for q in p.call_args[0][0]], ["c", "b", "a"])
+
+    def test_ticketmaster_hat_ein_zeitlimit(self):
+        uhr = [0]
+
+        def http(url, kopf=None):
+            uhr[0] += live.TM_FRIST
+            return 200, {}, b"{}"
+        with mock.patch.object(live, "http", side_effect=http), \
+                mock.patch.object(live.time, "monotonic", side_effect=lambda: uhr[0]):
+            _, probleme, _ = live.ticketmaster({"maluma": "Maluma", "danny": "Danny Ocean"}, "k", JETZT)
+        self.assertEqual(probleme, {"Zeit für diesen Lauf ist um": ["Danny Ocean"]})
+
+    def test_weitere_seite_nur_im_skript_anders(self):
+        def seite(titel, tag, weiter=""):
+            return (f"<h1>Programm</h1>{weiter}<script>" + json.dumps({"title": titel, "startDate": tag})
+                    + "</script>")
+        self.seiten = {HALLE["url"]: seite("Abba", "2027-07-01", '<link rel="next" href="/s2">'),
+                       live.urljoin(HALLE["url"], "/s2"): seite("Maluma", "2027-07-10")}
+        self.lauf([], "wache")
+        with open(self.pfad("status/status.json"), encoding="utf-8") as f:
+            self.assertIn("2027-07-10", f.read())
 
     def test_webseite_nicht_mehr_geprueft(self):  # Stand der Testdaten: 1.5.2027
         for tag, n in (("01", 0), ("03", 0), ("04", 1), ("05", 1)):
