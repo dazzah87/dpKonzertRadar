@@ -34,14 +34,15 @@ TIMEOUT = 20  # Sekunden ohne ein einziges Datenpaket
 GESAMT = 60  # Sekunden für den Inhalt einer Seite, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 15  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 16  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 TM_FRIST = 3 * 60  # Sekunden für Ticketmaster danach, eigene Zeit, damit langsame Hallen sie nicht aufbrauchen
 FRIST = 20 * 60  # Sekunden für alle Quellen zusammen; der Dienst bricht nach 30 Minuten ab und verlöre dann alles
 LANGSAM = 5 * 60  # ab so vielen Sekunden nennt das Protokoll den Server
 NEU_LESEN = timedelta(days=7)  # so oft auch unveränderte Seiten ganz lesen, sonst gälten vergangene Termine weiter
-MAX_SEITEN = 8  # so viele Seiten eines Programms, das sich auf mehrere verteilt
+MAX_SEITEN = 20  # so viele Seiten eines Programms, das sich auf mehrere verteilt
+LEERE_SEITEN = 2  # nach so vielen Seiten ohne einen Termin in Folge ist Schluss
 
 _VERBOT = "Nutzungsbedingungen verbieten automatische Abfragen"
 _VORSICHT = "vorsorglich nicht abgefragt, Erlaubnis nicht geklärt"
@@ -73,6 +74,37 @@ _ENGLISCH = {
     "poland": "PL", "czech republic": "CZ", "czechia": "CZ", "slovakia": "SK", "hungary": "HU", "romania": "RO",
     "bulgaria": "BG", "greece": "GR", "croatia": "HR", "slovenia": "SI", "estonia": "EE", "latvia": "LV",
     "lithuania": "LT", "cyprus": "CY"}
+# Ländernamen in den Sprachen der Tourseiten, dazu die aus _ENGLISCH und LAENDER
+_LAENDERWORT = {
+    **_ENGLISCH, **{v.casefold(): k for k, v in LAENDER.items()}, "alemania": "DE", "germania": "DE", "allemagne": "DE",
+    "suiza": "CH", "suisse": "CH", "svizzera": "CH", "francia": "FR", "italia": "IT", "italie": "IT",
+    "spagna": "ES", "espagne": "ES", "reino unido": "GB", "inglaterra": "GB", "royaume-uni": "GB", "regno unito": "GB",
+    "países bajos": "NL", "holanda": "NL", "pays-bas": "NL", "bélgica": "BE", "belgica": "BE", "belgique": "BE",
+    "belgio": "BE", "polonia": "PL", "pologne": "PL", "hungria": "HU", "hungría": "HU", "hongrie": "HU",
+    "dinamarca": "DK", "suecia": "SE", "irlanda": "IE", "irlande": "IE", "república checa": "CZ", "rumania": "RO",
+    "grecia": "GR", "croacia": "HR", "finlandia": "FI", "luxemburgo": "LU", "autriche": "AT"}
+# Große Städte im Gebiet: Name wie auf der Seite, Land, andere Schreibweisen (ohne Akzente, siehe _glatt)
+_STAEDTE = """Berlin DE berlino|Hamburg DE hamburgo|München DE munich,muenchen,monaco di baviera|Köln DE cologne,koeln,colonia
+Frankfurt DE frankfurt am main,frankfurt/main,francfort|Stuttgart DE|Düsseldorf DE duesseldorf|Leipzig DE
+Dortmund DE|Essen DE|Bremen DE|Dresden DE|Hannover DE hanover|Nürnberg DE nuremberg,nuernberg|Duisburg DE|Bochum DE
+Bielefeld DE|Bonn DE|Münster DE|Mannheim DE|Karlsruhe DE|Augsburg DE|Wiesbaden DE|Oberhausen DE|Kiel DE|Rostock DE
+Freiburg DE|Mainz DE|Erfurt DE|Saarbrücken DE|Göttingen DE|Heidelberg DE|Würzburg DE|Ulm DE|Regensburg DE
+Gelsenkirchen DE|Magdeburg DE|Osnabrück DE|Braunschweig DE|Kassel DE|Aachen DE|Ludwigsburg DE|Chemnitz DE
+Wien AT vienna,viena,vienne|Graz AT|Linz AT|Salzburg AT|Innsbruck AT
+Zürich CH zurich,zurigo|Genf CH geneva,geneve,ginebra|Basel CH|Bern CH|Lausanne CH
+London GB londres,londra|Manchester GB|Birmingham GB|Glasgow GB|Leeds GB|Liverpool GB|Edinburgh GB|Bristol GB
+Nottingham GB|Newcastle GB|Sheffield GB|Cardiff GB|Belfast GB
+Paris FR parigi|Lyon FR|Marseille FR marsella|Toulouse FR|Bordeaux FR|Lille FR|Nizza FR nice|Nantes FR|Straßburg FR strasbourg
+Mailand IT milan,milano|Rom IT rome,roma|Turin IT torino|Bologna IT|Florenz IT florence,firenze|Neapel IT naples,napoli|Verona IT
+Madrid ES|Barcelona ES|Valencia ES|Sevilla ES seville|Málaga ES|Bilbao ES|Zaragoza ES|Murcia ES|Alicante ES|Granada ES
+Lissabon PT lisbon,lisboa|Porto PT oporto|Braga PT
+Amsterdam NL|Rotterdam NL|Utrecht NL|Eindhoven NL|Den Haag NL the hague|Groningen NL
+Brüssel BE brussels,bruxelles,brussel,bruselas|Antwerpen BE antwerp,anvers,amberes|Gent BE ghent|Luxemburg LU luxembourg
+Kopenhagen DK copenhagen,kobenhavn,copenhague|Aarhus DK|Stockholm SE|Göteborg SE gothenburg|Malmö SE
+Helsinki FI|Dublin IE|Warschau PL warsaw,warszawa,varsovia|Krakau PL krakow,cracow,cracovia|Danzig PL gdansk
+Breslau PL wroclaw|Lodz PL|Prag CZ prague,praha,praga|Brünn CZ brno|Bratislava SK|Budapest HU
+Bukarest RO bucharest,bucuresti|Sofia BG|Athen GR athens,atenas|Thessaloniki GR|Zagreb HR|Ljubljana SI
+Tallinn EE|Riga LV|Vilnius LT|Valletta MT"""
 MONATE = {"jan": 1, "gen": 1, "ene": 1, "feb": 2, "fév": 2, "mar": 3, "mär": 3, "mrz": 3, "maa": 3, "mrt": 3, "apr": 4,
           "avr": 4, "abr": 4, "mai": 5, "may": 5, "mei": 5, "mag": 5, "jun": 6, "giu": 6, "juin": 6, "jul": 7,
           "lug": 7, "juil": 7, "aug": 8, "ago": 8, "aoû": 8, "sep": 9, "set": 9, "okt": 10, "oct": 10, "ott": 10,
@@ -114,6 +146,47 @@ class Fund:
         d = date.fromisoformat(self.datum)
         n = min((date.fromisoformat(self.bis) - d).days, 31) if self.bis else 0
         return [f"{self.kuenstler}|{d + timedelta(days=i)}" for i in range(max(n, 0) + 1)]
+
+
+# --- Orte erkennen ----------------------------------------------------------------------------------------------
+
+def _glatt(s):
+    """Ohne Akzente, aber gleich lang, damit Stellen im Text gültig bleiben: „zürich“ -> „zurich“, „ł“ -> „l“."""
+    return "".join({"ł": "l", "ø": "o"}.get(c) or unicodedata.normalize("NFD", c)[0] for c in s)
+
+
+def _staedte():
+    raus = {}
+    for z in re.split(r"[|\n]", _STAEDTE):
+        name, land, andere = re.fullmatch(r"(.+?) ([A-Z]{2})(?: (.+))?", z).groups()
+        for wort in (name.casefold(), *(andere or "").split(",")):
+            if wort:
+                raus[_glatt(wort)] = name, LAENDER[land]
+    return raus
+
+
+STAEDTE = _staedte()
+
+
+def _wort(woerter):
+    return "|".join(re.escape(w) for w in sorted(woerter, key=len, reverse=True))
+
+
+_ORT = re.compile(rf"(?<![\w-])(?P<s>{_wort(STAEDTE)})(?![\w-])")
+_LAND_WORT = {_glatt(w): LAENDER[k] for w, k in _LAENDERWORT.items()}
+_LAND = re.compile(rf"\s*[,(–-]?\s*(?P<l>{_wort(_LAND_WORT)})(?!\w)")
+# „Birmingham, AL“, „Valencia, Venezuela“, „Paris, Texas“ liegen nicht im Gebiet. „Köln, DE“ schon
+_ANDERSWO = re.compile(
+    r"\s*[,(–-]\s*(?:(?!(?:de|at|ch|gb|uk|fr|it|es|pt|nl|be|lu|dk|se|fi|ie|pl|cz|sk|hu|ro|bg|gr|hr|si|ee|lv|lt|mt|cy)\b)"
+    r"[a-z]{2}(?!\w)|usa|u\.s|united states|estados unidos|eeuu|ee\.? ?uu|canada|ontario|kanada|mexico|mexiko|venezuela|colombia"
+    r"|kolumbien|chile|argentin|peru|ecuador|brasil|brazil|costa rica|nicaragua|honduras|panama|texas|ohio|new|connecticut"
+    r"|illinois|kentucky|tennessee|alabama|maryland|georgia|australia|india|kosovo|marruecos|morocco)")
+
+
+def orte_im_text(text):
+    """[(Anfang, Ende, Stadt, Land)] der großen Städte im Gebiet. Gleichnamige Orte in Amerika zählen nicht."""
+    text = _glatt(text)
+    return [(*m.span(), *STAEDTE[m["s"]]) for m in _ORT.finditer(text) if not _ANDERSWO.match(text, m.end())]
 
 
 # --- Seiten auswerten -------------------------------------------------------------------------------------------
@@ -300,7 +373,7 @@ _TAG_DANACH = (rf"(?:\s?[./]\s?(?:0?[1-9]|1[0-2])(?:[./]|\b)|\.?\s*(?:de )?(?:{'
 _NUR_FEIER_NACH = re.compile(rf"(?:['’]s)?[ -](?:(?:tribute|tributo|homenaje|hommage)(?! (?:to|a|al|an|à|für|for)\b)"
                              rf"|(?:party(?!tour)\w*|parties|night|nacht)(?!.{{0,40}}\btour\b| #?\d\b(?!{_TAG_DANACH})"
                              r"| i{1,3}\b)"
-                             r"|coverband|karaoke|candlelight)\b")
+                             r"|songs(?!.{0,40}\btour\b)|coverband|karaoke|candlelight)\b")
 _NUR_FEIER_VOR = re.compile(r"(?<!\w)(?:(?:tribute|tributo|homenaje|hommage) (?:to|a|al|an|à|für|for)|a night about"
                             r"|candlelight:?)(?: (?:the|best|music|musik|música|songs|of|von|de)){0,4}:? \Z")
 _MUSIK_VON = re.compile(r"(?<!\w)(?:songs?|hits?|musik|music|música|sounds?)(?: \w+){0,2} (?:von|of|de|by) \Z")
@@ -488,9 +561,18 @@ def _mit_jahr(tag, monat, wochentag, heute):
     return next((d for d in tage if d >= heute - VORBEI), None)
 
 
+def _im_naechsten_jahr(d, davor, heute):
+    """Liegt `d` ohne Jahr kurz zurück, ist es am Ende eines Jahresprogramms das nächste: „20 Nov …, 19 Dez Maluma“."""
+    if not davor or not heute - VORBEI <= d < heute <= davor:
+        return d
+    spaeter = _tag(f"{d.year + 1}-{d:%m-%d}")
+    return spaeter if spaeter and timedelta(0) <= spaeter - davor <= VORBEI else d
+
+
 def daten_im_text(text, heute):
     """(Anfang, Ende, Datum, Jahr stand da) für jedes Datum im normalisierten Text."""
     raus = []
+    rubriken = [(m.end(), int(m["j"]), _monat(m["m"])) for m in _RUBRIK.finditer(text) if m["m"]]
     for m in _DATUM.finditer(text):
         g = m.groupdict()
         try:
@@ -502,8 +584,16 @@ def daten_im_text(text, heute):
             if jahr:
                 d = date(2000 + int(jahr[-2:]), monat, tag)
             else:
+                i = bisect.bisect(rubriken, (m.start(),)) - 1
                 w = _WOCHENTAG.search(text[max(m.start() - 20, 0):m.start()])
-                d = _mit_jahr(tag, monat, w and WOCHENTAGE.get(w[1]), heute)
+                w = w and WOCHENTAGE.get(w[1])
+                if i >= 0 and rubriken[i][2] == monat:  # „Dezember 2027“ als Überschrift, darunter „19 Dez.“
+                    jahr = rubriken[i][1]
+                    d = date(jahr, monat, tag)
+                else:
+                    d = _mit_jahr(tag, monat, w, heute)
+                    if d and w is None:
+                        d = _im_naechsten_jahr(d, raus[-1][2] if raus else None, heute)
         except (ValueError, KeyError):
             continue
         if not d:
@@ -569,6 +659,64 @@ def _abgesagt(seite, text, alle, anfaenge, von, bis, tage):
     return False
 
 
+_FUELLWORT = re.compile(rf"(?:[\W\d_]|\b(?:{'|'.join(WOCHENTAGE)}|uhr|h|in|en|at|à)\b)*")
+_LAND_DANACH = re.compile(rf"(?P<s>[^\W\d_][^\d,;:|?!()]{{1,30}}), ?(?P<l>{_wort(_LAND_WORT)})(?!\w)")
+
+
+def _ort_der_zeile(glatt, von, bis):
+    """(Stadt, Land) am Anfang einer Zeile der Tourliste, sonst None: „12 julio 2027 madrid, españa movistar arena“.
+
+    Nur direkt hinter dem Datum, sonst würde aus „santiago, chile santander arena“ ein Konzert in Santander."""
+    von = _FUELLWORT.match(glatt, von, bis).end()
+    if (m := _ORT.match(glatt, von, bis)) and not _ANDERSWO.match(glatt, m.end()):
+        return STAEDTE[m["s"]]
+    if m := _LAND_DANACH.match(glatt, von, bis):  # kleinere Stadt, das Land steht dabei
+        return m["s"].title(), _LAND_WORT[m["l"]]
+    return None
+
+
+def funde_tour(seite, text, alle, k, quelle, heute):
+    """Alle Konzerte im Gebiet aus der Tourliste auf der eigenen Seite eines Künstlers: (Funde, Zahl der Termine).
+
+    Der Name steht dort nicht in jeder Zeile, deshalb zählt jede Zeile mit Datum (mit Jahr) und Ort dahinter."""
+    funde, kommend, glatt, anfaenge = {}, set(), _glatt(text), [x[0] for x in alle]
+    for i, (a, b, d, jahr) in enumerate(alle):
+        if not jahr:
+            continue
+        # „12.07. + 13.07.2027“: Das Jahr gilt für beide
+        tage = [x for x in _reihe(seite, text, alle, i, float("-inf")) if heute <= x <= heute + timedelta(days=1100)]
+        kommend.update(tage)
+        j = i  # „12.07. + 13.07.2027 Madrid“: Der Ort steht hinter dem letzten Tag der Reihe
+        while (j + 1 < len(alle) and alle[j + 1][0] - alle[j][1] <= 30
+               and _DAZWISCHEN.fullmatch(text, alle[j][1], max(alle[j + 1][0], alle[j][1]))):
+            j += 1
+        ende = alle[j + 1][0] if j + 1 < len(alle) else len(text)
+        ort = _ort_der_zeile(glatt, alle[j][1], min(ende, alle[j][1] + 120))
+        if ort and tage and not _abgesagt(seite, text, alle, anfaenge, a, b, {d, *tage}):
+            for t in tage:
+                funde.setdefault((t, ort[0]), Fund(k, t.isoformat(), *ort, "", quelle["name"], quelle["url"],
+                                                   sicher=False, info="aus der Tourliste gelesen, bitte prüfen"))
+    return [funde[s] for s in sorted(funde)], len(kommend)
+
+
+def _ort_zum_datum(seite, alle, i, von, orte):
+    """(Stadt, Land) aus demselben Eintrag wie Name und Datum alle[i], für Veranstalter mit Konzerten in vielen Städten.
+
+    Nur bis zum Datum davor und danach. Ist keine Stadt klar am nächsten, bleibt der Ort offen."""
+    links = max((x[1] for x in alle[max(i - 5, 0):i] if x[1] <= alle[i][0] and x[2] != alle[i][2]), default=0)
+    rechts = min((x[0] for x in alle[i + 1:i + 6] if x[2] != alle[i][2]), default=float("inf"))
+    anfang = min(von, alle[i][0])
+    # Ist die Stadt nicht näher als ein fremdes Datum, steht sie in dessen Zeile. In Text ohne Gliederung gilt das nicht
+    fremd = max((seite.naehe(x[0], anfang) for x in alle[max(i - 5, 0):i + 6] if x[2] != alle[i][2]), default=-1)
+    if seite.naehe(von, alle[i][0]) <= fremd:
+        fremd = -1
+    nah = [(-seite.naehe(a, anfang), max(a - alle[i][1], alle[i][0] - b), stadt, land)
+           for a, b, stadt, land in orte[bisect.bisect(orte, (links,)):bisect.bisect(orte, (min(rechts, von + 400),))]
+           if max(a - alle[i][1], alle[i][0] - b) <= 150 and seite.naehe(a, anfang) > fremd]
+    beste = {x[2:] for x in nah if x[0] == min(nah)[0]}
+    return beste.pop() if len(beste) == 1 else ("", "")
+
+
 def funde_text(seite, text, alle, namen, quelle, heute):
     """Künstlername im Programm einer Halle oder eines Portals: (Funde mit nahem Datum, Namen ohne Datum, Schlüssel
     abgesagter Termine).
@@ -578,11 +726,12 @@ def funde_text(seite, text, alle, namen, quelle, heute):
     Daten („12.07. + 13.07.“), zählen sie mit. Partys und Tributes sind nur dann eindeutig, wenn Name und „Party“ im
     selben Textstück stehen."""
     funde, hinweise, abgesagt, anfaenge = [], [], set(), [x[0] for x in alle]
+    orte = [] if quelle["stadt"] else orte_im_text(text)
     for k, name in namen.items():
         stellen = auftritte(name, text, seite.stueck)
         if not stellen:
             continue
-        tage, weg, arten = {}, set(), {}
+        tage, weg, arten, wo = {}, set(), {}, {}
         for von, bis in stellen:
             art = nennung(text, von, bis, seite.stueck(von))
             nah = [(-seite.naehe(alle[i][0], von), not alle[i][3], abstand, alle[i][2], i)
@@ -598,7 +747,9 @@ def funde_text(seite, text, alle, namen, quelle, heute):
                     if heute <= d <= heute + timedelta(days=1100):
                         tage[d] = tage.get(d, True) and geschaetzt
                         arten.setdefault(d, []).append(art)
-        funde += [Fund(k, d.isoformat(), quelle["stadt"], quelle["land"], quelle["name"] if quelle["halle"] else "",
+                        if orte and not wo.get(d, ("",))[0]:
+                            wo[d] = _ort_zum_datum(seite, alle, i, von, orte)
+        funde += [Fund(k, d.isoformat(), *wo.get(d, (quelle["stadt"], quelle["land"])), quelle["name"] if quelle["halle"] else "",
                        quelle["name"], quelle["url"], sicher=False, geschaetzt=geschaetzt,
                        info=VIELLEICHT if urteil(arten[d]) < KONZERT else
                        "aus dem Seitentext gelesen, Jahr geschätzt, bitte prüfen" if geschaetzt else "",
@@ -725,17 +876,36 @@ def inhalt_der_seite(html, adresse):
     ganze Inhalt. Skripte zählen nicht im Wortlaut, darin stehen oft Zufallswerte."""
     s = _Seite()
     s.feed(html)
-    teile = s.text(), s.ld, eintraege_versteckt(s, adresse)
+    # Auch strukturierte Daten nur nach Titel und Tag: Manche Server füllen sie bei jedem Abruf anders
+    ld = [(norm(_name(e)), str(e.get("startDate"))) for b in s.ld for e in _ld(b)]
+    teile = s.text(), ld, eintraege_versteckt(s, adresse)
     return teile if any(teile) else html
 
 
-def lies_seite(html, namen, quelle, heute):
+_SEITENZAHL = re.compile(r"(?P<vor>.*?)/?(?:(?<=/)(?:page|seite)/(?P<n>\d{1,3})/?|[?&](?:page|seite|paged)=(?P<n2>\d{1,3}))")
+
+
+def naechste_nummer(links, adresse):
+    """Adresse der nächsten Seite aus einer Reihe wie „1 2 3 … 9“ ohne eigenen Weiter-Knopf, sonst ""."""
+    def teile(url):
+        m = _SEITENZAHL.fullmatch(url)
+        return (m["vor"].rstrip("/"), int(m["n"] or m["n2"])) if m else (url.split("?")[0].rstrip("/"), 1)
+    basis, nummer = teile(adresse)
+    for link in links:
+        with contextlib.suppress(ValueError):  # z. B. „https://[“
+            ziel = urldefrag(urljoin(adresse, link))[0]
+            if _SEITENZAHL.fullmatch(ziel) and teile(ziel) == (basis, nummer + 1):
+                return ziel
+    return ""
+
+
+def lies_seite(html, namen, quelle, heute, adresse=""):
     """(Funde, Namen ohne Datum, Zahl erkannter kommender Termine beliebiger Künstler,
     letzter erkannter Tag oder None, Adresse der nächsten Seite oder "").
 
     Die Zahl ist ein Anhaltspunkt, ob das Programm eine Halle oder ein Portal lesen kann: Veranstaltungen aus JSON-LD
     oder verschiedene Tage im Text, in Skripten und Links, der größte Wert.
-    Bei Artikeln zählt nur JSON-LD, dort ist 0 normal."""
+    Bei Artikeln zählt nur JSON-LD, dort ist 0 normal. Auf Tourseiten zählt dazu die Tourliste."""
     s = _Seite()
     if html.lstrip()[:1] == '"':  # HTML als JSON-Text, so laden manche Hallen ihre Liste nach
         html = json.loads(html)
@@ -751,6 +921,13 @@ def lies_seite(html, namen, quelle, heute):
     funde, verworfen = funde_ld(s.ld, namen, quelle, heute)
     bekannt = verworfen.union(*(f.schluessel() for f in funde))
     hinweise, gesehen, letzter = [], sum(termine_ld(b, heute) for b in s.ld), None
+    if quelle.get("tour"):
+        text = s.text()
+        if not s.ld and len(text) < 200:
+            raise ValueError("Seite zeigt ohne Browser fast keinen Text")
+        mehr, n = funde_tour(s, text, daten_im_text(text, heute), quelle["tour"], quelle, heute)
+        funde += [f for f in mehr if bekannt.isdisjoint(f.schluessel())]
+        gesehen = max(gesehen, n)
     if quelle["portal"]:  # Artikel über einen Künstler nennen ihn immer, dort zählt nur das strukturierte Datum
         text = s.text()
         alle = daten_im_text(text, heute)
@@ -772,7 +949,7 @@ def lies_seite(html, namen, quelle, heute):
             raise ValueError("Seite zeigt ohne Browser fast keinen Text")
         tage_ld = {_tag_ld(e.get("startDate")) for b in s.ld for e in _ld(b)} - {None}
         letzter = max((d for t in (*tage, tage_ld) for d in t if d > heute), default=None)
-    return funde, hinweise, gesehen, letzter, s.weiter
+    return funde, hinweise, gesehen, letzter, s.weiter or naechste_nummer(s.links, adresse or quelle["url"])
 
 
 # --- Abrufen ----------------------------------------------------------------------------------------------------
@@ -969,7 +1146,8 @@ def quellenliste(R, portale):
         for q in x.get("quellen") or []:
             grund = "nicht mehr erreichbar oder leitet weiter" if q.get("link") is False else ""
             raus.setdefault(q.get("url"), {"name": f"{R.name(k)}: {q.get('name')}", "url": q.get("url"), "stadt": "",
-                                           "land": "", "halle": False, "portal": False, "grund": grund})
+                                           "land": "", "halle": False, "portal": False, "grund": grund,
+                                           "tour": k if q.get("tourliste") is True else ""})
     for kat in portale.get("portale") or []:
         for e in kat.get("eintraege") or []:
             raus[e.get("url")] = {"name": e.get("name") or "?", "url": e.get("url"), "daten": e.get("daten"),
@@ -987,7 +1165,7 @@ def _weitere_seiten(q, adresse, html, weiter, namen, n, cache, jetzt, warten, sc
     """Die übrigen Seiten eines Programms: ([(Funde, Namen ohne Datum, Zahl, letzter Tag)], Wartezeit).
 
     `adresse` und `html` gehören zur ersten Seite. Nur beim selben Server. Klappt eine nicht, zählt, was bis dahin gelesen ist; der Grund steht in n["text"]."""
-    raus, gesehen, davor = [], set(), inhalt_der_seite(html, adresse)
+    raus, gesehen, davor, leer = [], set(), inhalt_der_seite(html, adresse), 0
     server = urlsplit(adresse).hostname
     if n["weiter_pause"] > jetzt.isoformat():
         n["text"] = "nur die erste Seite gelesen, der Server lehnt weitere ab"
@@ -1009,12 +1187,15 @@ def _weitere_seiten(q, adresse, html, weiter, namen, n, cache, jetzt, warten, sc
             if code != 200:
                 raise NichtErlaubt(f"HTTP {code}", code)
             html = als_text(k, inhalt)
-            *teil, weiter = lies_seite(html, namen, q, jetzt.date())
+            *teil, weiter = lies_seite(html, namen, q, jetzt.date(), adresse)
             davor, zuletzt = inhalt_der_seite(html, adresse), davor
             if davor == zuletzt:  # manche Seiten verlinken endlos weiter und zeigen immer dasselbe
                 n["text"] = "" if raus else "nur die erste Seite gelesen, die nächste zeigt dasselbe"
                 break
             raus.append(teil)
+            leer = 0 if teil[2] or teil[0] else leer + 1
+            if leer >= LEERE_SEITEN:  # nur noch Vergangenes oder Leeres
+                break
         except Exception as e:  # die Funde der ersten Seiten bleiben gültig
             n["text"] = f"nur {anzahl_seiten(len(gesehen))} gelesen ({sauber(e) or type(e).__name__})"
             if getattr(e, "code", 0) in PAUSE:
@@ -1041,7 +1222,7 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep, ende=float("
     for q in quellen:
         a = alt.get(q["url"]) or {}
         # Auch diese Angaben stecken im Ergebnis: Ein neues Festivaldatum muss wirken, obwohl die Seite gleich blieb
-        angaben = [q.get(f) or "" for f in ("daten", "stadt", "land", "datum", "bis")]
+        angaben = [q.get(f) or "" for f in ("daten", "stadt", "land", "datum", "bis", "tour")]
         gleich = (a.get("kuenstler") == sorted(namen) and a.get("fassung") == FASSUNG
                   and a.get("angaben") == angaben)
         if a.get("pause_bis", "") > jetzt.isoformat() or (
@@ -1069,7 +1250,7 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep, ende=float("
                 n = {**a, "zeit": n["zeit"], "ok": True}
             elif code == 200:
                 html = als_text(k, inhalt)
-                funde, hinweise, gesehen, letzter, weiter = lies_seite(html, namen, q, jetzt.date())
+                funde, hinweise, gesehen, letzter, weiter = lies_seite(html, namen, q, jetzt.date(), adresse)
                 n.update(ok=True, inhalt_ok=True, gelesen=n["zeit"], etag=k.get("ETag") or "",
                          geaendert=k.get("Last-Modified") or "")
                 if q["portal"] and weiter:

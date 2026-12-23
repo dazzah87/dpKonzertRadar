@@ -14,8 +14,10 @@
     {
      "name": "Offizielle Tourseite",
      "url": "https://maluma.online/tour/",
-     "ergebnis": "nicht direkt lesbar, von der Presse als Quelle genannt",
-     "treffer": false
+     "ergebnis": "Die Tourliste nennt Madrid am 12., 13. und 14. Juli 2027. Weitere Städte in Europa, darunter Berlin und Köln, stehen dort noch ohne Datum.",
+     "treffer": true,
+     "tourliste": true,
+     "geprueft": "2026-12-23"
     },
     {
      "name": "ticketnews, 06.11.2026",
