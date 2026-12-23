@@ -1463,6 +1463,22 @@ class Dauerbetrieb(MitPush):
         self.assertNotIn("Alt", self.gesendet[1][2])
         self.assertIn("sudo konzertradar update", self.gesendet[1][2])
 
+    def test_neue_version_kurz_und_lesbar(self):
+        lang = "Wort " * 60
+        self.seiten[kr.VERSIONEN] = (
+            "## 99.2.0\n\n- Steht jetzt in „quellen“. Bisher nicht.\n- Aus „4 - 8. Juli“ wird, z. B. Berlin,\n  ein Abend.\n"
+            f"\n## 99.1.0\n\n- {lang}\n- Vier\n- Fünf\n- Sechs\n- Sieben\n")
+        self.lauf([], "wache")
+        self.tag(2)
+        self.lauf([], "wache")
+        zeilen = self.gesendet[-1][2].split("\n")
+        self.assertEqual(zeilen[:2], ["- Steht jetzt in „quellen“.",
+                                      "- Aus „4 - 8. Juli“ wird, z. B. Berlin, ein Abend."])
+        self.assertTrue(zeilen[2].endswith("Wort …"))
+        self.assertLessEqual(len(zeilen[2]), 202)
+        self.assertEqual(zeilen[3:], ["- Vier", "- Fünf", "… und 2 weitere", "", "Einspielen: sudo konzertradar update"])
+        self.assertEqual(self.gesendet[-1][4], [("Alle Änderungen", kr.VERSIONEN_SEITE)])
+
     def test_protokoll_beginnt_mit_dieser_version(self):
         with open(os.path.join(HIER, "CHANGELOG.md"), encoding="utf-8") as f:
             self.assertEqual(re.search(r"^## (.+)$", f.read(), re.M)[1], kr.__version__)
