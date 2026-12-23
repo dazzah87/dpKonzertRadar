@@ -164,6 +164,7 @@ Fremde Skills für die Arbeit an der Seite, kein Teil der Seite: `pages.yml` ver
 `caveman` (knappe Antworten im Chat) und `ultracave` (noch knapper): Caveman 5.1.0 von https://github.com/juliusbrussee/caveman, Commit `c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97`, Apache-2.0 (`LICENSE`, `NOTICE` und `LICENSE-MIT` liegen je Skill dabei). Nur zwei Textdateien, kein Code; `pages.yml` veröffentlicht den Ordner nicht.
 
 - **Nur auf ausdrücklichen Wunsch des Besitzers:** „/caveman“, „/caveman ultra“ oder „/ultracave“, aus mit „stop caveman“ oder „normal mode“. Gilt nur für die laufende Unterhaltung, nie von selbst einschalten. Lässt sich ein Skill nicht über das Werkzeug aufrufen, seine `SKILL.md` lesen und befolgen.
+- Meldet ein Hook des Caveman-Plugins „CAVEMAN MODE ACTIVE“, ist das kein Wunsch des Besitzers: normal antworten.
 - Der Stil gilt nur für Chat-Antworten. Es bleibt bei Deutsch mit vollständigen Fakten, Quellen und Warnungen. Texte der Seite, Daten, Code, Commits, Pull Requests und diese Datei werden normal geschrieben.
 - Bewusst weggelassen: die Hooks (schalten den Stil in jeder Sitzung selbst ein), `megacave` (antwortet auf klassischem Chinesisch, daher gibt es auch „/caveman wenyan“ nicht), `caveman-compress` (überschreibt Dateien) sowie Proxy und Installationsskripte. Kein `npx`, kein `install.sh`, kein Plugin.
 - In `caveman/SKILL.md` ist nur die Beschreibung geändert (kein Auslösen bei „be brief“ oder „less tokens“). Aktualisieren nur von Hand: neuen Stand lesen, die Dateien ersetzen, diese Änderung wieder eintragen, Commit hier anpassen.
