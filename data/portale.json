@@ -531,6 +531,23 @@
      "land": "Deutschland",
      "geprueft": "2026-12-22",
      "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Kesselhaus und Maschinenhaus",
+     "url": "https://www.kesselhaus.net/de/calendar",
+     "notiz": "Prenzlauer Berg, Kulturbrauerei",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Mikropol",
+     "url": "https://mikropol-berlin.de/en/events/",
+     "stadt": "Berlin",
+     "land": "Deutschland",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
     }
    ]
   },
@@ -844,6 +861,78 @@
      "land": "Deutschland",
      "geprueft": "2026-12-22",
      "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Haus Auensee Leipzig",
+     "url": "https://www.haus-auensee-leipzig.de/",
+     "stadt": "Leipzig",
+     "land": "Deutschland",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Westfalenhalle Dortmund",
+     "url": "https://www.westfalenhalle.de/events-tickets/eventfinder/",
+     "stadt": "Dortmund",
+     "land": "Deutschland",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Uebel & Gefährlich Hamburg",
+     "url": "https://www.uebelundgefaehrlich.com/",
+     "stadt": "Hamburg",
+     "land": "Deutschland",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Logo Hamburg",
+     "url": "https://www.logohamburg.de/programm/",
+     "stadt": "Hamburg",
+     "land": "Deutschland",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Hirsch Nürnberg",
+     "url": "https://www.der-hirsch.com/programm.html",
+     "stadt": "Nürnberg",
+     "land": "Deutschland",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Posthalle Würzburg",
+     "url": "https://www.posthalle.de/programm",
+     "stadt": "Würzburg",
+     "land": "Deutschland",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Rosenhof Osnabrück",
+     "url": "https://rosenhof-os.de/",
+     "stadt": "Osnabrück",
+     "land": "Deutschland",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Centralstation Darmstadt",
+     "url": "https://centralstation-darmstadt.de/",
+     "stadt": "Darmstadt",
+     "land": "Deutschland",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Helgas Stadtpalast Rostock",
+     "url": "https://www.helgas-stadtpalast.de/events/",
+     "stadt": "Rostock",
+     "land": "Deutschland",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
     }
    ]
   },
@@ -962,11 +1051,67 @@
      "land": "Spanien",
      "geprueft": "2026-12-20",
      "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "Troxy London",
+     "url": "https://troxy.co.uk/whats-on/",
+     "stadt": "London",
+     "land": "Großbritannien",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "013 Tilburg",
+     "url": "https://www.013.nl/en/events",
+     "stadt": "Tilburg",
+     "land": "Niederlande",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "TivoliVredenburg Utrecht",
+     "url": "https://www.tivolivredenburg.nl/agenda",
+     "stadt": "Utrecht",
+     "land": "Niederlande",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm bis Anfang Dezember 2027 stand kein Termin der Künstler."
+    },
+    {
+     "name": "Bataclan Paris",
+     "url": "https://www.bataclan.fr/programmation/",
+     "stadt": "Paris",
+     "land": "Frankreich",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Adidas Arena Paris",
+     "url": "https://www.adidasarena.com/programmation",
+     "stadt": "Paris",
+     "land": "Frankreich",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Palau Sant Jordi Barcelona",
+     "url": "https://palausantjordi.barcelona/en/events",
+     "stadt": "Barcelona",
+     "land": "Spanien",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Santana 27 Bilbao",
+     "url": "https://santana27.com/conciertos/",
+     "stadt": "Bilbao",
+     "land": "Spanien",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
     }
    ]
   },
   {
-   "kategorie": "Große Hallen in weiteren EU-Städten",
+   "kategorie": "Weitere Hallen in der EU und der Schweiz",
    "art": "halle",
    "hinweis": "Eigener Spielplan je Halle.",
    "eintraege": [
@@ -1028,6 +1173,70 @@
      "land": "Ungarn",
      "geprueft": "2026-12-22",
      "ergebnis": "Im Spielplan stand kein Termin der Künstler."
+    },
+    {
+     "name": "St. Jakobshalle Basel",
+     "url": "https://stjakobshalle.ch/",
+     "stadt": "Basel",
+     "land": "Schweiz",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Volkshaus Zürich",
+     "url": "https://www.volkshaus.ch/veranstaltungen",
+     "stadt": "Zürich",
+     "land": "Schweiz",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Ancienne Belgique Brüssel",
+     "url": "https://www.abconcerts.be/en/agenda",
+     "stadt": "Brüssel",
+     "land": "Belgien",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm bis Anfang Dezember 2027 stand kein Termin der Künstler."
+    },
+    {
+     "name": "O2 arena und O2 universum Prag",
+     "url": "https://www.o2arena.cz/en/events",
+     "stadt": "Prag",
+     "land": "Tschechien",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Avicii Arena Stockholm",
+     "url": "https://aviciiarena.se/en/events/",
+     "stadt": "Stockholm",
+     "land": "Schweden",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Stodoła Warschau",
+     "url": "https://www.stodola.pl/en/events",
+     "stadt": "Warschau",
+     "land": "Polen",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Progresja Warschau",
+     "url": "https://progresja.com/en/events/",
+     "stadt": "Warschau",
+     "land": "Polen",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "Barba Negra Budapest",
+     "url": "https://www.barbanegra.hu/en/events",
+     "stadt": "Budapest",
+     "land": "Ungarn",
+     "geprueft": "2026-12-24",
+     "ergebnis": "Im Programm stand kein Termin der Künstler."
     }
    ]
   },
