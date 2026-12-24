@@ -163,6 +163,8 @@ def pruefe_kuenstler(K):
                 warn(qwo, "ergebnis fehlt: was hat die Quelle bei der Prüfung gezeigt?")
             if "geprueft" in q:
                 datum(qwo, "geprueft", q.get("geprueft"))
+            if "versucht" in q:
+                datum(qwo, "versucht", q.get("versucht"))
             if "tourliste" in q and not isinstance(q["tourliste"], bool):
                 err(qwo, "tourliste muss true oder false sein")
         pruefe_websuche(wo, x.get("websuche"))
@@ -234,6 +236,8 @@ def pruefe_portale(P, stand=""):
                     err(wo, "datum_bis liegt vor datum_iso")
                 if von and stand and (bis or von) < stand:
                     warn(wo, "Festival ist vorbei: Datum der nächsten Ausgabe eintragen, sobald es feststeht")
+            if "versucht" in e:
+                datum(wo, "versucht", e.get("versucht"))
             if "geprueft" in e:
                 datum(wo, "geprueft", e.get("geprueft"))
                 if not e.get("ergebnis"):

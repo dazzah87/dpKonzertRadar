@@ -21,7 +21,8 @@ In [`cli/`](cli/README.md) liegt ein eigenes Programm: `python3 cli/konzertradar
 - `feed.xml`: RSS-Feed der Änderungen, erzeugt mit `python3 tools/feed.py` nach jeder Prüfung. Mit einer Feed-App abonnieren, um bei neuen Terminen Bescheid zu bekommen.
 - `python3 tools/check.py`: prüft die Daten vor dem Veröffentlichen (Belege, Status, Datumsformate, Links, JSON-Format). Bei „FEHLER“ erst beheben.
 - `python3 tools/fmt.py`: bringt alle JSON-Dateien in das feste Format.
-- `python3 tools/plan.py`: zeigt, welche Quellen heute dran sind.
+- `python3 tools/plan.py`: zeigt, welche Seiten und Suchanfragen im nächsten Lauf dran sind.
+- `python3 tools/abhaken.py`: trägt ein, welche Seiten angesehen wurden.
 - `python3 -m unittest discover -s tools -p "test_*.py"`: Tests der Werkzeuge. Mit `-s cli` laufen die Tests der Kommandozeile.
 - `python3 tools/browsertest.py`: öffnet die Seite in Chrome und prüft, ob sie sich aus den Daten aufbaut.
 - `node tools/smoke.js`: Klick-Test der Seite, braucht Playwright und einen lokalen Webserver auf Port 8765.

@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Prüfplan für heute: was die tägliche Prüfung ansehen muss.
+"""Prüfplan für einen Lauf: was die tägliche Prüfung (zweimal am Tag) ansehen muss.
 
 Aufruf im Repo-Ordner:
-  python3 tools/plan.py                 Plan für heute (Datum in Europe/Berlin)
-  python3 tools/plan.py --datum 2027-01-04
+  python3 tools/plan.py                 Plan für jetzt (Datum und Tageszeit in Europe/Berlin)
+  python3 tools/plan.py --datum 2027-01-04 --lauf abend
 Liest nur data/*.json und gibt eine Liste in Markdown aus. Nur Standardbibliothek.
 
-Vier Teile (siehe CLAUDE.md, „Tägliche Prüfung: Ablauf“):
-1. Täglich je Künstler: Songkick, Bandsintown, AXS, Eventim, Ticketmaster DE und UK, alle Quellen mit Treffer.
-2. Portale nach Wochentag (ROTATION, Hallen in Deutschland donnerstags, übrige Hallen freitags).
-3. Überfällig: Quellen und Portale, die länger als UEBERFAELLIG Tage nicht geprüft wurden.
-4. Websuche: feste Suchanfragen je Künstler aus dem Feld `websuche` (Portale, Sprachen, Medien, Vorverkauf).
+Ein Lauf soll den Plan ganz schaffen, deshalb ist er begrenzt (siehe CLAUDE.md, „Tägliche Prüfung: Ablauf“):
+1. Seiten öffnen: die MAX_SEITEN am längsten fälligen Quellen und Portale (Abstand je Gruppe in ABSTAND),
+   dazu die Seiten eines Künstlers bei Songkick, Bandsintown, AXS, Eventim und Ticketmaster, reihum.
+2. Websuche: für jeden Künstler die Portale, die übrigen Anfragen verteilt auf RUNDEN Läufe.
+   Künstler mit bekannten Terminen (Quelle mit Treffer) bekommen immer alle Anfragen.
 """
+import argparse
 import json
 import os
 import sys
@@ -19,22 +20,18 @@ from datetime import date, datetime, timezone
 from urllib.parse import quote_plus
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-UEBERFAELLIG = 8
-MAX_ALT = 25
+MAX_SEITEN = 18  # Quellen und Portale je Lauf, dazu kommen die Seiten eines Künstlers
+RUNDEN = 4  # auf so viele Läufe verteilen sich die Suchanfragen, die nicht jedes Mal dran sind (zwei Tage)
+ABSTAND = {"treffer": 2, "quelle": 8, "portal": 14}  # nach so vielen Tagen ist eine Seite wieder dran
+NIE = ("wiederverkauf", "referenz")  # Portale, die nicht reihum geprüft werden
 TAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-# Wochentag (0 = Montag) -> Arten aus data/portale.json; Hallen werden nach Land aufgeteilt
-ROTATION = {
-    0: {"erstanbieter"},
-    1: {"regional", "club"},
-    2: {"veranstalter"},
-    3: {"halle:de"},
-    4: {"halle:ausland"},
-    5: {"ausland", "international"},
-    6: {"shop", "festival"},
+# Nur im Lauf am Morgen zusätzlich per Websuche
+EXTRA = {
+    5: "Länderseiten: ticketmaster.co.uk, axs.com/uk, ticketmaster.ch, ticketmaster.it, ticketmaster.pl, eventim.pl, "
+       "ticketmaster.dk, ticketmaster.se nach den Künstlern",
+    6: "Presse, nicht die Festivalseite: Line-ups von Lollapalooza Berlin und Paris, Wireless London, Primavera Sound; "
+       "dazu Musik-News",
 }
-# Nur am Sonntag zusätzlich per Websuche: Festivals, deren Seite Programme verbietet oder nicht lesbar ist, und News
-EXTRA = {6: "Per Websuche (Presse, nicht die Festivalseite): Line-ups von Lollapalooza Berlin und Paris, Wireless London, "
-            "Primavera Sound; dazu Musik-News"}
 
 
 # Suchanfragen je Sprache; {n} = Name, {j} = Tourjahr. Nur Gebiet: Deutschland, große EU-Städte, UK, Schweiz.
@@ -75,11 +72,31 @@ def suchanfragen(x, tag):
     return q
 
 
-def websuche(A, tag):
+def nummer(tag, abend):
+    """Fortlaufende Nummer des Laufs, zwei je Tag."""
+    return tag.toordinal() * 2 + bool(abend)
+
+
+def hat_treffer(x):
+    return any(c.get("treffer") for c in x.get("quellen") or [])
+
+
+def anfragen_heute(x, i, tag, abend):
+    """Anfragen für Künstler Nummer i in diesem Lauf: die Portale immer, der Rest reihum."""
+    q = suchanfragen(x, tag)
+    if hat_treffer(x):
+        return q
+    fest = len(PORTALE)
+    return q[:fest] + [a for j, a in enumerate(q[fest:]) if (i + j - nummer(tag, abend)) % RUNDEN == 0]
+
+
+def websuche(A, tag, abend):
     raus = []
-    for k, x in A.items():
+    for i, (k, x) in enumerate(A.items()):
         raus.append(f"- **{x.get('name', k)}**")
-        raus += [f"  - {zweck}: `{anfrage}`" for zweck, anfrage in suchanfragen(x, tag)]
+        raus += [f"  - {zweck}: `{anfrage}`" for zweck, anfrage in anfragen_heute(x, i, tag, abend)]
+    if not abend and tag.weekday() in EXTRA:
+        raus.append(f"- {EXTRA[tag.weekday()]}")
     raus += ["", "Regeln für Treffer: nur Artikel und Einträge der letzten "
              f"{FRISCH} Tage oder neuer als das `geprueft` der Quelle zählen, alte Tourartikel aussortieren (Datum im Artikel prüfen). "
              "Ein Treffer wird erst mit Beleg von offizieller Seite, Veranstalter, Halle oder Erstverkäufer ein fester Termin, "
@@ -93,86 +110,79 @@ def lade(name):
         return json.load(f)
 
 
-def heute_berlin():
-    """Heutiges Datum in Berlin (zoneinfo ist Standardbibliothek; ohne Zeitzonendaten gilt UTC)."""
+def jetzt_berlin():
+    """Zeit in Berlin (zoneinfo ist Standardbibliothek; ohne Zeitzonendaten gilt UTC)."""
     try:
         from zoneinfo import ZoneInfo
-        return datetime.now(ZoneInfo("Europe/Berlin")).date()
+        return datetime.now(ZoneInfo("Europe/Berlin"))
     except Exception:  # keine Zeitzonendaten auf dem System
-        return datetime.now(timezone.utc).date()
+        return datetime.now(timezone.utc)
 
 
-def faellig(eintrag, tag):
-    """True, wenn eine Quelle nie oder vor mehr als UEBERFAELLIG Tagen geprüft wurde."""
-    g = eintrag.get("geprueft")
-    try:
-        return not g or (tag - date.fromisoformat(g)).days > UEBERFAELLIG
-    except ValueError:
-        return True
+def zuletzt(eintrag):
+    """Tag der letzten Prüfung oder des letzten vergeblichen Versuchs, date.min wenn es keinen gibt."""
+    tage = [date.min]
+    for feld in ("geprueft", "versucht"):
+        try:
+            tage.append(date.fromisoformat(eintrag.get(feld) or ""))
+        except ValueError:
+            pass
+    return max(tage)
 
 
-def art_key(kat, eintrag):
-    if kat.get("art") == "halle":
-        return "halle:de" if eintrag.get("land") == "Deutschland" else "halle:ausland"
-    return kat.get("art")
+def faellig(A, P, tag):
+    """Alle fälligen Seiten, die am längsten überfällige zuerst: Liste von (Zeile, Adresse)."""
+    alle = [("treffer" if c.get("treffer") else "quelle", c, f"{x.get('name', k)} (`{k}`)")
+            for k, x in A.items() for c in x.get("quellen") or [] if c.get("link") is not False]
+    alle += [("portal", e, "Portal" + (f" ({e['stadt']})" if e.get("stadt") else ""))
+             for kat in P if kat.get("art") not in NIE for e in kat.get("eintraege") or []]
+    raus = []
+    for gruppe, e, wer in alle:
+        tage = (tag - zuletzt(e)).days
+        if tage >= ABSTAND[gruppe]:
+            # Verhältnis zum Abstand: So verdrängen viele Hallen nicht die Seiten mit Terminen. Nie geprüft: zuerst
+            raus.append((-tage / ABSTAND[gruppe], f"- {wer}: [{e['name']}]({e['url']})", e["url"]))
+    raus.sort(key=lambda t: t[0])  # stabil, bei Gleichstand gilt die Reihenfolge der Dateien
+    return [(zeile, url) for _, zeile, url in raus]
 
 
-def taeglich(A):
-    zeilen = []
-    for k, x in A.items():
-        q = quote_plus(x.get("suchbegriff") or x.get("name", k))
-        links = [("Songkick", x.get("songkick")), ("Bandsintown", x.get("bandsintown")), ("AXS", x.get("axs")),
-                 ("Eventim", f"https://www.eventim.de/search/?searchterm={q}"),
-                 ("Ticketmaster DE", f"https://www.ticketmaster.de/search?q={q}"),
-                 ("Ticketmaster UK", f"https://www.ticketmaster.co.uk/search?q={q}")]
-        links += [(c["name"], c["url"]) for c in x.get("quellen") or []
-                  if c.get("treffer") and c.get("link") is not False]
-        gesehen, teile = set(), []
-        for n, u in links:
-            if u and u not in gesehen:
-                gesehen.add(u)
-                teile.append(f"[{n}]({u})")
-        fehlt = [n for n, u in links[:3] if not u]
-        zeilen.append(f"- **{x.get('name', k)}**: " + ", ".join(teile)
-                      + (f" (ohne {', '.join(fehlt)}: per Websuche suchen)" if fehlt else "")
-                      + " + Websuche nach Tourankündigungen")
-    return zeilen
+def kuenstlerseiten(x):
+    """Seiten eines Künstlers bei den großen Portalen: Liste von (Name, Adresse)."""
+    q = quote_plus(x.get("suchbegriff") or x.get("name", ""))
+    links = [("Songkick", x.get("songkick")), ("Bandsintown", x.get("bandsintown")), ("AXS", x.get("axs")),
+             ("Eventim", f"https://www.eventim.de/search/?searchterm={q}"),
+             ("Ticketmaster DE", f"https://www.ticketmaster.de/search?q={q}"),
+             ("Ticketmaster UK", f"https://www.ticketmaster.co.uk/search?q={q}")]
+    return [(n, u) for n, u in links if u]
 
 
-def plan(tag, A, P):
-    raus = [f"# Prüfplan {tag.isoformat()} ({TAGE[tag.weekday()]})", "", "## Täglich, für jeden Künstler", ""]
-    raus += taeglich(A)
-    raus += ["", "## Websuche, für jeden Künstler", ""]
-    raus += websuche(A, tag)
-    arten = ROTATION[tag.weekday()]
-    raus += ["", f"## Heute im Wechsel: {', '.join(sorted(arten))}", ""]
-    for kat in P:
-        for e in kat.get("eintraege") or []:
-            if art_key(kat, e) in arten:
-                ort = f" ({e['stadt']})" if e.get("stadt") else ""
-                raus.append(f"- [{e['name']}]({e['url']}){ort}: nach allen Künstlern durchsuchen")
-    if tag.weekday() in EXTRA:
-        raus.append(f"- {EXTRA[tag.weekday()]}")
-    # Überfällige zuerst die nie geprüften, dann die ältesten; pro Lauf höchstens MAX_ALT, Rest folgt beim nächsten Mal
-    alt = [(c.get("geprueft") or "", f"- {x.get('name', k)}: [{c['name']}]({c['url']})") for k, x in A.items()
-           for c in x.get("quellen") or [] if not c.get("treffer") and c.get("link") is not False and faellig(c, tag)]
-    alt += [(e.get("geprueft") or "", f"- Portal: [{e['name']}]({e['url']})") for kat in P
-            if kat.get("art") not in ("wiederverkauf", "referenz")
-            for e in kat.get("eintraege") or [] if art_key(kat, e) not in arten and faellig(e, tag)]
-    alt.sort(key=lambda t: t[0])
-    raus += ["", f"## Überfällig (länger als {UEBERFAELLIG} Tage oder nie geprüft): {len(alt)}, heute die {min(len(alt), MAX_ALT)} ältesten", ""]
-    raus += [z for _, z in alt[:MAX_ALT]] or ["- nichts"]
-    raus += ["", "Nach dem Ansehen: geprueft auf heute und ergebnis setzen, dann python3 tools/fmt.py und tools/check.py."]
+def plan(tag, A, P, abend=False):
+    alt = faellig(A, P, tag)
+    heute, schon = alt[:MAX_SEITEN], {u for _, u in alt[:MAX_SEITEN]}
+    raus = [f"# Prüfplan {tag.isoformat()} ({TAGE[tag.weekday()]}, {'Abend' if abend else 'Morgen'})", "",
+            f"## 1. Seiten öffnen: {len(heute)} von {len(alt)} fälligen", "",
+            "Zuerst erledigen, vor der Websuche. Jede Seite wirklich öffnen und nach allen Künstlern durchsehen.", ""]
+    raus += [z for z, _ in heute] or ["- nichts fällig"]
+    if A:
+        k, x = list(A.items())[nummer(tag, abend) % len(A)]
+        raus += [f"- {x.get('name', k)} bei den großen Portalen: [{n}]({u})"
+                 for n, u in kuenstlerseiten(x) if u not in schon]
+    raus += ["", "Danach jede Seite mit `python3 tools/abhaken.py` eintragen, auch die nicht lesbaren (Aufruf steht dort).",
+             "", "## 2. Websuche", ""]
+    raus += websuche(A, tag, abend)
     return "\n".join(raus)
 
 
 def main(argv):
-    tag = heute_berlin()
-    if "--datum" in argv:
-        tag = date.fromisoformat(argv[argv.index("--datum") + 1])
+    p = argparse.ArgumentParser(description="Prüfplan für einen Lauf der täglichen Prüfung")
+    p.add_argument("--datum", type=date.fromisoformat, help="JJJJ-MM-TT statt heute")
+    p.add_argument("--lauf", choices=("morgen", "abend"), help="statt der Tageszeit (Abend ab 14 Uhr)")
+    a = p.parse_args(argv)
+    jetzt = jetzt_berlin()
+    abend = a.lauf == "abend" if a.lauf else jetzt.hour >= 14
     A = lade("kuenstler.json").get("kuenstler") or {}
     P = lade("portale.json").get("portale") or []
-    print(plan(tag, A, P))
+    print(plan(a.datum or jetzt.date(), A, P, abend))
     return 0
 
 

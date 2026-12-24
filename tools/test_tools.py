@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests für tools/check.py, tools/feed.py, tools/fmt.py und tools/plan.py.
+"""Tests für tools/check.py, tools/feed.py, tools/fmt.py, tools/plan.py und tools/abhaken.py.
 
 Aufruf im Repo-Ordner: python3 -m unittest discover -s tools -p "test_*.py"
 Nur Standardbibliothek. Jeder Test baut sich kleine Daten selbst, die echten Dateien bleiben unberührt.
@@ -10,10 +10,11 @@ import sys
 import tempfile
 import unittest
 import xml.dom.minidom
-from datetime import date
+from datetime import date, timedelta
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import abhaken  # noqa: E402
 import check  # noqa: E402
 import feed  # noqa: E402
 import fmt  # noqa: E402
@@ -423,43 +424,77 @@ class Format(unittest.TestCase):
 
 
 class Plan(unittest.TestCase):
-    KATS = [{"art": "halle", "eintraege": [
+    def setUp(self):
+        self.KATS = [{"art": "halle", "eintraege": [
                 {"name": "Tempodrom", "url": "https://t.de/", "stadt": "Berlin", "land": "Deutschland"},
                 {"name": "Zénith", "url": "https://z.fr/", "stadt": "Paris", "land": "Frankreich",
                  "geprueft": "2026-12-20"}]},
             {"art": "wiederverkauf", "eintraege": [{"name": "viagogo", "url": "https://v.de/"}]}]
 
-    def test_faellig(self):
+    def quelle(self, name, **rest):
+        return {"name": name, "url": f"https://{name.lower()}.de/", **rest}
+
+    def test_faellig_je_gruppe(self):
         tag = date(2026, 12, 30)
-        self.assertTrue(plan.faellig({}, tag))
-        self.assertTrue(plan.faellig({"geprueft": "2026-12-20"}, tag))
-        self.assertFalse(plan.faellig({"geprueft": "2026-12-25"}, tag))
+        A = {"maluma": {"name": "Maluma", "quellen": [
+            self.quelle("Heiss", treffer=True, geprueft="2026-12-28"),
+            self.quelle("Kalt", geprueft="2026-12-23"),
+            self.quelle("Alt", geprueft="2026-12-22"),
+            self.quelle("Kaputt", geprueft="2026-12-01", versucht="2026-12-29"),
+            self.quelle("Umgeleitet", link=False)]}}
+        urls = [u for _, u in plan.faellig(A, self.KATS, tag)]
+        # nie geprüft zuerst; Zénith (vor 10 Tagen), Kalt (7 Tage) und Kaputt (gestern versucht) sind nicht dran
+        self.assertEqual(urls, ["https://t.de/", "https://heiss.de/", "https://alt.de/"])
 
-    def test_hallen_nach_land(self):
-        self.assertEqual(plan.art_key(self.KATS[0], self.KATS[0]["eintraege"][0]), "halle:de")
-        self.assertEqual(plan.art_key(self.KATS[0], self.KATS[0]["eintraege"][1]), "halle:ausland")
-
-    def test_donnerstag_deutsche_hallen(self):
-        text = plan.plan(date(2026, 12, 24), {}, self.KATS)  # Donnerstag
-        wechsel = text.split("## Heute im Wechsel")[1].split("## Überfällig")[0]
-        self.assertIn("Tempodrom", wechsel)
-        self.assertNotIn("Zénith", wechsel)
-
-    def test_wiederverkauf_nie_ueberfaellig(self):
+    def test_wiederverkauf_nie_im_plan(self):
         self.assertNotIn("viagogo", plan.plan(date(2026, 12, 24), {}, self.KATS))
 
-    def test_quelle_ohne_link_nicht_zum_oeffnen_vorschlagen(self):
-        x = {"name": "Maluma", "quellen": [
-            {"name": "Gut", "url": "https://gut.de/", "treffer": True},
-            {"name": "Umgeleitet", "url": "https://weg.de/", "treffer": True, "link": False}]}
-        text = "".join(plan.taeglich({"maluma": x}))
-        self.assertIn("https://gut.de/", text)
-        self.assertNotIn("https://weg.de/", text)
+    def test_ein_lauf_bleibt_klein_und_alles_kommt_dran(self):
+        """Mit den echten Daten zwei Wochen durchspielen: jede Seite kommt dran, kein Lauf wird zu groß."""
+        A = plan.lade("kuenstler.json")["kuenstler"]
+        P = plan.lade("portale.json")["portale"]
+        start, gesehen = date(2027, 1, 1), set()
+        alle = {u for _, u in plan.faellig(A, P, date(2030, 1, 1))}
+        for n in range(28):
+            tag, abend = start + timedelta(days=n // 2), bool(n % 2)
+            text = plan.plan(tag, A, P, abend)
+            self.assertLessEqual(text.split("## 2.")[0].count("](https://"), plan.MAX_SEITEN + 6)
+            self.assertLessEqual(text.count(": `"), 60)
+            offen = {u for _, u in plan.faellig(A, P, tag)[:plan.MAX_SEITEN]}
+            gesehen |= offen
+            for _, e in abhaken.eintraege(A, P):
+                if e.get("url") in offen:
+                    e["geprueft"] = tag.isoformat()
+        self.assertEqual(alle - gesehen, set())
 
-    def test_jeder_tag_hat_rotation(self):
-        self.assertEqual(sorted(plan.ROTATION), list(range(7)))
-        arten = set().union(*plan.ROTATION.values())
-        self.assertTrue({a.split(":")[0] for a in arten} <= check.ARTEN)
+    def test_websuche_reihum_vollstaendig(self):
+        x = {"name": "Chefket", "websuche": {"namen": ["Chefket"], "sprachen": ["de"], "medien": ["laut.de"]}}
+        tag, gesehen = date(2026, 12, 24), set()
+        for n in range(plan.RUNDEN):
+            q = plan.anfragen_heute(x, 3, tag + timedelta(days=n // 2), n % 2)
+            self.assertEqual([z for z, _ in q[:2]], ["Portale", "Portale"])
+            gesehen |= set(q)
+        self.assertEqual(gesehen, set(plan.suchanfragen(x, tag)))
+        x["quellen"] = [{"treffer": True}]
+        self.assertEqual(plan.anfragen_heute(x, 3, tag, False), plan.suchanfragen(x, tag))
+
+    def test_abhaken(self):
+        A = {"pritam": {"quellen": [self.quelle("Ovo", versucht="2026-12-20"), self.quelle("Weg", geprueft="2026-12-01")]},
+             "rahman": {"quellen": [self.quelle("Ovo")]}}
+        zeilen = ["https://ovo.de/ | Kein Termin. | pritam", "https://weg.de/ | ! Server lehnt ab (403)",
+                  "https://t.de/ | Im Programm stand kein Termin.", "https://fremd.de/ | nichts", ""]
+        self.assertEqual(abhaken.abhaken(zeilen, A, self.KATS, "2026-12-24"), (2, 1, ["https://fremd.de/"], []))
+        ovo, weg = A["pritam"]["quellen"]
+        self.assertEqual((ovo["geprueft"], ovo["ergebnis"], "versucht" in ovo), ("2026-12-24", "Kein Termin.", False))
+        self.assertEqual((weg["geprueft"], weg["versucht"]), ("2026-12-01", "2026-12-24"))
+        self.assertNotIn("geprueft", A["rahman"]["quellen"][0])
+        self.assertEqual(self.KATS[0]["eintraege"][0]["geprueft"], "2026-12-24")
+
+    def test_abhaken_schreibt_bei_fehlern_nichts(self):
+        A = {"pritam": {"quellen": [self.quelle("Ovo")]}, "rahman": {"quellen": [self.quelle("Ovo")]}}
+        zeilen = ["https://t.de/ | Kein Termin.", "https://ovo.de/ | Kein Termin.", "https://ovo.de/", "https://ovo.de/ | x | y"]
+        self.assertEqual(len(abhaken.abhaken(zeilen, A, self.KATS, "2026-12-24")[3]), 3)
+        self.assertNotIn("geprueft", self.KATS[0]["eintraege"][0])
 
     def test_websuche_sprachen_und_vorverkauf(self):
         x = {"name": "Maluma", "websuche": {"namen": ["Maluma", "Loco x Volver"], "sprachen": ["es", "de"],
