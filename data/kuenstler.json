@@ -4,8 +4,8 @@
   "maluma": {
    "name": "Maluma",
    "farbe": "#e84fbf",
-   "status": "Welttournee 2027 angekündigt",
-   "text": "„Loco X Volver World Tour 2027“ mit rund 60 Terminen. Berlin, Madrid, Paris und Mailand sind genannt. Feste Daten gibt es bisher nur für Lateinamerika; Madrid ist bei mehreren Portalen gelistet, aber nicht offiziell bestätigt.",
+   "status": "Welttournee 2027 läuft im Vorverkauf",
+   "text": "„Loco X Volver World Tour 2027“ mit rund 60 Terminen. In Madrid sind der 12. und 13. Juli 2027 ausverkauft, der 14. Juli ist noch im Verkauf. Berlin, Köln, Zürich und zehn weitere Städte im Gebiet stehen auf der offiziellen Tourseite, noch ohne Datum.",
    "suchbegriff": "Maluma",
    "instagram": "maluma",
    "songkick": "https://www.songkick.com/artists/5824184-maluma/calendar",
@@ -14,10 +14,17 @@
     {
      "name": "Offizielle Tourseite",
      "url": "https://maluma.online/tour/",
-     "ergebnis": "Die Tourliste nennt Madrid am 12., 13. und 14. Juli 2027. Weitere Städte in Europa, darunter Berlin und Köln, stehen dort noch ohne Datum.",
+     "ergebnis": "Madrid am 12., 13. und 14. Juli 2027 in der Movistar Arena mit Ticketlink. Ohne Datum: Berlin, Köln, Zürich, Wien, Paris, Mailand, Antwerpen, Barcelona, Valencia, Lissabon, Braga, Krakau und Budapest.",
      "treffer": true,
      "tourliste": true,
-     "geprueft": "2026-12-23"
+     "geprueft": "2026-12-24"
+    },
+    {
+     "name": "Movistar Arena Madrid",
+     "url": "https://www.movistararena.es/en/programacion/evento/maluma-loco-x-volver",
+     "ergebnis": "12. und 13. Juli 2027 ausverkauft, 14. Juli 2027 noch im Verkauf, Beginn jeweils 20:30 Uhr.",
+     "treffer": true,
+     "geprueft": "2026-12-24"
     },
     {
      "name": "ticketnews, 06.11.2026",
@@ -63,9 +70,10 @@
     },
     {
      "name": "La Ganzúa",
-     "url": "https://www.laganzua.net/noticias/32880-maluma-vuelve-a-espana-en-2027-para-dar-conciertos-en-madrid-barcelona-y-valencia",
-     "ergebnis": "Madrid 12.–14.7.2027 gelistet; Barcelona und Valencia ohne offizielle Quelle",
-     "treffer": true
+     "url": "https://www.laganzua.net/noticias/32923-maluma-anuncia-conciertos-en-madrid-valencia-y-barcelona-en-2027",
+     "ergebnis": "Karten für Madrid (12. bis 14. Juli 2027) seit 19. November 2026 im Verkauf; Barcelona und Valencia noch ohne Datum.",
+     "treffer": true,
+     "geprueft": "2026-12-24"
     },
     {
      "name": "entradas.com (Eventim Spanien)",
@@ -177,7 +185,7 @@
     }
    ],
    "vorverkauf": {
-    "kurz": "Bei dieser Tour gab es bisher eine Vorregistrierung auf der offiziellen Seite und einen Visa-Presale (Lateinamerika). Für Europa ist noch nichts angekündigt; 2025 lief der Verkauf in Deutschland über Eventim.",
+    "kurz": "Bei dieser Tour gab es bisher eine Vorregistrierung auf der offiziellen Seite und einen Visa-Presale (Lateinamerika). In Europa läuft bisher nur der Verkauf für Madrid; 2025 lief der Verkauf in Deutschland über Eventim.",
     "wege": [
      {
       "text": "Auf der offiziellen Tourseite registrieren: für Bogotá 2027 war das Pflicht für den Presale.",
