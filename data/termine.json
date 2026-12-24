@@ -53,6 +53,10 @@
   "lg2": {
    "name": "La Ganzúa, Termin Madrid",
    "url": "https://www.laganzua.net/conciertos/maluma-madrid-1018389"
+  },
+  "mva": {
+   "name": "Movistar Arena Madrid",
+   "url": "https://www.movistararena.es/en/programacion/evento/maluma-loco-x-volver"
   }
  },
  "termine": [
@@ -105,11 +109,12 @@
    "stadt": "Madrid",
    "land": "Spanien",
    "halle": "Movistar Arena",
-   "status": "vvk",
+   "status": "ausv",
    "entfernung": "",
-   "hinweis": "Datum, Halle und Ticketlink stehen auf Malumas offizieller Tourseite. Laut La Ganzúa läuft der Verkauf seit dem 19. November 2026, Karten je nach Abend ab 60,50 € oder 94,50 €.",
+   "hinweis": "Laut Movistar Arena sind der 12. und 13. Juli ausverkauft.",
    "belege": [
     "off",
+    "mva",
     "lg2",
     "lg",
     "sk",
@@ -117,10 +122,6 @@
     "ew"
    ],
    "tickets": [
-    {
-     "name": "entradas.com",
-     "url": "https://www.entradas.com/artist/maluma/"
-    },
     {
      "name": "HelloTickets (Wiederverkauf)",
      "url": "https://www.hellotickets.com/maluma-tickets/p-442",
@@ -141,11 +142,12 @@
    "stadt": "Madrid",
    "land": "Spanien",
    "halle": "Movistar Arena",
-   "status": "vvk",
+   "status": "ausv",
    "entfernung": "",
-   "hinweis": "Datum, Halle und Ticketlink stehen auf Malumas offizieller Tourseite. Laut La Ganzúa läuft der Verkauf seit dem 19. November 2026, Karten je nach Abend ab 60,50 € oder 94,50 €.",
+   "hinweis": "Laut Movistar Arena sind der 12. und 13. Juli ausverkauft.",
    "belege": [
     "off",
+    "mva",
     "lg2",
     "lg",
     "sk",
@@ -153,10 +155,6 @@
     "ew"
    ],
    "tickets": [
-    {
-     "name": "entradas.com",
-     "url": "https://www.entradas.com/artist/maluma/"
-    },
     {
      "name": "HelloTickets (Wiederverkauf)",
      "url": "https://www.hellotickets.com/maluma-tickets/p-442",
@@ -179,9 +177,10 @@
    "halle": "Movistar Arena",
    "status": "vvk",
    "entfernung": "",
-   "hinweis": "Datum, Halle und Ticketlink stehen auf Malumas offizieller Tourseite. Laut La Ganzúa läuft der Verkauf seit dem 19. November 2026, Karten je nach Abend ab 60,50 € oder 94,50 €.",
+   "hinweis": "Die Halle führt den 14. Juli nicht als ausverkauft und verlinkt den Verkauf bei Baila. Wie viele Karten es noch gibt, ließ sich nicht prüfen.",
    "belege": [
     "off",
+    "mva",
     "lg2",
     "lg",
     "sk",
@@ -189,6 +188,10 @@
     "ew"
    ],
    "tickets": [
+    {
+     "name": "Baila (von der Halle verlinkt)",
+     "url": "https://tickets.baila.fm/maluma-loco-x-volver-world-tour-2027-14-jul-madrid-entradas"
+    },
     {
      "name": "entradas.com",
      "url": "https://www.entradas.com/artist/maluma/"

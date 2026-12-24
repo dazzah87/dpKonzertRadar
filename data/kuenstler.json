@@ -5,7 +5,7 @@
    "name": "Maluma",
    "farbe": "#e84fbf",
    "status": "Welttournee 2027 läuft im Vorverkauf",
-   "text": "„Loco X Volver World Tour 2027“ mit rund 60 Terminen. Für Madrid (12. bis 14. Juli 2027) gibt es Karten. Berlin, Köln, Zürich und zehn weitere Städte im Gebiet stehen auf der offiziellen Tourseite, noch ohne Datum.",
+   "text": "„Loco X Volver World Tour 2027“ mit rund 60 Terminen. In Madrid sind der 12. und 13. Juli 2027 ausverkauft, der 14. Juli ist noch im Verkauf. Berlin, Köln, Zürich und zehn weitere Städte im Gebiet stehen auf der offiziellen Tourseite, noch ohne Datum.",
    "suchbegriff": "Maluma",
    "instagram": "maluma",
    "songkick": "https://www.songkick.com/artists/5824184-maluma/calendar",
@@ -17,6 +17,13 @@
      "ergebnis": "Madrid am 12., 13. und 14. Juli 2027 in der Movistar Arena mit Ticketlink. Ohne Datum: Berlin, Köln, Zürich, Wien, Paris, Mailand, Antwerpen, Barcelona, Valencia, Lissabon, Braga, Krakau und Budapest.",
      "treffer": true,
      "tourliste": true,
+     "geprueft": "2026-12-24"
+    },
+    {
+     "name": "Movistar Arena Madrid",
+     "url": "https://www.movistararena.es/en/programacion/evento/maluma-loco-x-volver",
+     "ergebnis": "12. und 13. Juli 2027 ausverkauft, 14. Juli 2027 noch im Verkauf, Beginn jeweils 20:30 Uhr.",
+     "treffer": true,
      "geprueft": "2026-12-24"
     },
     {
