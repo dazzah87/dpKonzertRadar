@@ -29,44 +29,51 @@
     {
      "name": "ticketnews, 06.11.2026",
      "url": "https://www.ticketnews.com/2026/11/maluma-announces-60-date-world-tour-for-2027/",
-     "ergebnis": "Berlin, Madrid, Paris, Mailand ohne Datum",
-     "treffer": true
+     "ergebnis": "Artikel vom 09.11.2026: in Europa nur Madrid, Paris, Berlin und Mailand als geplante Städte, ohne Datum und Halle.",
+     "treffer": true,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "Consequence",
      "url": "https://consequence.net/2026/11/maluma-2027-world-tour/",
-     "ergebnis": "Berlin, Madrid, Paris, Mailand ohne Datum",
-     "treffer": true
+     "ergebnis": "Artikel vom 06.11.2026: Madrid, Paris, Berlin und Mailand genannt, Daten und Hallen folgen später.",
+     "treffer": true,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "Consequence Concerts",
      "url": "https://concerts.consequence.net/articles/maluma-world-tour-2027-2028",
-     "ergebnis": "Tour 2027–2028, keine Daten",
-     "treffer": false
+     "ergebnis": "Artikel vom 17.08.2026 über den Vertrag mit Fenix Entertainment; keine Daten oder Hallen.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "The Music Universe",
      "url": "https://themusicuniverse.com/maluma-announces-loco-x-volver-world-tour-2027/",
-     "ergebnis": "Madrid, Paris, Berlin ohne Datum",
-     "treffer": true
+     "ergebnis": "Artikel vom 06.11.2026: Madrid, Paris, Berlin und Rabat genannt, ohne Daten für Europa.",
+     "treffer": true,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "whoistouring",
      "url": "https://whoistouring.com/maluma-2027-tour-dates-cities-venues-tickets/",
-     "ergebnis": "Berlin ohne Datum, kein Vorverkauf",
-     "treffer": false
+     "ergebnis": "Stand 10.11.2026: Madrid, Paris, Berlin und Mailand nur als Städte, ohne Daten; Verkauf nicht angekündigt.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "mahospitalityclub",
      "url": "https://mahospitalityclub.com/concertsandfestivals/maluma-tour-2027/",
-     "ergebnis": "Berlin „vorläufig“",
-     "treffer": false
+     "ergebnis": "Artikel vom 09.11.2026: Berlin und weitere Städte ohne Datum; kein Verkaufsstart für Europa.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "karlobag",
      "url": "https://karlobag.eu/en/music/maluma-s-loco-x-volver-world-tour-2027-madrid-barcelona-and-valencia-among-major-x8skq/",
-     "ergebnis": "Berlin, Köln, Zürich und weitere Städte ohne Datum",
-     "treffer": false
+     "ergebnis": "Artikel vom 07.11.2026: Europa-Städte inkl. Berlin, Köln, Zürich ohne Daten, Hallen oder Verkaufsstart.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "La Ganzúa",
@@ -79,67 +86,78 @@
      "name": "entradas.com (Eventim Spanien)",
      "url": "https://www.entradas.com/event/maluma-loco-x-volver-world-tour-2027-movistar-arena-22401940/",
      "ergebnis": "für automatischen Abruf gesperrt, nicht prüfbar",
-     "treffer": false
+     "treffer": false,
+     "versucht": "2026-12-25"
     },
     {
      "name": "Songkick",
      "url": "https://www.songkick.com/artists/5824184-maluma/calendar",
-     "ergebnis": "Madrid 12.–14.7.2027, nichts in Deutschland",
-     "treffer": true
+     "ergebnis": "17 kommende Konzerte, in Europa nur Madrid (Movistar Arena) am 12., 13. und 14.07.2027; nichts in Deutschland, UK oder der Schweiz.",
+     "treffer": true,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "Songkick Berlin, Latin",
      "url": "https://songkick.com/metro-areas/28443-germany-berlin/genre/latin",
-     "ergebnis": "kein Maluma in Berlin",
-     "treffer": false
+     "ergebnis": "Latin-Konzerte in Berlin ab Januar 2027, keiner der Künstler dabei.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "Bandsintown",
      "url": "https://www.bandsintown.com/a/1722556-maluma",
-     "ergebnis": "8 Termine, Liste nicht lesbar",
-     "treffer": false
+     "ergebnis": "Gespeicherte Fassung vom 11.10.2026 zeigt keine kommenden Shows.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "Apple Music Konzerte",
      "url": "https://music.apple.com/us/concerts/ce.c9b84f55-89d9-489c-9880-e215e8464331",
-     "ergebnis": "nur Bogotá",
-     "treffer": false
+     "ergebnis": "Zeigt nur Bogotá am 05.02.2027; kein Termin in Europa.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "catchmovement",
      "url": "https://catchmovement.com/artists/maluma/2027",
-     "ergebnis": "Madrid 12.–14.7.2027",
-     "treffer": true
+     "ergebnis": "Listet Madrid, Movistar Arena, 12.–14.07.2027, 20:30; sonst nur Bogotá und Buenos Aires.",
+     "treffer": true,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "HelloTickets (Wiederverkauf)",
      "url": "https://www.hellotickets.com/maluma-tickets/p-442",
-     "ergebnis": "Madrid 12.–14.7.2027",
-     "treffer": true
+     "ergebnis": "Wiederverkauf für Madrid 12.–14.07.2027 mit wenigen Restkarten; keine Termine in Deutschland.",
+     "treffer": true,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "eventworld (Wiederverkauf)",
      "url": "https://www.eventworld.com/maluma-tickets/performer/11009",
-     "ergebnis": "Madrid 12.–14.7.2027",
-     "treffer": true
+     "ergebnis": "Wiederverkauf: 14 Termine, in Europa nur Madrid 12.–14.07.2027.",
+     "treffer": true,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "Uber Arena Berlin",
      "url": "https://uber-arena.de/en/events/detail/maluma",
-     "ergebnis": "nur alter Termin von 2018",
-     "treffer": false
+     "ergebnis": "Nur die alte Seite zum Konzert am 03.10.2018; kein neuer Termin von Maluma.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "Songkick, Uber Arena",
      "url": "https://songkick.com/venues/4551790-uber-arena",
-     "ergebnis": "kein Maluma unter den sichtbaren Terminen",
-     "treffer": false
+     "ergebnis": "64 kommende Konzerte, sichtbar nur die ersten fünf bis 27.01.2027; keiner der Künstler darunter.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "Olympiapark München",
      "url": "https://www.olympiapark.de/en/events/maluma-n4691",
-     "ergebnis": "27.3.2025, vorbei",
-     "treffer": false
+     "ergebnis": "Nur das vergangene Konzert vom 27.03.2025 in der Olympiahalle.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "muenchen.de",
@@ -180,8 +198,9 @@
     {
      "name": "AXS, Künstlerseite",
      "url": "https://www.axs.com/nz/artists/1011716/maluma-tickets",
-     "ergebnis": "Keine Termine für Maluma gelistet",
-     "treffer": false
+     "ergebnis": "„Sorry, there are currently no events for Maluma.“",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     }
    ],
    "vorverkauf": {
