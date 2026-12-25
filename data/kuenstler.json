@@ -162,38 +162,44 @@
     {
      "name": "muenchen.de",
      "url": "https://www.muenchen.de/veranstaltungen/konzerte/rock-pop/maluma-tickets-muenchen",
-     "ergebnis": "keine Termine",
-     "treffer": false
+     "ergebnis": "Nur das vergangene Konzert in der Olympiahalle am 27.03.2025; „Keine Termine vorhanden“.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "setlist.fm",
      "url": "https://www.setlist.fm/stats/concert-map/maluma-3bda28f8.html",
-     "ergebnis": "noch keine Tour 2027 erfasst",
-     "treffer": false
+     "ergebnis": "Nur Statistik aller bisherigen Konzerte (Deutschland 12, Schweiz 3, UK 3), keine kommenden Termine.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "LatinoLife (Maluma, The O2 London 2025)",
      "url": "https://www.latinolife.co.uk/event/maluma",
-     "ergebnis": "18.3.2025, vorbei; nichts für 2027",
-     "treffer": false
+     "ergebnis": "Nur das vergangene Konzert in The O2 London am 18.03.2025.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "See Tickets, The O2",
      "url": "https://purchase.seetickets.com/event/maluma/the-o2-arena/3218705",
-     "ergebnis": "Seite der Show 2025",
-     "treffer": false
+     "ergebnis": "Nur Preisstufen für The O2, ohne Datum und ohne neuen Verkaufsstart.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "Blick (Zürich)",
      "url": "https://www.blick.ch/people-tv/international/naechstes-jahr-im-hallenstadion-maluma-bringt-heisse-rhythmen-nach-zuerich-id20287415.html",
-     "ergebnis": "Hallenstadion 29.3.2025, vorbei",
-     "treffer": false
+     "ergebnis": "Artikel vom 03.11.2024 über das vergangene Konzert im Hallenstadion am 29.03.2025.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "Songkick, Hallenstadion Zürich",
      "url": "https://www.songkick.com/de/venues/29550-hallenstadion",
-     "ergebnis": "kein Maluma unter den sichtbaren Terminen",
-     "treffer": false
+     "ergebnis": "36 kommende Konzerte, sichtbar die ersten bis Februar 2027; keiner der Künstler darunter.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "AXS, Künstlerseite",
@@ -274,14 +280,16 @@
     {
      "name": "Billboard, Tourliste",
      "url": "https://www.billboard.com/music/latin/bad-bunny-debi-tirar-mas-fotos-world-tour-dates-1235962570",
-     "ergebnis": "letzter Termin 22.7.2026",
-     "treffer": false
+     "ergebnis": "Tourliste 2026 mit Düsseldorf (20.06.), London (27.06.) und weiteren EU-Städten bis Juli 2026, alles vorbei; keine neuen Termine.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "giga.de",
      "url": "https://www.giga.de/entertainment/bad-bunny-2026-spotify-koenig-kommt-fuer-zwei-konzerte-nach-deutschland--01J5QY14C527YPYABJ3NGYH4CQ",
-     "ergebnis": "Düsseldorf Juni 2026, vorbei",
-     "treffer": false
+     "ergebnis": "Artikel vom 04.12.2025 über Düsseldorf am 20. und 21.06.2026, beide vorbei; nichts Neues.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "festivalsandtours.eu",
@@ -293,20 +301,23 @@
     {
      "name": "Meininger Blog",
      "url": "https://www.meininger-hotels.com/blog/en/bad-bunny-europe-tour/",
-     "ergebnis": "nur 2026",
-     "treffer": false
+     "ergebnis": "Blog vom 06.02.2026 mit der Europa-Tour 2026 (Düsseldorf, London u. a.), alles vorbei.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "Ticketmaster UK Hilfe",
      "url": "https://help.ticketmaster.co.uk/hc/en-us/articles/34894768505105-Bad-Bunny-DeB%C3%8D-TiRAR-M%C3%A1S-FOToS-World-Tour",
-     "ergebnis": "London Juni 2026, vorbei",
-     "treffer": false
+     "ergebnis": "Hilfeseite zu Tottenham Hotspur Stadium am 27. und 28.06.2026, beide vorbei.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "Live Nation",
      "url": "https://www.livenation.com.au/artist-bad-bunny-1124216",
-     "ergebnis": "nichts im Verkauf",
-     "treffer": false
+     "ergebnis": "„No events on sale“, keine Termine.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "visitduesseldorf",
@@ -325,14 +336,16 @@
     {
      "name": "setlist.fm",
      "url": "https://www.setlist.fm/setlists/bad-bunny-43cfdb63.html",
-     "ergebnis": "letzte Show 23.8.2026, nichts geplant",
-     "treffer": false
+     "ergebnis": "Stand 25.12.2026: nur vergangene Konzerte der Tour bis August 2026, keine kommenden.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "Ticketmaster UK News",
      "url": "https://discover.ticketmaster.co.uk/news/bad-bunny-announces-summer-show-at-tottenham-hotspur-stadium-65100/",
-     "ergebnis": "London Juni 2026, vorbei",
-     "treffer": false
+     "ergebnis": "Meldung vom 06.05.2025 zum Konzert am 27.06.2026, vorbei; nichts Neues.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "basket-mag „Zürich 2027“",
@@ -344,8 +357,9 @@
     {
      "name": "AXS, Künstlerseite",
      "url": "https://www.axs.com/artists/1104593/bad-bunny-tickets",
-     "ergebnis": "Keine Termine für Bad Bunny gelistet",
-     "treffer": false
+     "ergebnis": "„Sorry, there are currently no events for Bad Bunny.“",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     }
    ],
    "vorverkauf": {
@@ -413,26 +427,30 @@
     {
      "name": "Songkick",
      "url": "https://www.songkick.com/artists/9432294-danny-ocean/calendar",
-     "ergebnis": "keine Termine",
-     "treffer": false
+     "ergebnis": "Keine kommenden Konzerte von Danny Ocean.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "Bandsintown",
      "url": "https://www.bandsintown.com/a/1340650-danny-ocean",
-     "ergebnis": "Termine gezählt, Liste nicht lesbar, keine in Berlin",
-     "treffer": false
+     "ergebnis": "Nennt 24 kommende Shows, die Termine selbst standen nicht im lesbaren Text; kein Termin in Deutschland erkennbar.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "Hypebot (Bandsintown-Daten)",
      "url": "https://concerts.hypebot.com/artist/d/1340650-danny-ocean",
-     "ergebnis": "„keine Tourdaten 2026–2027“",
-     "treffer": false
+     "ergebnis": "Danny Ocean ist laut Seite derzeit nicht auf Tour, keine Termine.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "JamBase",
      "url": "https://www.jambase.com/band/danny-ocean",
-     "ergebnis": "keine, letzter am 19.7.2026",
-     "treffer": false
+     "ergebnis": "Keine kommenden Termine; letzter Eintrag MEO Mares Vivas (Portugal) am 19.07.2026.",
+     "treffer": false,
+     "geprueft": "2026-12-25"
     },
     {
      "name": "TourWax",
