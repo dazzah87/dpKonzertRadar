@@ -42,7 +42,7 @@ Verkaufsstarts kommen aus den Daten der Webseite. Der Alarm kennt also nur, was 
 | Sofort prüfen | `sudo systemctl start konzertradar` |
 | Push testen | `sudo konzertradar push-test` |
 | Welche Quelle ging, welche nicht? | `sudo STATE_DIRECTORY=/var/lib/konzertradar konzertradar quellen` |
-| Aktualisieren (zeigt alte und neue Version) | `sudo konzertradar update` |
+| Aktualisieren (zeigt alte und neue Version, die Prüfung danach läuft im Hintergrund) | `sudo konzertradar update` |
 | Entfernen | `sudo systemctl disable --now konzertradar.timer konzertradar-erinnern.timer`, dann `/opt/konzertradar`, `/etc/konzertradar`, `/var/lib/private/konzertradar*`, `/usr/local/bin/konzertradar` und `/etc/systemd/system/konzertradar*` löschen |
 
 ## Befehle
