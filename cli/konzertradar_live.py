@@ -16,7 +16,7 @@ import unicodedata
 import urllib.error
 import urllib.request
 import zlib
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
@@ -39,7 +39,8 @@ PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 TM_FRIST = 3 * 60  # Sekunden für Ticketmaster danach, eigene Zeit, damit langsame Hallen sie nicht aufbrauchen
 FRIST = 20 * 60  # Sekunden für alle Quellen zusammen; der Dienst bricht nach 30 Minuten ab und verlöre dann alles
-LANGSAM = 5 * 60  # ab so vielen Sekunden nennt das Protokoll den Server
+LANGSAM = 60  # ab so vielen Sekunden nennt das Protokoll den Server
+GLEICHZEITIG = 32  # so viele Server auf einmal; jeder einzelne bekommt trotzdem nur einen Abruf nach dem anderen
 NEU_LESEN = timedelta(days=7)  # so oft auch unveränderte Seiten ganz lesen, sonst gälten vergangene Termine weiter
 MAX_SEITEN = 20  # so viele Seiten eines Programms, das sich auf mehrere verteilt
 LEERE_SEITEN = 2  # nach so vielen Seiten ohne einen Termin in Folge ist Schluss
@@ -1301,13 +1302,13 @@ def pruefe(quellen, namen, alt, jetzt, melde=lambda fertig, alle: None):
         teil = _pruefe_server(qs, namen, alt, jetzt, ende=ende)
         dauer = time.monotonic() - beginn
         if dauer >= LANGSAM:
-            print(f"{urlsplit(qs[0]['url']).hostname} brauchte {dauer / 60:.0f} Minuten", file=sys.stderr)
+            print(f"{urlsplit(qs[0]['url']).hostname} brauchte {dauer:.0f} Sekunden", file=sys.stderr)
         return teil
 
     raus = {}
-    with ThreadPoolExecutor(8) as pool:
-        for teil in pool.map(einer, reihe):
-            raus.update(teil)
+    with ThreadPoolExecutor(GLEICHZEITIG) as pool:
+        for fertig in as_completed([pool.submit(einer, qs) for qs in reihe]):
+            raus.update(fertig.result())
             melde(len(raus), sum(map(len, server.values())))
     return raus
 

@@ -32,9 +32,15 @@ chmod 755 /usr/local/bin/konzertradar
 
 systemctl daemon-reload
 systemctl enable --now konzertradar.timer konzertradar-erinnern.timer
-echo "Erste Prüfung läuft, das dauert ein paar Minuten ..."
 pruefung=ok
-systemctl start konzertradar.service || pruefung=fehler
+if [ -n "$vorher" ]; then
+  # Beim Aktualisieren nicht warten. Scheitern Prüfungen, meldet das der Dienst selbst über Discord
+  systemctl start --no-block konzertradar.service || pruefung=fehler
+  echo "Eine Prüfung läuft jetzt im Hintergrund weiter. Zusehen: journalctl -fu konzertradar"
+else
+  echo "Erste Prüfung läuft, das dauert ein paar Minuten ..."
+  systemctl start konzertradar.service || pruefung=fehler
+fi
 systemctl list-timers "konzertradar*" --no-pager
 echo "Protokoll: journalctl -u konzertradar"
 echo
@@ -46,4 +52,4 @@ elif [ -n "$vorher" ]; then
 else
   echo "Version $neu erfolgreich installiert."
 fi
-[ "$pruefung" = ok ] || { echo "Die erste Prüfung ist aber fehlgeschlagen, der Grund steht im Protokoll." >&2; exit 1; }
+[ "$pruefung" = ok ] || { echo "Die Prüfung ist aber fehlgeschlagen, der Grund steht im Protokoll." >&2; exit 1; }

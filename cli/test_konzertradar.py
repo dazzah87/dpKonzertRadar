@@ -8,6 +8,7 @@ import os
 import re
 import sys
 import tempfile
+import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
@@ -1483,6 +1484,25 @@ class Dauerbetrieb(MitPush):
                 mock.patch.object(live, "ThreadPoolExecutor", lambda n: ThreadPoolExecutor(1)):
             live.pruefe(quellen, {}, alt, JETZT)
         self.assertEqual(folge, ["c", "b", "a"])
+
+    def test_viele_server_gleichzeitig(self):
+        """Ein langsamer Server darf die übrigen nicht aufhalten, auch nicht die Anzeige."""
+        quellen = [{"name": str(i), "url": f"https://s{i}.de/", "grund": ""} for i in range(live.GLEICHZEITIG)]
+        alle_da, rest_fertig, stand = threading.Barrier(live.GLEICHZEITIG), threading.Event(), []
+
+        def server(qs, *a, **k):
+            alle_da.wait(10)  # scheitert, wenn weniger Server gleichzeitig laufen
+            if qs[0]["name"] == "0":
+                self.assertTrue(rest_fertig.wait(10))
+            return {qs[0]["url"]: {}}
+
+        def melde(fertig, alle):
+            stand.append((fertig, alle))
+            if fertig == alle - 1:
+                rest_fertig.set()
+        with mock.patch.object(live, "_pruefe_server", side_effect=server):
+            self.assertEqual(len(live.pruefe(quellen, {}, {}, JETZT, melde)), live.GLEICHZEITIG)
+        self.assertEqual(stand[-1], (live.GLEICHZEITIG, live.GLEICHZEITIG))
 
     def test_lange_nicht_geprueftes_zuerst_auf_einem_server(self):
         quellen = [{"name": n, "url": f"https://a.de/{n}", "grund": ""} for n in "abc"]

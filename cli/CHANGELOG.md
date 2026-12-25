@@ -2,6 +2,12 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst. In Discord steht von jedem Punkt nur der erste Satz, dazu ein Link hierher. Das Wichtigste gehört also in den ersten Satz und nach oben.
 
+## 1.9.1
+
+- Eine Prüfung ist schneller fertig, weil 32 statt 8 Server gleichzeitig dran sind. Jeder einzelne Server bekommt weiter nur einen Abruf nach dem anderen, mit denselben Pausen.
+- „sudo konzertradar update“ wartet nicht mehr auf die Prüfung, sie läuft im Hintergrund weiter.
+- Das Protokoll nennt jeden Server, der länger als eine Minute braucht, bisher erst ab fünf Minuten.
+
 ## 1.9.0
 
 - Tourseiten der Künstler werden gelesen, mit allen Städten im Gebiet, sobald dort ein Datum steht. Den Anfang macht die Seite von Maluma, weitere brauchen `tourliste` in `data/kuenstler.json`.
