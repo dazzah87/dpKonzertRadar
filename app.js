@@ -21,14 +21,17 @@
     abg: ['Abgesagt', SL.abg[2], 'var(--line)']
   };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const https = u => /^https:\/\//.test(u || '');
   const lk = (u, t, c) =>
-    `<a href="${esc(/^https:\/\//.test(u) ? u : '#')}" target="_blank" rel="noopener noreferrer"${c ? ` class="${c}"` : ''}>${esc(t)}</a>`;
+    `<a href="${esc(https(u) ? u : '#')}" target="_blank" rel="noopener noreferrer"${c ? ` class="${c}"` : ''}>${esc(t)}</a>`;
+  // Pfeil an allem, was sich aufklappen lässt
+  const CHEV =
+    '<svg class="ic chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
   // Quelle oder Beleg: mit "link": false nur als Text (z. B. wenn die Adresse inzwischen woandershin weiterleitet)
   const qlk = q =>
     q.link === false
       ? `<em class="nolink">${esc(q.name)} <small>(nicht verlinkt, leitet weiter)</small></em>`
       : lk(q.url, q.name);
-  const https = u => /^https:\/\//.test(u || '');
   const $ = i => document.getElementById(i);
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const col = c => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : '#999');
@@ -78,6 +81,7 @@
     const t = new Date(+m[1], m[2] - 1, +m[3]);
     return `${WD[t.getDay()]} ${+m[3]}.${+m[2]}., ${m[4]}:${m[5]} Uhr`;
   };
+  const jahr = s => (String(s || '').match(/\d{4}/) || [''])[0];
   const plural = n => (n === 1 ? 'Termin' : 'Termine');
   // Zähler sagt ehrlich, wie viele Termine schon ein Datum haben
   const countTxt = L => {
@@ -114,6 +118,213 @@
       return today + 'T00:00';
     }
   })();
+
+  const sl = e => SL[e.status] || SX;
+  const last = e => iso(e.datum_bis) || iso(e.datum_iso);
+  // Vorbei: letzter Tag liegt vor heute. Abgesagt ohne Datum: 30 Tage nach der Absage ausblenden.
+  const isPast = e => {
+    const d = last(e);
+    if (d) return d < today;
+    return e.status === 'abg' && !!iso(e.geaendert) && addDays(e.geaendert, 30) < today;
+  };
+  const byDate = (a, b) => {
+    const x = iso(a.datum_iso),
+      y = iso(b.datum_iso);
+    return x && y ? x.localeCompare(y) : x ? -1 : y ? 1 : 0;
+  };
+
+  // Vorverkauf je Termin: verkauf = [{art, start (JJJJ-MM-TTTHH:MM), weg, url}]; bei Absagen gilt keiner mehr
+  const sales = e => (e.status === 'abg' ? [] : (e.verkauf || []).filter(v => ISOT.test(v.start || '')));
+  const saleState = v => (v.start <= nowBerlin ? 'run' : v.start.slice(0, 10) <= addDays(today, 7) ? 'soon' : '');
+  const daysTo = s => {
+    const a = dobj(today),
+      b = dobj(s.slice(0, 10));
+    return a && b ? Math.round((b - a) / 864e5) : 0;
+  };
+  const saleTxt = v => {
+    const s = saleState(v),
+      d = daysTo(v.start);
+    return `${esc(v.art || 'Vorverkauf')} ${s === 'run' ? 'läuft seit ' + tfmt(v.start) : tfmt(v.start) + (s === 'soon' ? (d === 0 ? ' (heute)' : d === 1 ? ' (morgen)' : ` (in ${d} Tagen)`) : '')}${v.weg ? ' · ' + esc(v.weg) : ''}`;
+  };
+
+  // Termin mit Datum und bekannter Halle: gleicher Schlüssel = gleiche Zeile und gleiche Kalenderdatei, sonst leer
+  const hallKey = e =>
+    iso(e.datum_iso) && e.halle && !/noch nicht bekannt|vermutet/.test(e.halle)
+      ? [e.kuenstler, e.stadt, e.halle].join('|')
+      : '';
+  // Mehrere Abende desselben Künstlers in derselben Halle werden zu einer Zeile zusammengefasst
+  function groupRows(list) {
+    const out = [],
+      idx = {};
+    for (const e of list) {
+      const k = hallKey(e);
+      if (k && own(idx, k)) idx[k].push(e);
+      else {
+        const g = [e];
+        out.push(g);
+        if (k) idx[k] = g;
+      }
+    }
+    return out;
+  }
+  const isRs = t => t.wiederverkauf === true || /wiederverkauf/i.test(t.name || '');
+  function calBox(g) {
+    const d = iso(g[0].datum_iso),
+      t = dobj(d);
+    if (!t) {
+      const y = jahr(g[0].datum);
+      return `<span class="cal open"><b>${esc(y || '?')}</b><span>Datum</span><small>offen</small></span>`;
+    }
+    return `<span class="cal"><b>${t.getDate()}</b><span>${MON[t.getMonth()]}${g.length > 1 ? ' +' + (g.length - 1) : ''}</span><small>${WD[t.getDay()]} · ${t.getFullYear()}</small></span>`;
+  }
+  // Ohne Datum, Tickets und Verkaufsstart gibt es noch nichts zu tun: nur eine Zeile, Details zum Aufklappen
+  const isOpen = g => g.every(e => !iso(e.datum_iso) && !(e.tickets || []).length && !sales(e).length);
+
+  // Offizielle Kanäle: Handle aus den Daten, sonst Suche nach dem Künstlernamen auf der Plattform
+  const H = h => (/^[A-Za-z0-9._-]{1,60}$/.test(h || '') ? h : '');
+  function social(x, q) {
+    const so = x.social || {},
+      ig = H(so.instagram || x.instagram);
+    return [
+      [
+        'Instagram',
+        ig ? 'https://www.instagram.com/' + ig + '/' : 'https://www.instagram.com/explore/search/keyword/?q=' + q,
+        ig
+      ],
+      ['X', H(so.x) ? 'https://x.com/' + H(so.x) : 'https://x.com/search?q=' + q, H(so.x)],
+      [
+        'YouTube',
+        H(so.youtube)
+          ? 'https://www.youtube.com/@' + H(so.youtube)
+          : 'https://www.youtube.com/results?search_query=' + q,
+        H(so.youtube)
+      ],
+      [
+        'TikTok',
+        H(so.tiktok) ? 'https://www.tiktok.com/@' + H(so.tiktok) : 'https://www.tiktok.com/search?q=' + q,
+        H(so.tiktok)
+      ],
+      [
+        'Facebook',
+        H(so.facebook) ? 'https://www.facebook.com/' + H(so.facebook) : 'https://www.facebook.com/search/top?q=' + q,
+        H(so.facebook)
+      ]
+    ]
+      .map(([t, u, h]) => lk(u, h ? t + ' @' + h : t + '-Suche', 'pill'))
+      .join('');
+  }
+
+  const icsEsc = s =>
+    String(s ?? '')
+      .replace(/[\\;,]/g, c => '\\' + c)
+      .replace(/\r\n|\r|\n/g, '\\n');
+  // Zeitzone je Land: `zeit` ist die Ortszeit der Halle (Verkaufsstarts sind deutsche Zeit)
+  const TZ = {
+    'Europe/Berlin': ['+0100', '+0200', 'CET', 'CEST', '02', '03'],
+    'Europe/London': ['+0000', '+0100', 'GMT', 'BST', '01', '02'],
+    'Europe/Lisbon': ['+0000', '+0100', 'WET', 'WEST', '01', '02'],
+    'Europe/Dublin': ['+0000', '+0100', 'GMT', 'IST', '01', '02'],
+    'Europe/Helsinki': ['+0200', '+0300', 'EET', 'EEST', '03', '04']
+  };
+  const LTZ = {
+    Großbritannien: 'Europe/London',
+    'Vereinigtes Königreich': 'Europe/London',
+    England: 'Europe/London',
+    Schottland: 'Europe/London',
+    Wales: 'Europe/London',
+    Nordirland: 'Europe/London',
+    Portugal: 'Europe/Lisbon',
+    Irland: 'Europe/Dublin',
+    Finnland: 'Europe/Helsinki',
+    Griechenland: 'Europe/Helsinki',
+    Rumänien: 'Europe/Helsinki',
+    Bulgarien: 'Europe/Helsinki',
+    Estland: 'Europe/Helsinki',
+    Lettland: 'Europe/Helsinki',
+    Litauen: 'Europe/Helsinki',
+    Zypern: 'Europe/Helsinki'
+  };
+  const vtz = id => {
+    const [a, b, n1, n2, h1, h2] = TZ[id];
+    return `BEGIN:VTIMEZONE\r\nTZID:${id}\r\nBEGIN:DAYLIGHT\r\nTZOFFSETFROM:${a}\r\nTZOFFSETTO:${b}\r\nTZNAME:${n2}\r\nDTSTART:19700329T${h1}0000\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nTZOFFSETFROM:${b}\r\nTZOFFSETTO:${a}\r\nTZNAME:${n1}\r\nDTSTART:19701025T${h2}0000\r\nRRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n`;
+  };
+  // Zeilen über 75 Byte falten (RFC 5545)
+  const fold = t =>
+    t
+      .split('\r\n')
+      .map(l => {
+        const enc = new TextEncoder(),
+          P = [];
+        let cur = '',
+          n = 0;
+        for (const ch of l) {
+          const b = enc.encode(ch).length;
+          if (n + b > (P.length ? 74 : 75)) {
+            P.push(cur);
+            cur = '';
+            n = 0;
+          }
+          cur += ch;
+          n += b;
+        }
+        P.push(cur);
+        return P.join('\r\n ');
+      })
+      .join('\r\n');
+  const icsId = e =>
+    key(
+      (e.kuenstler + '-' + e.stadt + '-' + (e.datum_iso || 'offen'))
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/ß/g, 'ss')
+        .replace(/\s+/g, '-')
+    );
+  // Text der Kalenderdatei, leer ohne Datum und Verkaufsstart. A = Künstlerliste.
+  // Alle Abende einer Zeile landen in einer einzigen Datei (mehrere Downloads blockieren Safari und Firefox oft)
+  function icsText(list, A) {
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
+      ev = [],
+      used = new Set(['Europe/Berlin']);
+    for (const e of list) {
+      const x = A[e.kuenstler],
+        id = icsId(e);
+      const where = [e.halle, e.stadt].filter(Boolean).join(', ');
+      const tz = LTZ[e.land] || 'Europe/Berlin';
+      if (iso(e.datum_iso)) {
+        const z = /^(\d{2}):(\d{2})$/.exec(e.zeit || '');
+        // Mit Uhrzeit und datum_bis: ein Eintrag je Abend
+        const days = [e.datum_iso];
+        if (z)
+          for (
+            let d = addDays(e.datum_iso, 1), i = 0;
+            iso(e.datum_bis) && d <= e.datum_bis && i < 31;
+            d = addDays(d, 1), i++
+          )
+            days.push(d);
+        if (z) used.add(tz);
+        days.forEach((day, j) =>
+          ev.push(
+            `BEGIN:VEVENT\r\nUID:${id}${j ? '-' + j : ''}@konzert-radar\r\nDTSTAMP:${stamp}\r\n${z ? `DTSTART;TZID=${tz}:${day.replace(/-/g, '')}T${z[1]}${z[2]}00\r\nDURATION:PT3H` : `DTSTART;VALUE=DATE:${e.datum_iso.replace(/-/g, '')}\r\nDTEND;VALUE=DATE:${addDays(last(e) || e.datum_iso, 1).replace(/-/g, '')}`}\r\nSUMMARY:${icsEsc(x.name + ' in ' + e.stadt)}\r\nLOCATION:${icsEsc(where)}\r\nDESCRIPTION:${icsEsc(sl(e)[0] + '. ' + (e.hinweis || ''))}\r\nEND:VEVENT\r\n`
+          )
+        );
+      }
+      sales(e).forEach((v, i) => {
+        const t = v.start.replace(/[-:]/g, '') + '00';
+        ev.push(
+          `BEGIN:VEVENT\r\nUID:${id}-vk${i}@konzert-radar\r\nDTSTAMP:${stamp}\r\nDTSTART;TZID=Europe/Berlin:${t}\r\nDURATION:PT30M\r\nSUMMARY:${icsEsc((v.art || 'Vorverkauf') + ': ' + x.name + ' ' + e.stadt)}\r\nDESCRIPTION:${icsEsc((v.weg || '') + (https(v.url) ? ' ' + v.url : ''))}\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${icsEsc((v.art || 'Vorverkauf') + ' startet gleich')}\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\nEND:VEVENT\r\n`
+        );
+      });
+    }
+    if (!ev.length) return '';
+    return (
+      fold(
+        'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Konzert-Radar//DE\r\nCALSCALE:GREGORIAN\r\n' +
+          [...used].map(vtz).join('') +
+          ev.join('') +
+          'END:VCALENDAR'
+      ) + '\r\n'
+    );
+  }
 
   // Version und Commit aus version.json (den Commit trägt der Pages-Workflow ein; ohne Commit steht „dev“ da)
   const REPO_URL = 'https://github.com/dazzah87/dpKonzertRadar';
@@ -153,8 +364,11 @@
         stand = L.stand || '',
         start = L.erster_stand || stand;
       // Ein Termin ohne gültigen Beleg (Schlüssel in belege mit https-Adresse) wird ausgeblendet und gemeldet
-      const hasBeleg = e =>
-        (Array.isArray(e.belege) ? e.belege : []).some(k => own(src, k) && /^https:\/\//.test(src[k]?.url || ''));
+      const hasBeleg = e => (Array.isArray(e.belege) ? e.belege : []).some(k => own(src, k) && https(src[k]?.url));
+      (T.termine || []).forEach(e => {
+        if (!own(A, e.kuenstler))
+          console.warn('Konzert-Radar: unbekannter Künstler, ausgeblendet:', e.kuenstler, e.stadt);
+      });
       const KNOWN = (T.termine || []).filter(e => own(A, e.kuenstler)),
         ALL = KNOWN.filter(hasBeleg),
         NOB = KNOWN.filter(e => !hasBeleg(e));
@@ -175,22 +389,8 @@
       ALL.forEach(e => {
         if (e.status && !own(SL, e.status)) console.warn('Konzert-Radar: unbekannter Status', e.status, e.stadt);
       });
-      const sl = e => SL[e.status] || SX;
-      const last = e => iso(e.datum_bis) || iso(e.datum_iso);
-      // Vorbei: letzter Tag liegt vor heute. Abgesagt ohne Datum: 30 Tage nach der Absage ausblenden.
-      const isPast = e => {
-        const d = last(e);
-        if (d) return d < today;
-        return e.status === 'abg' && !!iso(e.geaendert) && addDays(e.geaendert, 30) < today;
-      };
       const E = ALL.filter(e => !isPast(e)),
         PAST = ALL.filter(isPast);
-      const byDate = (a, b) => {
-        const x = iso(a.datum_iso),
-          y = iso(b.datum_iso);
-        return x && y ? x.localeCompare(y) : x ? -1 : y ? 1 : 0;
-      };
-
       // „Neu seit deinem letzten Besuch“: gemerkt wird nur der Prüfstand, den du zuletzt gesehen hast
       let seen = '';
       try {
@@ -226,20 +426,6 @@
       $('land').innerHTML =
         '<option value="">Alle Länder</option>' + lands.map(l => `<option>${esc(l)}</option>`).join('');
 
-      // Vorverkauf je Termin: verkauf = [{art, start (JJJJ-MM-TTTHH:MM), weg, url}]; bei Absagen gilt keiner mehr
-      const sales = e => (e.status === 'abg' ? [] : (e.verkauf || []).filter(v => ISOT.test(v.start || '')));
-      const saleState = v => (v.start <= nowBerlin ? 'run' : v.start.slice(0, 10) <= addDays(today, 7) ? 'soon' : '');
-      const daysTo = s => {
-        const a = dobj(today),
-          b = dobj(s.slice(0, 10));
-        return a && b ? Math.round((b - a) / 864e5) : 0;
-      };
-      const saleTxt = v => {
-        const s = saleState(v),
-          d = daysTo(v.start);
-        return `${esc(v.art || 'Vorverkauf')} ${s === 'run' ? 'läuft seit ' + tfmt(v.start) : tfmt(v.start) + (s === 'soon' ? (d === 0 ? ' (heute)' : d === 1 ? ' (morgen)' : ` (in ${d} Tagen)`) : '')}${v.weg ? ' · ' + esc(v.weg) : ''}`;
-      };
-
       // Kalenderdatei (.ics) im Browser erzeugen, ohne fremden Dienst
       let dl = null;
       try {
@@ -250,115 +436,10 @@
           () => {}
         );
       } catch (e) {}
-      const icsEsc = s =>
-        String(s ?? '')
-          .replace(/[\\;,]/g, c => '\\' + c)
-          .replace(/\r\n|\r|\n/g, '\\n');
-      // Zeitzone je Land: `zeit` ist die Ortszeit der Halle (Verkaufsstarts sind deutsche Zeit)
-      const TZ = {
-        'Europe/Berlin': ['+0100', '+0200', 'CET', 'CEST', '02', '03'],
-        'Europe/London': ['+0000', '+0100', 'GMT', 'BST', '01', '02'],
-        'Europe/Lisbon': ['+0000', '+0100', 'WET', 'WEST', '01', '02'],
-        'Europe/Dublin': ['+0000', '+0100', 'GMT', 'IST', '01', '02'],
-        'Europe/Helsinki': ['+0200', '+0300', 'EET', 'EEST', '03', '04']
-      };
-      const LTZ = {
-        Großbritannien: 'Europe/London',
-        'Vereinigtes Königreich': 'Europe/London',
-        England: 'Europe/London',
-        Schottland: 'Europe/London',
-        Wales: 'Europe/London',
-        Nordirland: 'Europe/London',
-        Portugal: 'Europe/Lisbon',
-        Irland: 'Europe/Dublin',
-        Finnland: 'Europe/Helsinki',
-        Griechenland: 'Europe/Helsinki',
-        Rumänien: 'Europe/Helsinki',
-        Bulgarien: 'Europe/Helsinki',
-        Estland: 'Europe/Helsinki',
-        Lettland: 'Europe/Helsinki',
-        Litauen: 'Europe/Helsinki',
-        Zypern: 'Europe/Helsinki'
-      };
-      const vtz = id => {
-        const [a, b, n1, n2, h1, h2] = TZ[id];
-        return `BEGIN:VTIMEZONE\r\nTZID:${id}\r\nBEGIN:DAYLIGHT\r\nTZOFFSETFROM:${a}\r\nTZOFFSETTO:${b}\r\nTZNAME:${n2}\r\nDTSTART:19700329T${h1}0000\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nTZOFFSETFROM:${b}\r\nTZOFFSETTO:${a}\r\nTZNAME:${n1}\r\nDTSTART:19701025T${h2}0000\r\nRRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n`;
-      };
-      // Zeilen über 75 Byte falten (RFC 5545)
-      const fold = t =>
-        t
-          .split('\r\n')
-          .map(l => {
-            const enc = new TextEncoder(),
-              P = [];
-            let cur = '',
-              n = 0;
-            for (const ch of l) {
-              const b = enc.encode(ch).length;
-              if (n + b > (P.length ? 74 : 75)) {
-                P.push(cur);
-                cur = '';
-                n = 0;
-              }
-              cur += ch;
-              n += b;
-            }
-            P.push(cur);
-            return P.join('\r\n ');
-          })
-          .join('\r\n');
-      const icsId = e =>
-        key(
-          (e.kuenstler + '-' + e.stadt + '-' + (e.datum_iso || 'offen'))
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .replace(/ß/g, 'ss')
-            .replace(/\s+/g, '-')
-        );
-      // Alle Abende einer Zeile landen in einer einzigen Datei (mehrere Downloads blockieren Safari und Firefox oft)
       function ics(list) {
-        const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
-          ev = [],
-          used = new Set(['Europe/Berlin']),
+        const txt = icsText(list, A),
           id = icsId(list[0]);
-        for (const e of list) {
-          const x = A[e.kuenstler],
-            id = icsId(e);
-          const where = [e.halle, e.stadt].filter(Boolean).join(', ');
-          const tz = LTZ[e.land] || 'Europe/Berlin';
-          if (iso(e.datum_iso)) {
-            const z = /^(\d{2}):(\d{2})$/.exec(e.zeit || '');
-            // Mit Uhrzeit und datum_bis: ein Eintrag je Abend
-            const days = [e.datum_iso];
-            if (z)
-              for (
-                let d = addDays(e.datum_iso, 1), i = 0;
-                iso(e.datum_bis) && d <= e.datum_bis && i < 31;
-                d = addDays(d, 1), i++
-              )
-                days.push(d);
-            if (z) used.add(tz);
-            days.forEach((day, j) =>
-              ev.push(
-                `BEGIN:VEVENT\r\nUID:${id}${j ? '-' + j : ''}@konzert-radar\r\nDTSTAMP:${stamp}\r\n${z ? `DTSTART;TZID=${tz}:${day.replace(/-/g, '')}T${z[1]}${z[2]}00\r\nDURATION:PT3H` : `DTSTART;VALUE=DATE:${e.datum_iso.replace(/-/g, '')}\r\nDTEND;VALUE=DATE:${addDays(last(e) || e.datum_iso, 1).replace(/-/g, '')}`}\r\nSUMMARY:${icsEsc(x.name + ' in ' + e.stadt)}\r\nLOCATION:${icsEsc(where)}\r\nDESCRIPTION:${icsEsc(sl(e)[0] + '. ' + (e.hinweis || ''))}\r\nEND:VEVENT\r\n`
-              )
-            );
-          }
-          sales(e).forEach((v, i) => {
-            const t = v.start.replace(/[-:]/g, '') + '00';
-            ev.push(
-              `BEGIN:VEVENT\r\nUID:${id}-vk${i}@konzert-radar\r\nDTSTAMP:${stamp}\r\nDTSTART;TZID=Europe/Berlin:${t}\r\nDURATION:PT30M\r\nSUMMARY:${icsEsc((v.art || 'Vorverkauf') + ': ' + x.name + ' ' + e.stadt)}\r\nDESCRIPTION:${icsEsc((v.weg || '') + (/^https:\/\//.test(v.url || '') ? ' ' + v.url : ''))}\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${icsEsc((v.art || 'Vorverkauf') + ' startet gleich')}\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\nEND:VEVENT\r\n`
-            );
-          });
-        }
-        if (!ev.length) return;
-        const txt =
-          fold(
-            'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Konzert-Radar//DE\r\nCALSCALE:GREGORIAN\r\n' +
-              [...used].map(vtz).join('') +
-              ev.join('') +
-              'END:VCALENDAR'
-          ) + '\r\n';
+        if (!txt) return;
         // In der Claude-Vorschau geht ein Download nur über die Plattform; auf GitHub Pages über einen normalen Link
         if (dl) {
           dl.save({ filename: id + '.ics', data: txt }).catch(() => {});
@@ -376,6 +457,14 @@
         }, 1000);
       }
 
+      // Alle künftigen Verkaufsstarts, der früheste zuerst
+      const upcoming = () =>
+        E.flatMap(e =>
+          sales(e)
+            .filter(v => v.start > nowBerlin)
+            .map(v => ({ e, v }))
+        ).sort((a, b) => a.v.start.localeCompare(b.v.start));
+
       // Kopfzeile und Ticket-Karte aus den Daten: nächster Termin in Berlin, sonst Deutschland, sonst Europa
       function head() {
         const ok = E.filter(e => !['abg', 'ger'].includes(e.status) && own(SL, e.status)).sort(byDate);
@@ -384,11 +473,7 @@
         const pick = berlin[0] || de[0] || ok[0];
         const deN = de.length,
           deFest = de.filter(e => SL[e.status][4] === 'fest').length;
-        const soon = E.flatMap(e =>
-          sales(e)
-            .filter(v => v.start > nowBerlin)
-            .map(v => ({ e, v }))
-        ).sort((a, b) => a.v.start.localeCompare(b.v.start));
+        const soon = upcoming();
         if (!pick) {
           $('h1').textContent = 'Gerade ist keiner deiner Künstler in Europa angekündigt.';
           $('lead').textContent = 'Sobald es Neuigkeiten gibt, stehen sie hier. Die Seite wird jeden Morgen geprüft.';
@@ -398,7 +483,7 @@
         }
         const x = A[pick.kuenstler],
           d = iso(pick.datum_iso),
-          yr = d ? d.slice(0, 4) : (String(pick.datum || '').match(/\d{4}/) || [''])[0],
+          yr = d ? d.slice(0, 4) : jahr(pick.datum),
           dd = dobj(d),
           s = pick.status;
         const inCity = pick.entfernung === 'in Berlin' ? 'in Berlin' : 'in ' + pick.stadt;
@@ -457,13 +542,7 @@
 
       function soonbox() {
         const lim = addDays(today, 30),
-          L = E.flatMap(e =>
-            sales(e)
-              .filter(v => v.start > nowBerlin && v.start.slice(0, 10) <= lim)
-              .map(v => ({ e, v }))
-          )
-            .sort((a, b) => a.v.start.localeCompare(b.v.start))
-            .filter(o => !st.a || o.e.kuenstler === st.a);
+          L = upcoming().filter(o => o.v.start.slice(0, 10) <= lim && (!st.a || o.e.kuenstler === st.a));
         const G = new Map();
         for (const o of L) {
           const k = o.e.kuenstler + '|' + (o.v.art || '') + '|' + o.v.start + '|' + (o.v.weg || '');
@@ -497,41 +576,6 @@
         return `<ol class="steps">${W.map(w => `<li>${https(w.url) ? lk(w.url, w.aktion || w.text) : esc(w.aktion || w.text)}</li>`).join('')}</ol><details class="more"><summary>Hintergrund und Quellen</summary><p class="ps">${esc(p.kurz)}</p><ul class="pw">${W.map(w => `<li>${esc(w.text)}${w.beleg || w.quelle ? ` <span>${w.beleg ? lk(w.beleg, 'Quelle: ' + (w.quelle || 'Beleg')) : 'Quelle: ' + esc(w.quelle)}</span>` : ''}</li>`).join('')}</ul></details>`;
       }
 
-      // Offizielle Kanäle: Handle aus den Daten, sonst Suche nach dem Künstlernamen auf der Plattform
-      const H = h => (/^[A-Za-z0-9._-]{1,60}$/.test(h || '') ? h : '');
-      function social(x, q) {
-        const so = x.social || {},
-          ig = H(so.instagram || x.instagram);
-        return [
-          [
-            'Instagram',
-            ig ? 'https://www.instagram.com/' + ig + '/' : 'https://www.instagram.com/explore/search/keyword/?q=' + q,
-            ig
-          ],
-          ['X', H(so.x) ? 'https://x.com/' + H(so.x) : 'https://x.com/search?q=' + q, H(so.x)],
-          [
-            'YouTube',
-            H(so.youtube)
-              ? 'https://www.youtube.com/@' + H(so.youtube)
-              : 'https://www.youtube.com/results?search_query=' + q,
-            H(so.youtube)
-          ],
-          [
-            'TikTok',
-            H(so.tiktok) ? 'https://www.tiktok.com/@' + H(so.tiktok) : 'https://www.tiktok.com/search?q=' + q,
-            H(so.tiktok)
-          ],
-          [
-            'Facebook',
-            H(so.facebook)
-              ? 'https://www.facebook.com/' + H(so.facebook)
-              : 'https://www.facebook.com/search/top?q=' + q,
-            H(so.facebook)
-          ]
-        ]
-          .map(([t, u, h]) => lk(u, h ? t + ' @' + h : t + '-Suche', 'pill'))
-          .join('');
-      }
       function srcs() {
         const ks = Object.keys(A);
         // Foto nur aus img/ (lokal, freie Lizenz) mit Bildnachweis; ohne Foto bleibt der farbige Punkt
@@ -540,13 +584,13 @@
           return f && /^img\/[a-z0-9_-]+\.(webp|jpg|png)$/.test(f.datei || '') ? f : null;
         };
         const credit = f =>
-          `<p class="cr">Foto: ${/^https:\/\//.test(f.quelle || '') ? lk(f.quelle, f.urheber || 'Wikimedia Commons') : esc(f.urheber || '')}, ${/^https:\/\//.test(f.lizenz_url || '') ? lk(f.lizenz_url, f.lizenz || 'Lizenz') : esc(f.lizenz || '')}${f.bearbeitet ? ', ' + esc(f.bearbeitet) : ''}</p>`;
+          `<p class="cr">Foto: ${https(f.quelle) ? lk(f.quelle, f.urheber || 'Wikimedia Commons') : esc(f.urheber || '')}, ${https(f.lizenz_url) ? lk(f.lizenz_url, f.lizenz || 'Lizenz') : esc(f.lizenz || '')}${f.bearbeitet ? ', ' + esc(f.bearbeitet) : ''}</p>`;
         // Karte: sichtbar nur Foto, Name und Kurztext; alles andere klappt man über den Kopf auf
         const card = (k, x, body, id) => {
           const f = foto(x);
-          return `<section class="sc${f ? ' has-ph' : ''}"${id ? ` id="${id}"` : ''}><details class="sd"><summary class="sc-h">${f ? `<img class="ph" src="${esc(f.datei)}" alt="" width="64" height="64" loading="lazy" decoding="async" style="--c:${col(x.farbe)}">` : ''}<div><h3>${f ? '' : `<span class="dot" style="background:${col(x.farbe)}"></span>`}${esc(x.name)}</h3><div class="meta">${esc(x.status)}</div></div><svg class="ic chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></summary><div class="sb">${body}</div></details>${f ? credit(f) : ''}</section>`;
+          return `<section class="sc${f ? ' has-ph' : ''}"${id ? ` id="${id}"` : ''}><details class="sd"><summary class="sc-h">${f ? `<img class="ph" src="${esc(f.datei)}" alt="" width="64" height="64" loading="lazy" decoding="async" style="--c:${col(x.farbe)}">` : ''}<div><h3>${f ? '' : `<span class="dot" style="background:${col(x.farbe)}"></span>`}${esc(x.name)}</h3><div class="meta">${esc(x.status)}</div></div>${CHEV}</summary><div class="sb">${body}</div></details>${f ? credit(f) : ''}</section>`;
         };
-        $('tipps-list').innerHTML = Object.keys(A)
+        $('tipps-list').innerHTML = ks
           .map(k => {
             const x = A[k];
             return card(
@@ -603,7 +647,7 @@
         const P = Array.isArray(PO.portale) ? PO.portale : [];
         $('portale-list').innerHTML = P.map(
           c =>
-            `<details class="sc pk"><summary><h3>${esc(c.kategorie)}</h3><span class="meta">${(c.eintraege || []).length}<span class="sr"> Einträge</span></span><svg class="ic chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></summary>${c.hinweis ? `<div class="meta">${esc(c.hinweis)}</div>` : ''}<ul class="ql">${(c.eintraege || []).map(x => `<li>${lk(x.url, x.name)}${x.notiz ? `<span class="${x.warnung ? 'hit' : ''}">${x.warnung ? '<svg class="ic" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false" style="vertical-align:-2px;margin-right:4px"><path d="M12 3 2 20h20zM12 9v5M12 17v.01"/></svg><span class="sr">Achtung: </span>' : ''}${esc(x.notiz)}</span>` : ''}</li>`).join('')}</ul></details>`
+            `<details class="sc pk"><summary><h3>${esc(c.kategorie)}</h3><span class="meta">${(c.eintraege || []).length}<span class="sr"> Einträge</span></span>${CHEV}</summary>${c.hinweis ? `<div class="meta">${esc(c.hinweis)}</div>` : ''}<ul class="ql">${(c.eintraege || []).map(x => `<li>${lk(x.url, x.name)}${x.notiz ? `<span class="${x.warnung ? 'hit' : ''}">${x.warnung ? '<svg class="ic" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false" style="vertical-align:-2px;margin-right:4px"><path d="M12 3 2 20h20zM12 9v5M12 17v.01"/></svg><span class="sr">Achtung: </span>' : ''}${esc(x.notiz)}</span>` : ''}</li>`).join('')}</ul></details>`
         ).join('');
         $('portale-i').hidden = !P.length;
       }
@@ -686,34 +730,6 @@
       }
       const cntAll = () => E.filter(e => e.status !== 'abg').length;
 
-      // Mehrere Abende desselben Künstlers in derselben Halle werden zu einer Zeile zusammengefasst
-      function groupRows(list) {
-        const out = [],
-          idx = {};
-        for (const e of list) {
-          const known = iso(e.datum_iso) && e.halle && !/noch nicht bekannt|vermutet/.test(e.halle);
-          const k = known ? [e.kuenstler, e.stadt, e.halle].join('|') : null;
-          if (k && own(idx, k)) idx[k].push(e);
-          else {
-            const g = [e];
-            out.push(g);
-            if (k) idx[k] = g;
-          }
-        }
-        return out;
-      }
-      const isRs = t => t.wiederverkauf === true || /wiederverkauf/i.test(t.name || '');
-      function calBox(g) {
-        const d = iso(g[0].datum_iso),
-          t = dobj(d);
-        if (!t) {
-          const y = (String(g[0].datum || '').match(/\d{4}/) || [''])[0];
-          return `<span class="cal open"><b>${esc(y || '?')}</b><span>Datum</span><small>offen</small></span>`;
-        }
-        return `<span class="cal"><b>${t.getDate()}</b><span>${MON[t.getMonth()]}${g.length > 1 ? ' +' + (g.length - 1) : ''}</span><small>${WD[t.getDay()]} · ${t.getFullYear()}</small></span>`;
-      }
-      // Ohne Datum, Tickets und Verkaufsstart gibt es noch nichts zu tun: nur eine Zeile, Details zum Aufklappen
-      const isOpen = g => g.every(e => !iso(e.datum_iso) && !(e.tickets || []).length && !sales(e).length);
       function row(g) {
         const e = g[0],
           x = A[e.kuenstler],
@@ -745,9 +761,9 @@
             ? `${g.length} Abende`
             : d
               ? (iso(e.datum_bis) ? drange(d, e.datum_bis) : dlong(d)) + (e.zeit ? ', ' + e.zeit + ' Uhr' : '')
-              : e.datum && e.datum !== '2027'
+              : e.datum && !/^\d{4}$/.test(e.datum)
                 ? e.datum
-                : (String(e.datum || '').match(/\d{4}/) || [''])[0] + ', Datum offen';
+                : jahr(e.datum) + ', Datum offen';
         const info = e.datum_info && !/^Datum offen$/.test(e.datum_info) ? ' (' + e.datum_info + ')' : '';
         const canIcs = g.some(v => v.status !== 'abg' && (iso(v.datum_iso) || sales(v).length));
         const cls = `ev${e.entfernung === 'in Berlin' ? ' near' : ''}${nw ? ' isnew' : ''}${allOff ? ' off' : ''}`,
@@ -762,8 +778,8 @@
     ${tks.length || canIcs ? `<div class="links"><span>Tickets</span>${prim.map(t => (vague ? lk(t.url, `Bei ${t.name} ansehen`, 'tk un') : lk(t.url, t.name, 'tk'))).join('')}${rs.map(t => lk(t.url, t.name, 'tk rs')).join('')}${canIcs ? `<button class="ics" data-ics="${ALL.indexOf(e)}"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>In den Kalender</button>` : ''}</div>` : ''}
     <div class="links"><span>Quellen</span>${bel.map(k => qlk(src[k])).join('')}${weak ? '<em class="weak">nur schwache Quelle</em>' : ''}</div>`;
         if (isOpen(g)) {
-          const y = (String(e.datum || '').match(/\d{4}/) || [''])[0];
-          return `<details class="${cls} od" ${vt}><summary><span class="c">${esc(e.stadt)}</span><span class="ln">${esc(e.land)}${y ? ', ' + y : ''}${nw ? ' <span class="nb">Neu</span>' : ''}</span>${badge}<svg class="ic chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></summary><div class="od-b">${body}</div></details>`;
+          const y = jahr(e.datum);
+          return `<details class="${cls} od" ${vt}><summary><span class="c">${esc(e.stadt)}</span><span class="ln">${esc(e.land)}${y ? ', ' + y : ''}${nw ? ' <span class="nb">Neu</span>' : ''}</span>${badge}${CHEV}</summary><div class="od-b">${body}</div></details>`;
         }
         return `<article class="${cls}" ${vt}>
    <div class="cc">${calBox(g)}<div><div class="c">${esc(e.stadt)}</div><div class="ln">${esc(e.land)}</div></div>${badge}</div>
@@ -829,7 +845,6 @@ ${body}
               : '') +
             pastList();
         }
-        srcs();
         $('hint').innerHTML = st.s
           ? `<b>${esc(FG[st.s][0])}:</b> ${esc(FG[st.s][1])}.`
           : ['fest', 'ang', 'unb', 'ger'].map(g => `<b>${esc(FG[g][0])}</b> heißt ${esc(FG[g][1])}.`).join(' ');
@@ -840,8 +855,7 @@ ${body}
 
       // Unterseiten über den Anker in der Adresse: #termine (Start), #neu, #tipps, #portale, #quellen.
       // Ein Anker auf ein Element (z. B. #q-maluma, #vorschlag) öffnet die Unterseite, in der es steht.
-      const main = document.querySelector('main'),
-        VIEWS = ['termine', 'neu', 'tipps', 'portale', 'quellen'];
+      const VIEWS = ['termine', 'neu', 'tipps', 'portale', 'quellen'];
       const TITLES = {
         termine: 'Termine',
         neu: 'Was ist neu?',
@@ -849,7 +863,6 @@ ${body}
         portale: 'Ticketportale',
         quellen: 'Quellen'
       };
-      const BAR = { termine: 1 };
       let view = '';
       function focusView() {
         const h = document.querySelector(`[data-view="${view}"] .qh`) || $(view) || $('termine');
@@ -873,8 +886,7 @@ ${body}
         view = v;
         document.querySelectorAll('[data-view]').forEach(s => (s.hidden = s.dataset.view !== v));
         $('hero').hidden = v !== 'termine';
-        $('artists-bar').hidden = !BAR[v];
-        $('filters').hidden = $('fmeta').hidden = v !== 'termine';
+        $('artists-bar').hidden = $('filters').hidden = $('fmeta').hidden = v !== 'termine';
         if (v !== 'termine') (($('hint').hidden = true), $('lg').setAttribute('aria-expanded', 'false'));
         document
           .querySelectorAll('#menu a')
@@ -926,14 +938,9 @@ ${body}
         if (e.target.closest('[data-reset]')) reset();
         const c = e.target.closest('[data-ics]');
         if (c) {
-          const ev = ALL[+c.dataset.ics];
-          const k = [ev.kuenstler, ev.stadt, ev.halle].join('|');
-          const known = iso(ev.datum_iso) && ev.halle && !/noch nicht bekannt|vermutet/.test(ev.halle);
-          ics(
-            known
-              ? E.filter(v => [v.kuenstler, v.stadt, v.halle].join('|') === k && iso(v.datum_iso) && v.status !== 'abg')
-              : [ev]
-          );
+          const ev = ALL[+c.dataset.ics],
+            k = hallKey(ev);
+          ics(k ? E.filter(v => hallKey(v) === k && v.status !== 'abg') : [ev]);
         }
       });
       addEventListener('claude:export', e =>
@@ -969,6 +976,7 @@ ${body}
       portale();
       suggest();
       changes();
+      srcs();
       draw();
       route(false);
       addEventListener('hashchange', () => route(true));

@@ -118,11 +118,9 @@ main.wrap{padding-top:28px}
 .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;color:var(--redtx)}
 .grp{display:flex;flex-direction:column;gap:6px}
 .lbl{font-size:14px;font-weight:700;color:var(--mut)}
-.seg{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font-weight:600;font-size:15px;min-height:44px;padding:0 14px;border-radius:99px;border:2px solid var(--line);background:var(--bg);display:inline-flex;align-items:center;gap:8px}
 .chip:hover{border-color:var(--mut)}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.sw{width:12px;height:12px;border-radius:3px}
 select{font:600 16px Archivo,sans-serif;min-height:44px;padding:0 36px 0 14px;border-radius:99px;border:2px solid var(--line);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--ink);appearance:none}
 .reset{min-height:44px;border:0;background:none;text-decoration:underline;text-underline-offset:3px;font-weight:600;color:var(--redtx);padding:0 4px}
 .reset[hidden]{display:none}
@@ -163,9 +161,7 @@ select{font:600 16px Archivo,sans-serif;min-height:44px;padding:0 36px 0 14px;bo
 .badge{font-weight:700;font-size:13px;padding:5px 10px;border-radius:99px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .b-ang{background:var(--red);color:#fff}
 .b-unb{background:transparent;color:var(--ink);border:2px solid var(--ink);padding:3px 8px}
-.sw.unb{background:transparent!important;border:2px solid var(--ink)}
 .b-ger{background:transparent;color:var(--ink);border:2px dashed var(--mut);padding:3px 8px}
-.sw.ger{background:transparent!important;border:2px dashed var(--mut)}
 .empty{padding:28px;border:2px dashed var(--line);border-radius:14px;margin-top:24px}
 .empty b{font-size:18px}
 .empty p{margin:6px 0 14px;color:var(--mut)}
@@ -280,7 +276,7 @@ footer p{margin:0}footer a{color:inherit}
  .ab[aria-pressed=true],.chip[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
  .ticket{border:2px solid CanvasText}
  .b-ang,.land{border:2px solid CanvasText}
- .dot,.sw{forced-color-adjust:none}
+ .dot{forced-color-adjust:none}
 }
 
 /* Status-Stufen (bestätigt bis abgesagt) */
@@ -290,8 +286,6 @@ footer p{margin:0}footer a{color:inherit}
 .b-versch{background:transparent;color:var(--redtx);border:2px solid var(--redtx);padding:3px 8px}
 .b-abg{background:transparent;color:var(--mut);border:2px solid var(--mut);padding:3px 8px;text-decoration:line-through}
 .b-x{background:transparent;color:var(--mut);border:2px dotted var(--mut);padding:3px 8px}
-.sw.ausv,.sw.abg{border:2px solid var(--mut)}
-.ang-o .b-ang{background:transparent;color:var(--redtx);border:2px solid var(--redtx);padding:3px 8px}
 
 /* Datum als Kalenderblatt */
 .cal{display:inline-grid;grid-template-columns:auto auto;align-items:center;gap:0 8px;border:2px solid var(--ink);border-radius:10px;padding:4px 10px;line-height:1.1}

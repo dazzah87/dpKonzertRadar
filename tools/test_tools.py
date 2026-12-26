@@ -5,9 +5,13 @@ tools/abhaken.py.
 Aufruf im Repo-Ordner: python3 -m unittest discover -s tools -p "test_*.py"
 Nur Standardbibliothek. Jeder Test baut sich kleine Daten selbst, die echten Dateien bleiben unberührt.
 """
+import contextlib
+import copy
+import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -39,6 +43,9 @@ def termin(**felder):
 
 class Basis(unittest.TestCase):
     def setUp(self):
+        self.setze_zurueck()
+
+    def setze_zurueck(self):
         check.fehler.clear()
         check.warnungen.clear()
 
@@ -53,8 +60,10 @@ class Termine(Basis):
         self.assertEqual(f, [])
 
     def test_ohne_beleg(self):
-        f, _ = self.termine(termin(belege=[]))
-        self.assertTrue(any("ohne Beleg" in x for x in f))
+        for belege in ([], None, "lv"):
+            check.fehler.clear()
+            f, _ = self.termine(termin(belege=belege))
+            self.assertEqual(len([x for x in f if "ohne Beleg" in x]), 1, f)
 
     def test_unbekannter_beleg(self):
         f, _ = self.termine(termin(belege=["gibtsnicht"]))
@@ -103,6 +112,11 @@ class Termine(Basis):
                 ({"zeit": "25:00"}, "keine Uhrzeit"),
                 ({"seit": ""}, "seit fehlt"),
                 ({"status": "versch"}, "verschoben_von fehlt"),
+                ({"datum_iso": "", "datum": "2027"}, "braucht datum_iso"),
+                ({"halle": ""}, "bekannte Halle"),
+                ({"halle": "Uber Arena (vermutet)"}, "bekannte Halle"),
+                ({"datum_iso": 20270501}, "kein Datum"),
+                ({"tickets": [{"url": "https://h.de/"}]}, "name fehlt"),
                 ({"tickets": [wv]}, "Wiederverkauf ohne"),
                 ({"status": "vvk", "tickets": [{**wv, "wiederverkauf": True}]}, "beim Erstverkäufer"),
                 ({"tickets": [{"name": "Halle", "url": "http://halle.de/"}]}, "nicht mit https://"),
@@ -127,10 +141,88 @@ class Termine(Basis):
                 self.assertEqual(f, [])
                 self.assertTrue(any(text in x for x in w), w)
 
+    def test_beleg_ohne_namen(self):
+        for beleg in ("https://lv.de/", {"url": "https://lv.de/"}):
+            check.fehler.clear()
+            check.pruefe_belegliste({"lv": beleg})
+            self.assertEqual(check.fehler, ["Beleg lv: name fehlt"])
+
+    def test_gleicher_tag_in_anderer_halle_ist_kein_doppel(self):
+        for felder in ({"halle": "Velodrom"}, {"datum_iso": "2027-05-02"}, {"stadt": "Köln"}):
+            check.warnungen.clear()
+            _, w = self.termine(termin(), termin(**felder))
+            self.assertFalse([x for x in w if "früherer Eintrag" in x], felder)
+
+    def test_eintrag_der_kein_objekt_ist(self):
+        f, _ = self.termine("Berlin", termin(stadt=""))
+        self.assertEqual(f, ["Termin 1: Eintrag muss ein Objekt sein", "Termin 2 (maluma, ): stadt fehlt"])
+
     def test_kaputte_adresse_ist_ein_fehler_kein_absturz(self):
         f, _ = self.termine(termin(tickets=[{"name": "Halle", "url": "https://[x.de/"}]))
         self.assertEqual(len(f), 1)
         self.assertIn("https://[x.de/", f[0])
+
+
+class Ordner(Basis):
+    """Repo-Ordner zum Wegwerfen, für Funktionen, die Dateien lesen oder schreiben."""
+
+    def setUp(self):
+        super().setUp()
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.root = t.name
+        os.mkdir(os.path.join(self.root, "data"))
+        for modul in (check, feed, fmt, kuenstler):
+            p = mock.patch.object(modul, "ROOT", self.root)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def schreibe(self, name, text):
+        with open(os.path.join(self.root, name), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def lies(self, name):
+        with open(os.path.join(self.root, name), encoding="utf-8") as f:
+            return f.read()
+
+
+class Verschwunden(Ordner):
+    """Ein Konzert, das aus termine.json fällt, darf nicht unbemerkt von der Seite verschwinden."""
+
+    def verlust(self, alt, neu):
+        check.warnungen.clear()
+        check.pruefe_verschwunden({"termine": alt}, {"termine": neu}, "2026-12-26")
+        return check.warnungen
+
+    def test_geloeschter_termin_warnt(self):
+        w = self.verlust([termin(), termin(datum_iso="2027-05-02"), termin(stadt="Köln")], [termin()])
+        self.assertEqual(len(w), 2, w)
+        self.assertIn("1 Termin(e) von maluma in Berlin", w[0])
+        self.assertIn("Köln", w[1])
+
+    def test_ohne_datum_und_mehrtaegig_zaehlen_als_kommend(self):
+        self.assertEqual(len(self.verlust([termin(datum_iso=""), termin(datum_iso="2026-12-24", datum_bis="2026-12-26")], [])), 1)
+        self.assertIn("2 Termin(e)", check.warnungen[0])
+
+    def test_kein_verlust(self):
+        for alt, neu in (([termin()], [termin(datum_iso="2027-06-01", halle="Olympiastadion", status="versch")]),
+                         ([termin()], [termin(status="abg")]),
+                         ([termin(datum_iso="2026-12-25")], []),
+                         ([], [termin()])):
+            with self.subTest(neu):
+                self.assertEqual(self.verlust(alt, neu), [])
+
+    def test_vergleicht_mit_dem_letzten_commit(self):
+        self.assertIsNone(check.letzter_commit("termine.json"))  # kein Git-Ordner
+        check.pruefe_verschwunden(None, {"termine": []}, "2026-12-26")
+        self.schreibe("data/termine.json", json.dumps({"termine": [termin()]}))
+        for befehl in (["init", "-q"], ["add", "."],
+                       ["-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false",
+                        "commit", "-qm", "x"]):
+            subprocess.run(["git", *befehl], cwd=self.root, check=True)
+        self.schreibe("data/termine.json", "{}")
+        self.assertEqual(check.letzter_commit("termine.json"), {"termine": [termin()]})
+        self.assertIsNone(check.letzter_commit("neu.json"))
 
 
 class Portale(Basis):
@@ -180,6 +272,7 @@ class Portale(Basis):
         for art, felder, text in (
                 ("halle", {}, "stadt fehlt"),
                 ("club", {"name": ""}, "name fehlt"),
+                ("club", {"versucht": "gestern"}, "versucht ist kein Datum"),
                 ("club", {"geprueft": "2026-12-20"}, "geprueft ohne ergebnis")):
             with self.subTest(text):
                 self.setUp()
@@ -191,34 +284,22 @@ class Portale(Basis):
         e = {"name": "F", "url": "https://f.de/", "stadt": "Köln", "land": "Deutschland", "datum_iso": "2026-07-01"}
         check.pruefe_portale({"portale": [{"kategorie": "F", "art": "festival", "eintraege": [e]}]}, "2026-12-21")
         self.assertTrue(any("Festival ist vorbei" in x for x in check.warnungen))
+        for stand in ("2026-07-02", ""):  # läuft noch bis heute, oder der Stand fehlt
+            check.warnungen.clear()
+            e["datum_bis"] = "2026-07-02"
+            check.pruefe_portale({"portale": [{"kategorie": "F", "art": "festival", "eintraege": [e]}]}, stand)
+            self.assertEqual(check.warnungen, [])
+
+    def test_gruppe_ohne_namen_und_doppelter_eintrag(self):
+        e = {"name": "Y", "url": "https://y.de/"}
+        f, w = self.portale({"art": "club", "eintraege": [e]}, {"kategorie": "X", "art": "shop", "eintraege": [e]})
+        self.assertEqual(f, ["Ticketportale, 1: kategorie fehlt"])
+        self.assertEqual(w, ["Ticketportale, X, Y: steht doppelt in den Ticketportalen"])
 
     def test_falsches_pruefdatum(self):
         f, _ = self.portale({"kategorie": "X", "art": "club", "eintraege": [
             {"name": "Y", "url": "https://y.de/", "geprueft": "20.12.2026", "ergebnis": "ok"}]})
         self.assertTrue(any("geprueft" in x for x in f))
-
-
-class Ordner(Basis):
-    """Repo-Ordner zum Wegwerfen, für Funktionen, die Dateien lesen oder schreiben."""
-
-    def setUp(self):
-        super().setUp()
-        t = tempfile.TemporaryDirectory()
-        self.addCleanup(t.cleanup)
-        self.root = t.name
-        os.mkdir(os.path.join(self.root, "data"))
-        for modul in (check, feed, fmt, kuenstler):
-            p = mock.patch.object(modul, "ROOT", self.root)
-            p.start()
-            self.addCleanup(p.stop)
-
-    def schreibe(self, name, text):
-        with open(os.path.join(self.root, name), "w", encoding="utf-8") as f:
-            f.write(text)
-
-    def lies(self, name):
-        with open(os.path.join(self.root, name), encoding="utf-8") as f:
-            return f.read()
 
 
 class DoppelteSchluessel(Ordner):
@@ -406,6 +487,10 @@ class NeuerKuenstler(Ordner):
             check.pruefe_status({"zoe": self.NEU}, {"termine": [termin(**{"kuenstler": "zoe", **felder})]}, "2026-12-21")
             self.assertEqual(len(check.warnungen), n, felder)
 
+    def test_fehlende_datei_ist_ein_fehler_kein_absturz(self):
+        os.remove(os.path.join(self.root, "README.md"))
+        self.assertIn("README.md: Stelle mit den Künstlernamen nicht gefunden", "\n".join(self.pruefe()))
+
     def test_uebriges_foto_faellt_auf(self):
         self.schreibe("img/weg.webp", "")
         self.assertEqual(kuenstler.pruefe_listen(self.K), [("img/weg.webp", "gehört zu keinem Künstler")])
@@ -474,6 +559,12 @@ class Seite(Ordner):
                 self.assertEqual(len(f), 1, f)
                 self.assertIn(text, f[0])
 
+    def test_app_js_fehlt(self):
+        self.seite()
+        os.remove(os.path.join(self.root, "app.js"))
+        check.pruefe_seite()
+        self.assertEqual(check.fehler, ["app.js: fehlt"])
+
     def test_version(self):
         for version in ('{"version": "1.2"}', '{"version": "1.2.3", "commit": "main"}', "kaputt"):
             with self.subTest(version):
@@ -484,7 +575,11 @@ class GanzeDateien(Ordner):
     def test_fehlende_listen_sind_fehler(self):
         """Ein leerer oder umbenannter Bereich darf nicht als „alles in Ordnung“ durchgehen."""
         for pruefe, text in ((lambda: check.pruefe_kuenstler({}), "„kuenstler“ fehlt"),
+                             (lambda: check.pruefe_kuenstler({"kuenstler": []}), "„kuenstler“ fehlt"),
+                             (lambda: check.pruefe_kuenstler({"kuenstler": {}}), "„kuenstler“ fehlt"),
                              (lambda: check.pruefe_portale({}), "portale fehlt"),
+                             (lambda: check.pruefe_portale({"portale": []}), "portale fehlt"),
+                             (lambda: check.pruefe_portale({"portale": {"a": 1}}), "portale fehlt"),
                              (lambda: check.pruefe_termine({"belege": {}}, A, ""), "„termine“ fehlt"),
                              (lambda: check.pruefe_termine({"termine": []}, A, ""), "„belege“ fehlt"),
                              (lambda: check.pruefe_aenderungen({"stand": "2026-12-22", "erster_stand": "2026-12-19"},
@@ -503,6 +598,96 @@ class GanzeDateien(Ordner):
         check.fehler.clear()
         check.pruefe_format()
         self.assertEqual(check.fehler, [])
+
+
+class GanzerLauf(Ordner):
+    """tools/check.py von vorn bis hinten mit vollständigen Daten: Nur ein Fehler darf die Veröffentlichung stoppen."""
+
+    def setUp(self):
+        super().setUp()
+        Seite.seite(self, csp=Seite.CSP, zusatz="kommender Konzerte von Maluma in Deutschland")
+        os.makedirs(os.path.join(self.root, ".github", "ISSUE_TEMPLATE"))
+        self.schreibe(".github/ISSUE_TEMPLATE/quelle.yml", "        - allgemein\n        - Maluma\n")
+        self.schreibe("CLAUDE.md", "- **Nur diese Künstler:** Maluma. Neue Künstler")
+        for name in ("README.md", "manifest.webmanifest"):
+            self.schreibe(name, "Kommende Konzerte von Maluma in Deutschland")
+        halle = {"name": "Tempodrom", "url": "https://t.de/p", "daten": "https://t.de/d.json", "stadt": "Berlin",
+                 "land": "Deutschland", "geprueft": "2026-12-20", "versucht": "2026-12-21", "ergebnis": "kein Termin"}
+        self.daten = {
+            "kuenstler": {"kuenstler": {"maluma": {
+                "name": "Maluma", "farbe": "#dd3333", "status": "Tour", "text": "x", "suchbegriff": "Maluma",
+                "axs": "https://axs.com/m", "songkick": "https://s.de/m", "bandsintown": "https://b.de/m",
+                "offen": {"foto": "Kein freies Foto."},
+                "quellen": [{"name": "Q", "url": "https://q.de/", "ergebnis": "x", "geprueft": "2026-12-20",
+                             "versucht": "2026-12-21", "tourliste": True},
+                            *({"name": n, "url": f"https://{n}.de/", "ergebnis": "x"} for n in ("r", "s"))],
+                "websuche": {"namen": ["Maluma"], "sprachen": ["es"], "medien": ["laut.de"]},
+                "vorverkauf": {"wege": [{"url": "https://x.de/", "quelle": "X"}, {"beleg": "https://y.de/"}]},
+                "social": {"instagram": "maluma", "x": "maluma", "tiktok": ""}}}},
+            "portale": {"portale": [{"kategorie": "Hallen", "art": "halle", "eintraege": [halle]}]},
+            "aenderungen": {"stand": "2026-12-21", "erster_stand": "2026-12-19", "aenderungen": [
+                {"datum": "2026-12-20", "kuenstler": "maluma", "text": "Neu", "url": "https://x.de/"},
+                {"datum": "2026-12-19", "text": "Start"}]},
+            "termine": {"belege": BELEGE, "termine": [
+                termin(status="vvk", datum_bis="2027-05-02", zeit="20:00", entfernung="in Berlin", geaendert="2026-12-20",
+                       tickets=[{"name": "Eventim", "url": "https://www.eventim.de/x"},
+                                {"name": "viagogo", "url": "https://www.viagogo.de/x", "wiederverkauf": True}],
+                       verkauf=[{"start": "2027-01-05T10:00", "url": "https://x.de/"}]),
+                termin(stadt="Köln", status="ger", datum_iso="", datum="2027", halle="", belege=["seo"],
+                       entfernung="ca. 480 km ab Berlin", tickets=[
+                           {"name": "viagogo", "url": "https://www.viagogo.de/x", "wiederverkauf": True}])]}}
+
+    def lauf(self):
+        """Schreibt die Daten samt Feed und gibt (Rückgabecode, Ausgabe) von check.py."""
+        self.setze_zurueck()
+        for name, inhalt in self.daten.items():
+            self.schreibe(f"data/{name}.json", fmt.kanonisch(inhalt))
+        try:
+            feed.main()
+        except (KeyError, ValueError, AttributeError):
+            pass  # aus kaputten Daten wird kein Feed
+        aus = io.StringIO()
+        with contextlib.redirect_stdout(aus):
+            code = check.main()
+        return code, aus.getvalue()
+
+    def test_vollstaendige_daten_ohne_jede_meldung(self):
+        self.assertEqual(self.lauf(), (0, "2 Termine, 1 Künstler geprüft: 0 Fehler, 0 Warnungen.\n"))
+
+    def test_warnung_blockiert_nicht_fehler_schon(self):
+        t = self.daten["termine"]["termine"][0]
+        t["land"] = "Norwegen"
+        code, aus = self.lauf()
+        self.assertEqual((code, aus.count("WARNUNG")), (0, 1), aus)
+        t["land"] = ""
+        code, aus = self.lauf()
+        self.assertEqual((code, aus.count("FEHLER")), (1, 1), aus)
+
+    def test_jede_datei_wird_geprueft(self):
+        for name, aendere, text in (
+                ("kuenstler", lambda d: d["kuenstler"]["maluma"].update(farbe="rot"), "#hex-Farbe"),
+                ("termine", lambda d: d["termine"][0].update(belege=[]), "ohne Beleg"),
+                ("portale", lambda d: d["portale"][0].update(art="kiosk"), "art unbekannt"),
+                ("aenderungen", lambda d: d.update(stand=""), "stand fehlt")):
+            with self.subTest(name):
+                heil = copy.deepcopy(self.daten[name])
+                aendere(self.daten[name])
+                code, aus = self.lauf()
+                self.daten[name] = heil
+                self.assertEqual(code, 1)
+                self.assertIn(text, aus)
+
+    def test_kaputte_oder_leere_datei(self):
+        for inhalt, text in (("[]", "muss ein Objekt sein"), ("{", "kein gültiges JSON"), ("{}", "fehlt")):
+            for name in self.daten:
+                with self.subTest(name=name, inhalt=inhalt):
+                    self.lauf()
+                    self.schreibe(f"data/{name}.json", inhalt)
+                    self.setze_zurueck()
+                    aus = io.StringIO()
+                    with contextlib.redirect_stdout(aus):
+                        self.assertEqual(check.main(), 1)
+                    self.assertIn(text, aus.getvalue())
 
 
 class Feed(Ordner):

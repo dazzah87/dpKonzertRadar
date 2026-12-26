@@ -11,6 +11,8 @@ Was es für einen Künstler nachweislich nicht gibt, steht mit Grund im Feld `of
 "offen": {"axs": "Am 26.12.2026 per Websuche keine Künstlerseite gefunden."}
 """
 import argparse
+import contextlib
+import glob
 import html
 import json
 import os
@@ -176,7 +178,8 @@ def listen(A):
     """{Datei: Text mit den Namen aus den Daten}, None, wenn die Stelle in der Datei fehlt. Dazu die alten Texte."""
     namen, alt, neu = [x["name"] for x in A.values()], {}, {}
     for datei, (rx, schreibe) in STELLEN.items():
-        with open(os.path.join(ROOT, datei), encoding="utf-8") as f:
+        alt[datei] = ""  # fehlt die Datei, fehlt auch die Stelle
+        with contextlib.suppress(OSError), open(os.path.join(ROOT, datei), encoding="utf-8") as f:
             alt[datei] = f.read()
         text, n = re.subn(rx, lambda m: schreibe(namen), alt[datei], count=1)
         neu[datei] = text if n else None
@@ -189,7 +192,7 @@ def pruefe_listen(A):
     raus = [(d, "Stelle mit den Künstlernamen nicht gefunden (STELLEN in tools/kuenstler.py)" if t is None else
              "Künstlernamen passen nicht zu kuenstler.json: python3 tools/kuenstler.py --listen ausführen")
             for d, t in neu.items() if t != alt[d]]
-    return raus + [(f"img/{f}", "gehört zu keinem Künstler") for f in sorted(os.listdir(os.path.join(ROOT, "img")))
+    return raus + [(f"img/{f}", "gehört zu keinem Künstler") for f in sorted(map(os.path.basename, glob.glob(os.path.join(ROOT, "img", "*"))))
                    if os.path.splitext(f)[0] not in A]
 
 
