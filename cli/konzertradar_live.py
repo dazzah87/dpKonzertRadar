@@ -34,7 +34,7 @@ TIMEOUT = 20  # Sekunden ohne ein einziges Datenpaket
 GESAMT = 60  # Sekunden für den Inhalt einer Seite, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 17  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 18  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 TM_FRIST = 3 * 60  # Sekunden für Ticketmaster danach, eigene Zeit, damit langsame Hallen sie nicht aufbrauchen
@@ -140,6 +140,7 @@ class Fund:
     info: str = ""
     geschaetzt: bool = False  # das Jahr stand nicht auf der Seite
     festival: bool = False  # datum bis bis ist das ganze Festival, der Tag des Auftritts ist offen
+    gelesen: str = ""  # Adresse, unter der es stand, wenn das nicht `url` ist (nachgeladene Liste, spätere Seite)
     feier: bool = False  # Party oder Tribute mit der Musik des Künstlers: nur anzeigen, nicht melden
 
     def schluessel(self):
@@ -178,9 +179,12 @@ _LAND_WORT = {_glatt(w): LAENDER[k] for w, k in _LAENDERWORT.items()}
 _LAND = re.compile(rf"\s*[,(–-]?\s*(?P<l>{_wort(_LAND_WORT)})(?!\w)")
 # „Birmingham, AL“, „Valencia, Venezuela“, „Paris, Texas“ liegen nicht im Gebiet. „Köln, DE“ schon
 _ANDERSWO = re.compile(
-    r"\s*[,(–-]\s*(?:(?!(?:de|at|ch|gb|uk|fr|it|es|pt|nl|be|lu|dk|se|fi|ie|pl|cz|sk|hu|ro|bg|gr|hr|si|ee|lv|lt|mt|cy)\b)"
-    r"[a-z]{2}(?!\w)|usa|u\.s|united states|estados unidos|eeuu|ee\.? ?uu|canada|ontario|kanada|mexico|mexiko|venezuela|colombia"
-    r"|kolumbien|chile|argentin|peru|ecuador|brasil|brazil|costa rica|nicaragua|honduras|panama|texas|ohio|new|connecticut"
+    # Kürzel der Bundesstaaten und Länder. Ohne „la“, „in“, „ab“ (Paris, La Défense Arena) und
+    # ohne die, die auch ein Land im Gebiet bedeuten (SK, MT). „co“ nicht vor „Co-op Live“
+    r"\s*[,(–-]\s*(?:(?:a[klrz]|ca|co(?!-)|ct|dc|fl|ga|hi|i[adl]|k[sy]|m[adeinos]|n[cdehjmvy]|o[hkr]|pa|ri|s[cd]|t[nx]|ut"
+    r"|v[at]|w[aivy]|on|qc|bc|mb|ns|nb|us|mx|br|ve|pe|ec|au(?! )|nz|za)(?!\w)"
+    r"|usa|u\.s|united states|estados unidos|eeuu|ee\.? ?uu|canada|ontario|kanada|mexico|mexiko|venezuela|colombia"
+    r"|kolumbien|chile|argentin|peru|ecuador|brasil|brazil|costa rica|nicaragua|honduras|panama|texas|ohio|new (?:york|jersey|hampshire|mexico|south)|connecticut"
     r"|illinois|kentucky|tennessee|alabama|maryland|georgia|australia|india|kosovo|marruecos|morocco)")
 
 
@@ -961,6 +965,9 @@ def lies_seite(html, namen, quelle, heute, adresse=""):
         letzter = max((d for t in (*tage, tage_ld) for d in t if d > heute), default=None)
     adresse = adresse or quelle["url"]
     weiter = s.weiter or naechste_nummer(s.links, adresse) or naechste_nachgeladene(s.seitenzahl, adresse)
+    for f in funde:
+        if f.url == quelle["url"] != adresse:
+            f.gelesen = adresse
     return funde, hinweise, gesehen, letzter, weiter
 
 
@@ -1387,13 +1394,18 @@ WEBHOOK = re.compile(r"https://(?:\w+\.)?discord(?:app)?\.com/api/webhooks/\d+/[
 def push(webhook, titel, text, url="", links=()):
     """Nachricht an einen Discord-Webhook schicken. Wirft OSError, wenn sie nicht angekommen ist.
 
-    `url` steht allein am Ende, `links` sind Paare (Text, Adresse), je eine Zeile davor."""
+    `url` steht allein am Ende, `links` sind Paare (Text, Adresse), je eine Zeile davor. Bleibt neben ihnen zu wenig
+    Platz für den Text, fallen sie weg: Die Termine sind wichtiger."""
     def roh(s):  # Texte fremder Seiten dürfen in Discord nichts formatieren oder verlinken, auch kein „https://…“
         return re.sub(r"([\\*_~`|<>\[\]()#/])", r"\\\1", s)
     # Lange Adressen (ausgefüllte Formulare) hinter dem Text verstecken, sonst füllen sie am Handy den Bildschirm
-    ende = "".join(f"\n[{roh(name)}](<{ziel}>)" if len(ziel) > 200 else f"\n{roh(name)}: <{ziel}>"
-                   for name, ziel in links) + (f"\n<{url}>" if url else "")
-    inhalt = f"**{roh(titel)}**\n{roh(text)}"[:2000 - len(ende)] + ende  # Discord erlaubt 2000 Zeichen
+    ende = f"\n<{url}>" if url else ""
+    zeilen = "".join(f"\n[{roh(name)}](<{ziel}>)" if len(ziel) > 200 else f"\n{roh(name)}: <{ziel}>"
+                     for name, ziel in links)
+    inhalt = f"**{roh(titel)}**\n{roh(text)}"
+    if len(zeilen + ende) + min(len(inhalt), 800) <= 2000:  # Discord erlaubt 2000 Zeichen
+        ende = zeilen + ende
+    inhalt = inhalt[:2000 - len(ende)] + ende
     d = {"content": inhalt, "allowed_mentions": {"parse": []}}
     anfrage = urllib.request.Request(webhook, json.dumps(d).encode(),
                                      {"Content-Type": "application/json", "User-Agent": AGENT}, method="POST")
