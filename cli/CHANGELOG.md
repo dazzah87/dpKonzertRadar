@@ -2,6 +2,11 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst. In Discord steht von jedem Punkt nur der erste Satz, dazu ein Link hierher. Das Wichtigste gehört also in den ersten Satz und nach oben.
 
+## 1.11.0
+
+- Künstlernamen werden auch ohne Akzente und Umlaute gefunden, zum Beispiel „ROSALIA“ für „Rosalía“. Viele Hallen schreiben sie so.
+- Ein Künstler kann mehrere Schreibweisen haben. Kommt auf der Webseite eine dazu, werden alle Quellen damit sofort neu gelesen.
+
 ## 1.10.2
 
 - „sudo konzertradar push-test“ schickt jetzt zwei Beispiele: ein neues Tourdatum mit dem Link „An die Webseite melden“ und eine Absage. Beide sind klar als Test markiert.
