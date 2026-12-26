@@ -20,6 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import feed  # noqa: E402
 import fmt  # noqa: E402
+import kuenstler  # noqa: E402
 
 STATUS = {"vvk", "best", "ausv", "versch", "ang", "unb", "ger", "abg"}
 FEST = {"vvk", "best", "ausv", "versch"}
@@ -477,17 +478,24 @@ def pruefe_feed():
         err("feed.xml", "passt nicht zu den Daten: python3 tools/feed.py ausführen")
 
 
-def pruefe_formular(A):
-    """Die Künstlerliste im Issue-Formular „Quelle vorschlagen“ muss zu kuenstler.json passen."""
-    pfad = os.path.join(ROOT, ".github", "ISSUE_TEMPLATE", "quelle.yml")
-    try:
-        with open(pfad, encoding="utf-8") as f:
-            optionen = set(re.findall(r"^\s+- (.+)$", f.read(), re.M))
-    except OSError:
-        return
-    for x in A.values():
-        if x.get("name") and x["name"] not in optionen:
-            warn(".github/ISSUE_TEMPLATE/quelle.yml", f"{x['name']} fehlt in der Künstlerliste des Formulars")
+def pruefe_status(A, T, stand):
+    """Seit er aufgenommen wurde, können Termine dazugekommen sein: Dann stimmt „Keine Termine gefunden“ nicht mehr."""
+    mit = {e.get("kuenstler") for e in T.get("termine") or [] if e.get("status") != "abg"
+           and (e.get("datum_bis") or e.get("datum_iso") or stand) >= stand}
+    for k, x in A.items():
+        if k in mit and x.get("status") == "Keine Termine gefunden":
+            warn(f"Künstler {k}", "hat Termine, sein status sagt aber „Keine Termine gefunden“")
+
+
+def pruefe_aufnahme(A, P):
+    """Jeder Künstler ist vollständig aufgenommen, und seine Namen stehen überall, wo sie fest im Text stehen."""
+    orte = kuenstler.ortsnamen(P.get("portale") or [])
+    for k in A:
+        for bereich, mangel in kuenstler.pruefliste(k, A, orte):
+            for m in mangel:
+                err(f"Künstler {k}, {bereich}", m)
+    for datei, was in kuenstler.pruefe_listen(A):
+        err(datei, was)
 
 
 def main():
@@ -500,10 +508,11 @@ def main():
         pruefe_verschwunden(letzter_commit("termine.json"), T, stand)
     if P is not None:
         pruefe_portale(P, stand)
-    pruefe_formular(A)
     pruefe_format()
     pruefe_seite()
-    if not fehler:  # aus fehlerhaften Daten lässt sich kein Feed bauen
+    if not fehler:  # aus fehlerhaften Daten lässt sich kein Feed bauen, und die Prüfliste setzt den Aufbau voraus
+        pruefe_status(A, T, stand)
+        pruefe_aufnahme(A, P)
         pruefe_feed()
     for w in warnungen:
         print("WARNUNG", w)
