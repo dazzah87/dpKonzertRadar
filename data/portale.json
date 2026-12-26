@@ -8,22 +8,28 @@
     {
      "name": "Eventim",
      "url": "https://www.eventim.de/",
-     "notiz": "Marktführer, inkl. Eventim Light"
+     "notiz": "Marktführer, inkl. Eventim Light",
+     "versucht": "2026-12-26"
     },
     {
      "name": "Ticket Online",
      "url": "https://www.ticketonline.de/",
-     "notiz": "CTS-Eventim-Gruppe (Ticket Online Consulting GmbH), Erstverkauf"
+     "notiz": "CTS-Eventim-Gruppe (Ticket Online Consulting GmbH), Erstverkauf",
+     "versucht": "2026-12-26"
     },
     {
      "name": "Ticketmaster",
      "url": "https://www.ticketmaster.de/",
-     "notiz": "gehört zu Live Nation"
+     "notiz": "gehört zu Live Nation",
+     "geprueft": "2026-12-26",
+     "ergebnis": "Startseite ohne einen der festen Künstler."
     },
     {
      "name": "Live Nation",
      "url": "https://www.livenation.de/",
-     "notiz": "Konzertveranstalter, Tickets über Ticketmaster"
+     "notiz": "Konzertveranstalter, Tickets über Ticketmaster",
+     "geprueft": "2026-12-26",
+     "ergebnis": "Startseite mit Highlights, keiner der festen Künstler darunter."
     },
     {
      "name": "Reservix",
@@ -42,7 +48,8 @@
     {
      "name": "See Tickets",
      "url": "https://www.seetickets.com/",
-     "notiz": "gehört zu CTS Eventim"
+     "notiz": "gehört zu CTS Eventim",
+     "versucht": "2026-12-26"
     }
    ]
   },
@@ -56,11 +63,13 @@
     },
     {
      "name": "KölnTicket",
-     "url": "https://www.koelnticket.de/"
+     "url": "https://www.koelnticket.de/",
+     "versucht": "2026-12-26"
     },
     {
      "name": "BonnTicket",
-     "url": "https://www.bonnticket.de/"
+     "url": "https://www.bonnticket.de/",
+     "versucht": "2026-12-26"
     },
     {
      "name": "Ticket Regional",
@@ -90,16 +99,22 @@
    "eintraege": [
     {
      "name": "DICE",
-     "url": "https://dice.fm/"
+     "url": "https://dice.fm/",
+     "geprueft": "2026-12-26",
+     "ergebnis": "Nur allgemeine Startseite ohne Terminliste, keiner der festen Künstler."
     },
     {
      "name": "Resident Advisor",
      "url": "https://ra.co/",
-     "notiz": "elektronische Musik"
+     "notiz": "elektronische Musik",
+     "geprueft": "2026-12-26",
+     "ergebnis": "Nur einige Partys in San Francisco und Magazin-Meldungen, keiner der festen Künstler."
     },
     {
      "name": "Eventbrite",
-     "url": "https://www.eventbrite.de/"
+     "url": "https://www.eventbrite.de/",
+     "geprueft": "2026-12-26",
+     "ergebnis": "Allgemeine Startseite ohne Terminliste, keiner der festen Künstler."
     },
     {
      "name": "TixforGigs",
@@ -1371,7 +1386,8 @@
     {
      "name": "oeticket",
      "url": "https://www.oeticket.com/",
-     "notiz": "Eventim Österreich"
+     "notiz": "Eventim Österreich",
+     "versucht": "2026-12-26"
     },
     {
      "name": "Wien Ticket",
@@ -1380,7 +1396,8 @@
     {
      "name": "Ticketcorner",
      "url": "https://www.ticketcorner.ch/",
-     "notiz": "Schweiz"
+     "notiz": "Schweiz",
+     "versucht": "2026-12-26"
     },
     {
      "name": "Ticketino",
@@ -1389,7 +1406,8 @@
     },
     {
      "name": "See Tickets Schweiz",
-     "url": "https://www.seetickets.ch/"
+     "url": "https://www.seetickets.ch/",
+     "versucht": "2026-12-26"
     }
    ]
   },
@@ -1406,7 +1424,9 @@
     {
      "name": "Ticketmaster Resale",
      "url": "https://www.ticketmaster.de/",
-     "notiz": "offizieller Weiterverkauf, auf der Eventseite"
+     "notiz": "offizieller Weiterverkauf, auf der Eventseite",
+     "geprueft": "2026-12-26",
+     "ergebnis": "Startseite ohne einen der festen Künstler."
     },
     {
      "name": "TicketSwap",
@@ -1439,7 +1459,8 @@
     {
      "name": "AXS",
      "url": "https://www.axs.com/uk",
-     "notiz": "UK, teils auch Deutschland"
+     "notiz": "UK, teils auch Deutschland",
+     "versucht": "2026-12-26"
     },
     {
      "name": "Gigantic",
@@ -1459,12 +1480,14 @@
     {
      "name": "TicketOne",
      "url": "https://www.ticketone.it/",
-     "notiz": "Italien"
+     "notiz": "Italien",
+     "versucht": "2026-12-26"
     },
     {
      "name": "Entradas.com",
      "url": "https://www.entradas.com/",
-     "notiz": "Spanien"
+     "notiz": "Spanien",
+     "versucht": "2026-12-26"
     },
     {
      "name": "Ticketmaster Spanien",

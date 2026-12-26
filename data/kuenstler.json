@@ -744,8 +744,9 @@
     {
      "name": "Bandsintown",
      "url": "https://www.bandsintown.com/a/2243525-arijit-singh",
-     "ergebnis": "1 Termin, nicht lesbar",
-     "treffer": false
+     "ergebnis": "Nennt eine kommende Show, Einzelheiten standen nicht im lesbaren Text; keine in Deutschland erkennbar.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "UKTW Tourarchiv",
@@ -756,8 +757,9 @@
     {
      "name": "AXS, Künstlerseite",
      "url": "https://www.axs.com/artists/1090943/arijit-singh-tickets",
-     "ergebnis": "Keine Termine für Arijit Singh gelistet",
-     "treffer": false
+     "ergebnis": "„Sorry, there are currently no events for Arijit Singh.“",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     }
    ],
    "vorverkauf": {
