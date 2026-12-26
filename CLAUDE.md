@@ -141,13 +141,13 @@ Neue Datenfelder: zuerst hier beschreiben, dann in `app.js` auswerten, in `tools
 
 ## Werkzeuge (`tools/`, nur Python-Standardbibliothek)
 
-- `check.py`: prüft Daten, Format und Seite (siehe oben). Rückgabecode 1 bei Fehlern.
+- `check.py`: prüft Daten, Format und Seite (siehe oben). Rückgabecode 1 bei Fehlern. Warnt auch, wenn ein kommender Termin aus dem letzten Commit fehlt; deshalb vor dem Commit ausführen.
 - `fmt.py`: schreibt `data/*.json` ins feste Format; `--check` prüft nur. Steht ein Schlüssel doppelt in einer Datei, bricht es ab, statt einen der Einträge zu verlieren.
 - `plan.py [--datum JJJJ-MM-TT] [--lauf morgen|abend]`: Prüfplan für einen Lauf als Markdown (Seiten öffnen, Websuche). Ein Test spielt mit den echten Daten zwei Wochen durch: Jede Seite muss drankommen, kein Lauf zu groß werden.
 - `abhaken.py`: trägt die angesehenen Seiten in `data/kuenstler.json` und `data/portale.json` ein.
 - `feed.py`: erzeugt `feed.xml`.
 - `test_tools.py`: Tests für die Werkzeuge.
-- `browsertest.py`: öffnet die Seite in Chrome und prüft, ob sie sich aus den Daten aufbaut. Läuft auch auf GitHub, Pfad zu Chrome über `CHROME_PATH` (Cloud: `/opt/pw-browsers/chromium`).
+- `browsertest.py` mit `seitentest.js`: öffnet die Seite in Chrome und prüft mit den echten Daten und mit eigenen Beispielen (alle Stufen, Absagen, Festivals, mehrere Abende), dass jeder Termin in Liste, Filtern und Kalender steht. Neue Stufe, neues Datenfeld oder Land mit eigener Zeitzone: dort in `beispiele()` bzw. `zoneVon` ergänzen. Läuft auch auf GitHub, Pfad zu Chrome über `CHROME_PATH` (Cloud: `/opt/pw-browsers/chromium`).
 - `smoke.js`: Klick-Test der Seite mit Playwright (Menü, Zurück-Button, Filter, Karten, Anker, 360 px, Konsole, abgesagte Konzerte mit eigenen Testdaten). Nur lokal, Playwright ist keine Abhängigkeit des Repos. Vor jedem PR, der `index.html` oder `app.js` ändert, muss er „bestanden“ melden.
 - `app.js` ist mit Prettier formatiert (`.prettierrc.json`: Zeilenbreite 120, einfache Anführungszeichen). Prettier ist kein Teil des Repos; wer es lokal hat, formatiert vor dem Commit.
 
