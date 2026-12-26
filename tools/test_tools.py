@@ -446,6 +446,11 @@ class Plan(unittest.TestCase):
         # nie geprüft zuerst; Zénith (vor 10 Tagen), Kalt (7 Tage) und Kaputt (gestern versucht) sind nicht dran
         self.assertEqual(urls, ["https://t.de/", "https://heiss.de/", "https://alt.de/"])
 
+    def test_was_die_cli_nicht_abruft_kommt_zuerst(self):
+        self.KATS[0]["eintraege"].append({"name": "Eventim", "url": "https://www.eventim.de/", "geprueft": "2026-12-10"})
+        urls = [u for _, u in plan.faellig({}, self.KATS, date(2026, 12, 30))]
+        self.assertEqual(urls, ["https://www.eventim.de/", "https://t.de/"])  # t.de wurde nie geprüft
+
     def test_wiederverkauf_nie_im_plan(self):
         self.assertNotIn("viagogo", plan.plan(date(2026, 12, 24), {}, self.KATS))
 

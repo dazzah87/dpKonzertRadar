@@ -25,13 +25,16 @@ Danach läuft die Prüfung viermal am Tag, auch nach einem Neustart. Ein zweiter
 | Nachricht | Wann |
 | --- | --- |
 | Neues Tourdatum | sobald eine Prüfung eines findet. Partys und Tributes mit der Musik eines Künstlers kommen nicht, sie stehen in der Ausgabe von `konzertradar` |
+| Abgesagt | sobald die Webseite eine Absage einträgt, einmal je Termin |
 | Verkaufsstart | am Vortag ab 12 Uhr und noch einmal 20 Minuten vorher, mit Ticketlink und Tipp. Wird ein Start erst am selben Tag bekannt, kommt die erste Nachricht sofort (nachts erst ab 8 Uhr) |
 | Quelle liefert nichts mehr | wenn eine Halle oder ein Portal zwei Tage lang keine oder viel weniger Termine zeigt als vorher, wenn eine Festivalseite, eine Künstlerquelle, die schon einmal ging, oder die Ticketmaster-Schnittstelle zwei Tage lang nicht lesbar ist oder wenn die Webseite selbst nicht mehr geprüft wird; einmal je Ausfall |
 | Neue Version | einmal je Version, mit den wichtigsten Änderungen und einem Link zu allen. Eingespielt wird sie nur mit `sudo konzertradar update` |
 | Wochenbericht | sonntags am Nachmittag, auch mit neu gefundenen Partys und Tributes. Bleibt er aus, läuft das Programm nicht mehr |
 | Gestört | wenn vier Prüfungen in Folge fehlschlagen (etwa ein Tag), wenn der Vorverkaufs-Alarm sechsmal in Folge fehlschlägt (etwa eine halbe Stunde) oder sofort, wenn die Statusdatei kaputt ist (nach vier Prüfungen folgt dann auch die allgemeine Meldung); sonst einmal je Ausfall. Nach einem Neustart des Servers zählt es neu |
 
-Verkaufsstarts kommen aus den Daten der Webseite. Der Alarm kennt also nur, was die tägliche Prüfung dort eingetragen hat.
+Verkaufsstarts und Absagen kommen aus den Daten der Webseite. Das Programm kennt also nur, was die tägliche Prüfung dort eingetragen hat.
+
+Unter neuen Tourdaten, die noch nicht auf der Webseite stehen, und unter ausgefallenen Quellen steht der Link „An die Webseite melden“. Er öffnet auf GitHub eine ausgefüllte Meldung. Das Programm schickt selbst nichts ab und braucht dafür kein Konto. Abgeschickte Meldungen sind öffentlich; sie enthalten nur Angaben von den Seiten der Quellen. Die nächste tägliche Prüfung sieht sie an und trägt bestätigte Termine ein.
 
 ## Bedienen
 

@@ -16,6 +16,7 @@ from email.message import Message
 from http.client import IncompleteRead
 from unittest import mock
 from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs, urlsplit
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HIER, os.path.join(os.path.dirname(HIER), "tools")]
@@ -1377,6 +1378,75 @@ class Stoerung(MitPush):
                 self.assertIn("\nOnFailure=konzertradar-stoerung@%p.service\n", f.read())
 
 
+class Rueckweg(MitPush):
+    """Vom Programm zurück zur Webseite (Melde-Link) und Absagen von dort."""
+
+    def formular(self, nachricht):
+        (name, url), = nachricht[4]
+        self.assertEqual(name, "An die Webseite melden")
+        self.assertTrue(url.startswith(kr.MELDUNG + "?"))
+        self.assertNotIn("webhook", url)
+        return {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
+
+    def test_fund_bekommt_melde_link(self):
+        self.lauf([], "wache")
+        self.tag(2)
+        self.seiten[HALLE["url"]] = "<li>Maluma & Gäste 01.08.2027</li>"
+        self.lauf([], "wache")
+        f = self.formular(self.gesendet[1])
+        self.assertEqual((f["template"], f["title"], f["kuenstler"], f["url"]),
+                         ("quelle.yml", "Fund: Maluma, Berlin", "Maluma", HALLE["url"]))
+        self.assertIn("So 1.8.2027: Berlin", f["notiz"])
+        self.assertIn("bitte prüfen", f["notiz"])
+
+    def test_termin_der_webseite_ohne_melde_link(self):
+        self.lauf([], "wache")
+        self.lauf([termin()], "wache")
+        self.assertEqual(self.gesendet[1][1], "Neues Tourdatum: Maluma")
+        self.assertFalse(self.gesendet[1][4])
+
+    def test_ausfall_bekommt_melde_link(self):
+        for tag, n in ((1, 20), (2, 0), (4, 0)):
+            self.seiten[HALLE["url"]] = "".join(f"<li>{i + 1:02}.09.2027 Abba</li>" for i in range(n)) or "leer"
+            self.tag(tag)
+            self.lauf([], "wache")
+        f = self.formular(self.gesendet[1])
+        self.assertEqual((f["title"], f["url"], f["kuenstler"]), ("Ausfall: Halle X", HALLE["url"], "allgemein"))
+        self.assertIn("vorher 20", f["notiz"])
+
+    def test_ausfall_der_webseite_ohne_melde_link(self):
+        self.lauf([], "wache")
+        self.lauf([], "wache", stand="2027-04-20")
+        self.assertIn("Webseite: zuletzt", self.gesendet[1][2])
+        self.assertFalse(self.gesendet[1][4])
+
+    def test_absage_einmal(self):
+        self.lauf([termin()], "wache")
+        weg = termin(status="abg", hinweis="Geld kommt automatisch zurück.")
+        with mock.patch.object(live, "push", side_effect=OSError("weg")):
+            self.assertEqual(self.lauf([weg], "wache")[0], 1)
+        for _ in range(2):
+            self.assertEqual(self.lauf([weg], "wache")[0], 0)
+        self.assertEqual([g[1] for g in self.gesendet[1:]], ["Abgesagt: Maluma"])
+        self.assertEqual(self.gesendet[1][2], "Do 1.7.2027: Berlin, Uber Arena\nGeld kommt automatisch zurück.\n"
+                                              "Quelle: Live Nation")
+        self.assertEqual(self.gesendet[1][3], "https://lv.de/")
+
+    def test_alte_absage_ist_keine_nachricht(self):
+        weg = [termin(status="abg")]
+        self.lauf(weg, "wache")  # neu eingerichtet
+        with open(kr.status_pfad(), encoding="utf-8") as f:
+            d = json.load(f)
+        del d["abgesagt"]  # so sieht das Gedächtnis von Version 1.9 aus
+        with open(kr.status_pfad(), "w", encoding="utf-8") as f:
+            json.dump(d, f)
+        self.lauf(weg, "wache")
+        self.assertEqual(len(self.gesendet), 1)
+        self.lauf(weg + [termin(status="abg", stadt="Köln", datum_iso="2027-07-03")], "wache")
+        self.assertIn("Köln", self.gesendet[1][2])
+        self.assertNotIn("Berlin", self.gesendet[1][2])
+
+
 class Dauerbetrieb(MitPush):
     def programm(self, n):
         self.seiten[HALLE["url"]] = "".join(f"<li>{i + 1:02}.09.2027 Abba</li>" for i in range(n)) or "leer"
@@ -1640,6 +1710,12 @@ class Discord(unittest.TestCase):
                       "https://a.de/", [("Tipp https://boese.de", "https://b.de/")])
         text = json.loads(o.open.call_args[0][0].data)["content"]
         self.assertEqual(re.findall(r"\w+://[^\s>]+", text), ["https://b.de/", "https://a.de/"])
+
+    def test_lange_adresse_steht_hinter_dem_text(self):
+        ziel = "https://a.de/?x=" + "b" * 200
+        with mock.patch.object(live, "_oeffner") as o:
+            live.push("https://discord.com/api/webhooks/1/a", "T", "x", links=[("Melden", ziel)])
+        self.assertTrue(json.loads(o.open.call_args[0][0].data)["content"].endswith(f"\n[Melden](<{ziel}>)"))
 
     def test_links_bleiben_ganz(self):
         with mock.patch.object(live, "_oeffner") as o:
