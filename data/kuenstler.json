@@ -427,16 +427,16 @@
     {
      "name": "Songkick",
      "url": "https://www.songkick.com/artists/9432294-danny-ocean/calendar",
-     "ergebnis": "Keine kommenden Konzerte von Danny Ocean.",
+     "ergebnis": "Keine kommenden Konzerte, Danny Ocean „off tour“.",
      "treffer": false,
-     "geprueft": "2026-12-25"
+     "geprueft": "2026-12-26"
     },
     {
      "name": "Bandsintown",
      "url": "https://www.bandsintown.com/a/1340650-danny-ocean",
-     "ergebnis": "Nennt 24 kommende Shows, die Termine selbst standen nicht im lesbaren Text; kein Termin in Deutschland erkennbar.",
+     "ergebnis": "Nennt 24 kommende Shows, die Termine standen nicht im lesbaren Text; keine in Deutschland erkennbar.",
      "treffer": false,
-     "geprueft": "2026-12-25"
+     "geprueft": "2026-12-26"
     },
     {
      "name": "Hypebot (Bandsintown-Daten)",
@@ -455,14 +455,16 @@
     {
      "name": "TourWax",
      "url": "https://www.tourwax.com/artists/danny-ocean",
-     "ergebnis": "keine, letzter am 4.7.2026",
-     "treffer": false
+     "ergebnis": "Keine kommenden Shows; letzter Eintrag Marbella am 04.07.2026.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "Live Nation UK",
      "url": "https://www.livenation.co.uk/danny-ocean-tickets-adp1420068",
-     "ergebnis": "nichts im Verkauf",
-     "treffer": false
+     "ergebnis": "„No events on sale“, keine Termine in Großbritannien.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "visitBerlin",
@@ -474,26 +476,30 @@
     {
      "name": "rausgegangen",
      "url": "https://rausgegangen.de/en/events/danny-ocean-0",
-     "ergebnis": "Berlin 8.2.2026, vorbei",
-     "treffer": false
+     "ergebnis": "Nur die vergangene Euro Tour 2026 (u. a. Berlin, Uber Eats Music Hall, 08.02.2026); nichts Kommendes.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "setlist.fm",
      "url": "https://www.setlist.fm/setlists/danny-ocean-23c8e8df.html",
-     "ergebnis": "letzte Show 16.7.2026, nichts geplant",
-     "treffer": false
+     "ergebnis": "Stand 26.12.2026: nur vergangene Konzerte, zuletzt Montreux und Mailand im Juli 2026.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "LatinoLife (London)",
      "url": "https://latinolife.co.uk/event/danny-ocean",
-     "ergebnis": "Shepherd’s Bush Empire 17.2.2026, vorbei",
-     "treffer": false
+     "ergebnis": "Nur das vergangene Konzert im O2 Shepherd's Bush Empire London am 17.02.2026.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "AXS",
      "url": "https://www.axs.com/de",
      "ergebnis": "Keine eigene Künstlerseite gefunden; nur vergangene Konzerte in den USA, nichts in Europa",
-     "treffer": false
+     "treffer": false,
+     "versucht": "2026-12-26"
     }
    ],
    "vorverkauf": {
@@ -557,50 +563,58 @@
     {
      "name": "La Ganzúa",
      "url": "https://www.laganzua.net/conciertos/entradas-guitarricadelafuente",
-     "ergebnis": "keine Konzerte geplant",
-     "treffer": false
+     "ergebnis": "„Actualmente no tenemos conciertos programados“, keine kommenden Termine.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "Vozpópuli, 20.9.2026",
      "url": "https://www.vozpopuli.com/altavoz/cultura/guitarricadelafuente-cerrara-en-madrid-su-spanish-leather-tour-el-proximo-2-de-octubre.html",
-     "ergebnis": "Tourende Madrid 2.10.2026",
-     "treffer": false
+     "ergebnis": "Artikel vom 20.09.2026 zum Konzert in der Movistar Arena Madrid am 02.10.2026, vorbei.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "JamBase",
      "url": "https://www.jambase.com/band/guitarricadelafuente",
-     "ergebnis": "keine kommenden Termine",
-     "treffer": false
+     "ergebnis": "Keine kommenden Termine; letzter Eintrag Movistar Arena Madrid am 02.10.2026.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "buenamusica",
      "url": "https://buenamusica.com/guitarricadelafuente/conciertos",
-     "ergebnis": "keine kommenden Termine",
-     "treffer": false
+     "ergebnis": "Keine kommenden Konzerte, nur vergangene Termine bis November 2025.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "Live Nation",
      "url": "https://www.livenation.com/artist/K8vZ917bcc0/guitarricadelafuente-events",
-     "ergebnis": "keine kommenden Shows",
-     "treffer": false
+     "ergebnis": "„There are no upcoming shows.“",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "Gigantic",
      "url": "https://www.gigantic.com/guitarricadelafuente-tickets",
-     "ergebnis": "nichts im Verkauf",
-     "treffer": false
+     "ergebnis": "Derzeit keine Veranstaltungen von Guitarricadelafuente im Verkauf.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "Bandsintown",
      "url": "https://bandsintown.com/es/a/15512336-guitarricadelafuente",
      "ergebnis": "für automatischen Abruf gesperrt",
-     "treffer": false
+     "treffer": false,
+     "versucht": "2026-12-26"
     },
     {
      "name": "AXS",
      "url": "https://www.axs.com/de",
      "ergebnis": "Keine eigene Künstlerseite gefunden; nur vergangene Konzerte in den USA, nichts in Europa",
-     "treffer": false
+     "treffer": false,
+     "versucht": "2026-12-26"
     }
    ],
    "vorverkauf": {
@@ -660,20 +674,23 @@
     {
      "name": "Outlook India, 5.10.2026",
      "url": "https://www.outlookindia.com/art-entertainment/arijit-singh-india-tour-2027-dates-cities-ticket-details-heres-all-you-need-to-know",
-     "ergebnis": "9 Städte in Indien, Jan–Mai 2027",
-     "treffer": false
+     "ergebnis": "Artikel vom 05.10.2026: India-Tour 2027 mit neun Städten in Indien, nichts in Europa.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "Gulf News",
      "url": "https://gulfnews.com/entertainment/arijit-singh-announces-2027-india-tour-after-quitting-playback-singing-1.500699158",
-     "ergebnis": "Indien-Tour 2027",
-     "treffer": false
+     "ergebnis": "Artikel vom 05.10.2026: dieselben neun Termine in Indien, keine in Europa.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "eventworld (Wiederverkauf)",
      "url": "https://www.eventworld.com/arijit-singh-tickets/performer/12533",
-     "ergebnis": "Indien und Abu Dhabi, nichts in Europa",
-     "treffer": false
+     "ergebnis": "Wiederverkauf: 11 kommende Konzerte in Indien und Abu Dhabi, keines in Europa.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "basket-mag, Paris 2027",
@@ -685,8 +702,9 @@
     {
      "name": "ents24 (UK)",
      "url": "https://www.ents24.com/uk/tour-dates/arijit-singh",
-     "ergebnis": "keine kommenden Termine",
-     "treffer": false
+     "ergebnis": "Keine kommenden Termine in Großbritannien.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     },
     {
      "name": "catchmovement",
