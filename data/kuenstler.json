@@ -561,6 +561,13 @@
    "bandsintown": "https://bandsintown.com/es/a/15512336-guitarricadelafuente",
    "quellen": [
     {
+     "name": "Offizielle Website",
+     "url": "https://guitarricadelafuente.com/",
+     "ergebnis": "Die Startseite zeigt noch „Spanish Leather Tour 2026“; die Termine selbst lädt sie von Bandsintown nach, im lesbaren Text stehen keine.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
+    },
+    {
      "name": "La Ganzúa",
      "url": "https://www.laganzua.net/conciertos/entradas-guitarricadelafuente",
      "ergebnis": "„Actualmente no tenemos conciertos programados“, keine kommenden Termine.",
@@ -1098,6 +1105,13 @@
    "instagram": "chefket",
    "songkick": "https://www.songkick.com/artists/873166-chefket",
    "quellen": [
+    {
+     "name": "Offizielle Website",
+     "url": "https://www.chefket.com/",
+     "ergebnis": "Unter „Upcoming events“ steht nur ein Link zu Eventim mit dem Namen der Tour 2025, keine Städte und keine Daten.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
+    },
     {
      "name": "Songkick",
      "url": "https://www.songkick.com/artists/873166-chefket",
