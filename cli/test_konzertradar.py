@@ -749,6 +749,20 @@ class Abrufen(Basis):
             self.assertEqual(self.lies(self.seiten[HALLE["url"]])[0], ["2027-08-03"], form)
         self.assertEqual(live.naechste_nummer(["/anderes?page=2", "https://[", "/programm?page=5"], HALLE["url"]), "")
 
+    def test_nachgeladene_liste_nennt_nur_die_zahl_der_seiten(self):
+        start = HALLE["url"] + "?action=events_filter&paged="
+        for i, tag in ((1, "1.8.2027 Abba"), (2, "2.8.2027 Queen"), (3, "3.8.2027 Maluma")):
+            # So das Hallenstadion Zürich: „data-paged“ bleibt immer 1, es zählt die Adresse
+            self.seiten[start + str(i)] = f'<div data-paged="1" data-max_pages="3"><p>{tag}</p></div>'
+        q = {**HALLE, "daten": start + "1", "halle": True, "portal": True, "grund": ""}
+        (a,) = live.pruefe([q], {"maluma": "Maluma"}, {}, JETZT).values()
+        self.assertEqual(([f["datum"] for f in a["funde"]], a["termine"], a["text"]), (["2027-08-03"], 3, ""))
+        self.assertNotIn(start + "4", self.abrufe)
+
+    def test_seitenzahl_ohne_nummer_in_der_adresse(self):
+        self.assertEqual(self.lies('<div data-max_pages="3"><p>1.8.2027 Maluma</p></div>')[0], ["2027-08-01"])
+        self.assertEqual([x for x in self.abrufe if "halle" in x and "robots" not in x], [HALLE["url"]])
+
     def test_leere_seiten_beenden_das_lesen(self):
         for i in range(2, 9):
             self.seiten[HALLE["url"] + f"/{i}"] = f'<a rel="next" href="/programm/{i + 1}">x</a><p>Rückblick {i}</p>'

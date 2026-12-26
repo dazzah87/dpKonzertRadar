@@ -34,7 +34,7 @@ TIMEOUT = 20  # Sekunden ohne ein einziges Datenpaket
 GESAMT = 60  # Sekunden für den Inhalt einer Seite, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 16  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 17  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 TM_FRIST = 3 * 60  # Sekunden für Ticketmaster danach, eigene Zeit, damit langsame Hallen sie nicht aufbrauchen
@@ -247,6 +247,7 @@ class _Seite(HTMLParser):
         self.ld, self._stumm, self._ld = [], 0, False
         self.links, self.skripte, self._skript = [], [], False
         self.weiter = ""  # Adresse der nächsten Seite, wenn das Programm sich auf mehrere verteilt
+        self.seitenzahl = 0  # aus „data-max_pages“, wenn die Seite nur sagt, wie viele es gibt
         self._stuecke, self._anfang, self._laenge = [], [], 0
         self._tiefe, self._flachste, self._grenzen = 0, 0, []  # _grenzen: flachste Ebene seit dem Stück davor
 
@@ -283,6 +284,8 @@ class _Seite(HTMLParser):
             self.weiter = self.weiter or ziel
         elif tag == "a" and ziel[:1] != "#" and _NACHLADEN.search(norm(a.get("class"))):
             self.weiter = self.weiter or ziel
+        if re.fullmatch(r"[0-9]{1,3}", a.get("data-max_pages") or ""):
+            self.seitenzahl = int(a["data-max_pages"])
         naechste = a.get("data-next-page") or ""
         self.weiter = self.weiter or ("" if naechste.isdecimal() else naechste)  # „2“ ist keine Adresse
         if tag in ("script", "style", "noscript"):
@@ -900,6 +903,12 @@ def naechste_nummer(links, adresse):
     return ""
 
 
+def naechste_nachgeladene(anzahl, adresse):
+    """Adresse der nächsten Seite einer nachgeladenen Liste ohne Links (WordPress, „…&paged=2“), sonst ""."""
+    m = re.search(r"(?<=[?&]paged=)[0-9]{1,3}(?=&|$)", adresse)
+    return adresse[:m.start()] + str(int(m[0]) + 1) + adresse[m.end():] if m and int(m[0]) < anzahl else ""
+
+
 def lies_seite(html, namen, quelle, heute, adresse=""):
     """(Funde, Namen ohne Datum, Zahl erkannter kommender Termine beliebiger Künstler,
     letzter erkannter Tag oder None, Adresse der nächsten Seite oder "").
@@ -950,7 +959,9 @@ def lies_seite(html, namen, quelle, heute, adresse=""):
             raise ValueError("Seite zeigt ohne Browser fast keinen Text")
         tage_ld = {_tag_ld(e.get("startDate")) for b in s.ld for e in _ld(b)} - {None}
         letzter = max((d for t in (*tage, tage_ld) for d in t if d > heute), default=None)
-    return funde, hinweise, gesehen, letzter, s.weiter or naechste_nummer(s.links, adresse or quelle["url"])
+    adresse = adresse or quelle["url"]
+    weiter = s.weiter or naechste_nummer(s.links, adresse) or naechste_nachgeladene(s.seitenzahl, adresse)
+    return funde, hinweise, gesehen, letzter, weiter
 
 
 # --- Abrufen ----------------------------------------------------------------------------------------------------

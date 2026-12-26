@@ -2,6 +2,11 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst. In Discord steht von jedem Punkt nur der erste Satz, dazu ein Link hierher. Das Wichtigste gehört also in den ersten Satz und nach oben.
 
+## 1.9.2
+
+- Das Hallenstadion Zürich wird ganz gelesen, nicht nur die ersten zehn Termine.
+- Auch Listen, die eine Halle erst beim Klick auf „mehr laden“ holt, können über mehrere Seiten gelesen werden.
+
 ## 1.9.1
 
 - Eine Prüfung ist schneller fertig, weil 32 statt 8 Server gleichzeitig dran sind. Jeder einzelne Server bekommt weiter nur einen Abruf nach dem anderen, mit denselben Pausen.
