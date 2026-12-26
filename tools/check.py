@@ -10,7 +10,9 @@ WARNUNG = bitte ansehen, blockiert aber nicht (Code 0).
 import json
 import os
 import re
+import subprocess
 import sys
+from collections import Counter
 from datetime import datetime
 from urllib.parse import urlsplit
 
@@ -61,16 +63,17 @@ def warn(wo, text):
 
 
 def lade(name):
+    """Inhalt von data/<name>, None nach einer Fehlermeldung. Leere Daten {} prüfen die Regeln selbst."""
     pfad = os.path.join(ROOT, "data", name)
     try:
         with open(pfad, encoding="utf-8") as f:
             daten = json.load(f, object_pairs_hook=fmt.eindeutig)
     except (OSError, ValueError) as e:
         err(f"data/{name}", f"nicht lesbar oder kein gültiges JSON ({e})")
-        return {}
+        return None
     if not isinstance(daten, dict):
         err(f"data/{name}", "oberste Ebene muss ein Objekt sein")
-        return {}
+        return None
     return daten
 
 
@@ -244,112 +247,151 @@ def pruefe_portale(P, stand=""):
                     warn(wo, "geprueft ohne ergebnis: was hat die Seite gezeigt?")
 
 
-def pruefe_termine(T, A, stand):
-    belege = T.get("belege")
-    if not isinstance(belege, dict):
-        err("data/termine.json", "„belege“ fehlt")
-        belege = {}
+def pruefe_belegliste(belege):
     for k, b in belege.items():
         wo = f"Beleg {k}"
         if not isinstance(b, dict) or not b.get("name"):
             err(wo, "name fehlt")
             continue
         url_pflicht(wo, b.get("url"))
-    genutzt = set()
+
+
+def pruefe_ort(wo, e, A):
+    if e.get("kuenstler") not in A:
+        err(wo, "Künstler steht nicht in kuenstler.json: der Termin wird ausgeblendet")
+    if not e.get("stadt"):
+        err(wo, "stadt fehlt")
+    land = e.get("land")
+    if not land:
+        err(wo, "land fehlt")
+    elif land not in GEBIET:
+        warn(wo, f"Land „{land}“ liegt außerhalb des Gebiets (Deutschland, EU, Großbritannien, Schweiz) oder ist anders geschrieben")
+    # Entfernung nur „ab Berlin“
+    ent = str(e.get("entfernung") or "")
+    if ent and ent != "in Berlin" and not ent.endswith("ab Berlin"):
+        err(wo, f"entfernung nur „in Berlin“ oder „… ab Berlin“ ({ent!r})")
+
+
+def pruefe_belege(wo, e, belege):
+    """Mindestens ein Beleg, jeder Schlüssel muss existieren, schwache Quellen reichen nicht für „bestätigt“."""
+    st, bl = e.get("status"), e.get("belege")
+    if not isinstance(bl, list) or not bl:
+        err(wo, "ohne Beleg: der Termin wird auf der Seite ausgeblendet")
+        return
+    fehlend = [k for k in bl if k not in belege]
+    if fehlend:
+        err(wo, f"Beleg-Schlüssel gibt es nicht: {', '.join(map(str, fehlend))}")
+    gueltig = [k for k in bl if k in belege and https(belege[k].get("url"))]
+    if not gueltig:
+        err(wo, "kein Beleg mit gültiger https-Adresse: der Termin wird ausgeblendet")
+    elif all(belege[k].get("schwach") is True for k in gueltig):
+        if st in FEST:
+            err(wo, f"Status „{st}“ nur mit schwachen Quellen: braucht Veranstalter, Halle, Erstverkäufer oder offizielle Seite")
+        elif st == "ang":
+            warn(wo, "„Stadt angekündigt“ nur mit schwachen Quellen: eher „unb“ oder zweite Quelle suchen")
+
+
+def pruefe_zeiten(wo, e, stand):
+    von = datum(wo, "datum_iso", e.get("datum_iso"))
+    bis = datum(wo, "datum_bis", e.get("datum_bis"))
+    if bis and not von:
+        err(wo, "datum_bis ohne datum_iso")
+    if von and bis and bis < von:
+        err(wo, "datum_bis liegt vor datum_iso")
+    if not von and not re.search(r"\d{4}", str(e.get("datum", ""))):
+        warn(wo, "ohne datum_iso sollte „datum“ das Jahr nennen (z. B. „2027“)")
+    if e.get("zeit") not in (None, "") and not wert_ok(e.get("zeit"), ZEIT, "%H:%M"):
+        err(wo, f"zeit ist keine Uhrzeit HH:MM ({e.get('zeit')!r})")
+    seit = datum(wo, "seit", e.get("seit"), pflicht=True)
+    gea = datum(wo, "geaendert", e.get("geaendert"))
+    for feld, wert in (("seit", seit), ("geaendert", gea)):
+        if wert and stand and wert > stand:
+            warn(wo, f"{feld} ({wert}) liegt nach dem Stand ({stand}): bleibt sonst dauerhaft „Neu“")
+    datum(wo, "verschoben_von", e.get("verschoben_von"), pflicht=(e.get("status") == "versch"))
+
+
+def pruefe_stufe(wo, e):
+    """Der Status muss zu Datum, Halle und Tickets passen."""
+    st, tickets = e.get("status"), e.get("tickets") or []
+    if st not in STATUS:
+        err(wo, f"unbekannter Status {st!r}; erlaubt: {', '.join(sorted(STATUS))}")
+    halle = str(e.get("halle") or "")
+    halle_offen = not halle or "noch nicht bekannt" in halle or "vermutet" in halle
+    if st in FEST and (not e.get("datum_iso") or halle_offen):
+        err(wo, f"Status „{st}“ braucht datum_iso und eine bekannte Halle")
+    erstverkauf = any(t.get("wiederverkauf") is not True for t in tickets)
+    if st in ("ang", "unb", "ger") and erstverkauf:
+        warn(wo, f"Erstverkauf-Tickets eingetragen, Status aber „{st}“: läuft der Verkauf wirklich?")
+    if st == "vvk" and not erstverkauf:
+        err(wo, "Status „vvk“ ohne Ticketlink beim Erstverkäufer")
+
+
+def pruefe_verkauf(wo, e):
+    """Ticketlinks und Verkaufsstarts."""
+    for j, t in enumerate(e.get("tickets") or [], 1):
+        two = f"{wo}, Ticket {j} ({t.get('name', '?')})"
+        if not t.get("name"):
+            err(two, "name fehlt")
+        url_pflicht(two, t.get("url"))
+        if any(w in host(t.get("url")) for w in WIEDERVERKAUF) and t.get("wiederverkauf") is not True:
+            err(two, "Wiederverkauf ohne \"wiederverkauf\": true")
+    for j, v in enumerate(e.get("verkauf") or [], 1):
+        vwo = f"{wo}, Verkaufsstart {j}"
+        if not wert_ok(v.get("start"), ISOT, "%Y-%m-%dT%H:%M"):
+            err(vwo, f"start ist kein Zeitpunkt JJJJ-MM-TTTHH:MM ({v.get('start')!r})")
+        url_optional(vwo, v.get("url"))
+
+
+def pruefe_termine(T, A, stand):
+    belege = T.get("belege")
+    if not isinstance(belege, dict):
+        err("data/termine.json", "„belege“ fehlt")
+        belege = {}
+    pruefe_belegliste(belege)
     termine = T.get("termine")
     if not isinstance(termine, list):
         err("data/termine.json", "„termine“ fehlt oder ist keine Liste")
         return
-    gesehen = set()
+    gesehen, genutzt = set(), set()
     for i, e in enumerate(termine, 1):
+        if not isinstance(e, dict):
+            err(f"Termin {i}", "Eintrag muss ein Objekt sein")
+            continue
         wo = f"Termin {i} ({e.get('kuenstler', '?')}, {e.get('stadt', '?')})"
-        if e.get("kuenstler") not in A:
-            err(wo, "Künstler steht nicht in kuenstler.json: der Termin wird ausgeblendet")
-        if not e.get("stadt"):
-            err(wo, "stadt fehlt")
-        land = e.get("land")
-        if not land:
-            err(wo, "land fehlt")
-        elif land not in GEBIET:
-            warn(wo, f"Land „{land}“ liegt außerhalb des Gebiets (Deutschland, EU, Großbritannien, Schweiz) oder ist anders geschrieben")
-        st = e.get("status")
-        if st not in STATUS:
-            err(wo, f"unbekannter Status {st!r}; erlaubt: {', '.join(sorted(STATUS))}")
-
-        # Belege: mindestens einer, jeder Schlüssel muss existieren
-        bl = e.get("belege")
-        if not isinstance(bl, list) or not bl:
-            err(wo, "ohne Beleg: der Termin wird auf der Seite ausgeblendet")
-            bl = []
-        fehlend = [k for k in bl if k not in belege]
-        if fehlend:
-            err(wo, f"Beleg-Schlüssel gibt es nicht: {', '.join(map(str, fehlend))}")
-        gueltig = [k for k in bl if k in belege and https(belege[k].get("url"))]
-        genutzt.update(k for k in bl if k in belege)
-        if bl and not gueltig:
-            err(wo, "kein Beleg mit gültiger https-Adresse: der Termin wird ausgeblendet")
-        if gueltig and all(belege[k].get("schwach") is True for k in gueltig):
-            if st in FEST:
-                err(wo, f"Status „{st}“ nur mit schwachen Quellen: braucht Veranstalter, Halle, Erstverkäufer oder offizielle Seite")
-            elif st == "ang":
-                warn(wo, "„Stadt angekündigt“ nur mit schwachen Quellen: eher „unb“ oder zweite Quelle suchen")
-
-        # Daten
-        d = datum(wo, "datum_iso", e.get("datum_iso"))
-        bis = datum(wo, "datum_bis", e.get("datum_bis"))
-        if bis and not d:
-            err(wo, "datum_bis ohne datum_iso")
-        if d and bis and bis < d:
-            err(wo, "datum_bis liegt vor datum_iso")
-        if not d and not re.search(r"\d{4}", str(e.get("datum", ""))):
-            warn(wo, "ohne datum_iso sollte „datum“ das Jahr nennen (z. B. „2027“)")
-        if e.get("zeit") not in (None, "") and not wert_ok(e.get("zeit"), ZEIT, "%H:%M"):
-            err(wo, f"zeit ist keine Uhrzeit HH:MM ({e.get('zeit')!r})")
-        seit = datum(wo, "seit", e.get("seit"), pflicht=True)
-        gea = datum(wo, "geaendert", e.get("geaendert"))
-        for feld, wert in (("seit", seit), ("geaendert", gea)):
-            if wert and stand and wert > stand:
-                warn(wo, f"{feld} ({wert}) liegt nach dem Stand ({stand}): bleibt sonst dauerhaft „Neu“")
-        datum(wo, "verschoben_von", e.get("verschoben_von"), pflicht=(st == "versch"))
-
-        # Status muss zu den Angaben passen
-        halle = str(e.get("halle") or "")
-        halle_offen = not halle or "noch nicht bekannt" in halle or "vermutet" in halle
-        if st in FEST and (not d or halle_offen):
-            err(wo, f"Status „{st}“ braucht datum_iso und eine bekannte Halle")
-        if st in ("ang", "unb", "ger") and e.get("tickets") and any(not t.get("wiederverkauf") for t in e["tickets"]):
-            warn(wo, f"Erstverkauf-Tickets eingetragen, Status aber „{st}“: läuft der Verkauf wirklich?")
-
-        # Tickets und Verkaufsstarts
-        tickets = e.get("tickets") or []
-        for j, t in enumerate(tickets, 1):
-            two = f"{wo}, Ticket {j} ({t.get('name', '?')})"
-            if not t.get("name"):
-                err(two, "name fehlt")
-            url_pflicht(two, t.get("url"))
-            if any(w in host(t.get("url")) for w in WIEDERVERKAUF) and t.get("wiederverkauf") is not True:
-                err(two, "Wiederverkauf ohne \"wiederverkauf\": true")
-        if st == "vvk" and not any(t.get("wiederverkauf") is not True for t in tickets):
-            err(wo, "Status „vvk“ ohne Ticketlink beim Erstverkäufer")
-        for j, v in enumerate(e.get("verkauf") or [], 1):
-            vwo = f"{wo}, Verkaufsstart {j}"
-            if not wert_ok(v.get("start"), ISOT, "%Y-%m-%dT%H:%M"):
-                err(vwo, f"start ist kein Zeitpunkt JJJJ-MM-TTTHH:MM ({v.get('start')!r})")
-            url_optional(vwo, v.get("url"))
-
-        # Entfernung nur „ab Berlin“
-        ent = str(e.get("entfernung") or "")
-        if ent and ent != "in Berlin" and not ent.endswith("ab Berlin"):
-            err(wo, f"entfernung nur „in Berlin“ oder „… ab Berlin“ ({ent!r})")
-
-        # Doppelte Einträge
-        sig = (e.get("kuenstler"), e.get("stadt"), e.get("datum_iso") or e.get("datum"), halle)
+        pruefe_ort(wo, e, A)
+        pruefe_belege(wo, e, belege)
+        pruefe_zeiten(wo, e, stand)
+        pruefe_stufe(wo, e)
+        pruefe_verkauf(wo, e)
+        genutzt.update(e.get("belege") or [])
+        sig = (e.get("kuenstler"), e.get("stadt"), e.get("datum_iso") or e.get("datum"), str(e.get("halle") or ""))
         if sig in gesehen:
             warn(wo, "gleicher Künstler, Ort und Datum wie ein früherer Eintrag")
         gesehen.add(sig)
     for k in belege:
         if k not in genutzt:
             warn(f"Beleg {k}", "wird von keinem Termin benutzt")
+
+
+def letzter_commit(name):
+    """data/<name>, wie es im letzten Commit steht. None ohne Git oder wenn es die Datei dort nicht gibt."""
+    try:
+        text = subprocess.run(["git", "show", f"HEAD:data/{name}"], cwd=ROOT, capture_output=True, check=True).stdout
+        return json.loads(text)
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        return None
+
+
+def pruefe_verschwunden(alt, neu, stand):
+    """Meldet kommende Termine, die im letzten Commit standen und jetzt fehlen (Termine nie löschen, nur Status setzen).
+
+    Ein geändertes Datum oder eine neue Halle ist kein Verlust: Gezählt wird je Künstler und Stadt."""
+    def zaehle(T):
+        return Counter((e.get("kuenstler"), e.get("stadt")) for e in (T or {}).get("termine") or []
+                       if isinstance(e, dict) and not "" < str(e.get("datum_bis") or e.get("datum_iso") or "") < stand)
+    for (k, stadt), n in (zaehle(alt) - zaehle(neu)).items():
+        warn("data/termine.json", f"{n} Termin(e) von {k} in {stadt} fehlen gegenüber dem letzten Commit: "
+                                  "Termine nicht löschen, nur den Status setzen")
 
 
 def pruefe_aenderungen(L, A):
@@ -451,11 +493,12 @@ def pruefe_formular(A):
 def main():
     K, T, L = lade("kuenstler.json"), lade("termine.json"), lade("aenderungen.json")
     P = lade("portale.json")
-    A = pruefe_kuenstler(K) if K else {}
-    stand = pruefe_aenderungen(L, A) if L else ""
-    if T:
+    A = pruefe_kuenstler(K) if K is not None else {}
+    stand = pruefe_aenderungen(L, A) if L is not None else ""
+    if T is not None:
         pruefe_termine(T, A, stand)
-    if P:
+        pruefe_verschwunden(letzter_commit("termine.json"), T, stand)
+    if P is not None:
         pruefe_portale(P, stand)
     pruefe_formular(A)
     pruefe_format()
@@ -466,7 +509,7 @@ def main():
         print("WARNUNG", w)
     for f in fehler:
         print("FEHLER ", f)
-    n = len(T.get("termine") or []) if T else 0
+    n = len((T or {}).get("termine") or [])
     print(f"{n} Termine, {len(A)} Künstler geprüft: {len(fehler)} Fehler, {len(warnungen)} Warnungen.")
     return 1 if fehler else 0
 

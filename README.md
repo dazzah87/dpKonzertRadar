@@ -24,7 +24,7 @@ In [`cli/`](cli/README.md) liegt ein eigenes Programm: `python3 cli/konzertradar
 - `python3 tools/plan.py`: zeigt, welche Seiten und Suchanfragen im nächsten Lauf dran sind.
 - `python3 tools/abhaken.py`: trägt ein, welche Seiten angesehen wurden.
 - `python3 -m unittest discover -s tools -p "test_*.py"`: Tests der Werkzeuge. Mit `-s cli` laufen die Tests der Kommandozeile.
-- `python3 tools/browsertest.py`: öffnet die Seite in Chrome und prüft, ob sie sich aus den Daten aufbaut.
+- `python3 tools/browsertest.py`: öffnet die Seite in Chrome und prüft, ob jeder Termin aus den Daten in Liste, Filtern und Kalender steht.
 - `node tools/smoke.js`: Klick-Test der Seite, braucht Playwright und einen lokalen Webserver auf Port 8765.
 
 Die Daten werden täglich neu geprüft. Regeln dafür stehen in [CLAUDE.md](CLAUDE.md).
