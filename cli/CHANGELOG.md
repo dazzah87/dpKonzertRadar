@@ -2,6 +2,12 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst. In Discord steht von jedem Punkt nur der erste Satz, dazu ein Link hierher. Das Wichtigste gehört also in den ersten Satz und nach oben.
 
+## 1.12.0
+
+- Datumsangaben wie „23rd January 2027“ werden erkannt. Im Eventim Apollo London fehlte dadurch mehr als die Hälfte der Konzerte.
+- Auch portugiesische, polnische, tschechische, ungarische, dänische, schwedische, katalanische und österreichische Monatsnamen werden gelesen, dazu „12-07-2027“ und „2027/07/12“.
+- Nach jeder neuen Version werden alle Quellen automatisch einmal neu gelesen. So bleibt kein altes Ergebnis stehen, das eine Verbesserung noch nicht kennt.
+
 ## 1.11.0
 
 - Künstlernamen werden auch ohne Akzente und Umlaute gefunden, zum Beispiel „ROSALIA“ für „Rosalía“. Viele Hallen schreiben sie so.

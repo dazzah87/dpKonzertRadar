@@ -202,6 +202,111 @@ class Auswerten(unittest.TestCase):
         for name, t in (("Rosalía", "Rosaliana"), ("Rosalía", "Rosalie"), ("Jay-Z", "Jay Zed")):
             self.assertFalse(live.nennt(name, live.norm(t)), (name, t))
 
+    MONATE = {
+        "de": "Januar Februar März April Mai Juni Juli August September Oktober November Dezember",
+        "de kurz": "Jan. Feb. Mrz. Apr. Mai Jun. Jul. Aug. Sep. Okt. Nov. Dez.",
+        "at": "Jänner Feber März April Mai Juni Juli August September Oktober November Dezember",
+        "en": "January February March April May June July August September October November December",
+        "es": "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre",
+        "ca": "gener febrer març abril maig juny juliol agost setembre octubre novembre desembre",
+        "fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre",
+        "it": "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre",
+        "nl": "januari februari maart april mei juni juli augustus september oktober november december",
+        "pt": "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro",
+        "pl": "stycznia lutego marca kwietnia maja czerwca lipca sierpnia września października listopada grudnia",
+        "cs": "ledna února března dubna května června července srpna září října listopadu prosince",
+        "hu": "január február március április május június július augusztus szeptember október november december",
+        "da": "januar februar marts april maj juni juli august september oktober november december",
+        "sv": "januari februari mars april maj juni juli augusti september oktober november december"}
+
+    def test_jeder_monat_in_jeder_sprache(self):
+        """Eine Schreibweise, die hier fehlt, lässt Konzerte still verschwinden: Die Seite gilt als gelesen."""
+        def st(t):
+            return {1: "st", 2: "nd", 3: "rd"}.get(t % 10 if t not in (11, 12, 13) else 0, "th")
+        for sprache, monate in self.MONATE.items():
+            self.assertEqual(len(monate.split()), 12, sprache)
+            for m, wort in enumerate(monate.split(), 1):
+                for t in (1, 12, 23, 28):
+                    formen = [f"{t}. {wort} 2027", f"{t:02} {wort.upper()} 2027", f"{t} de {wort} de 2027",
+                              f"{t} de {wort} del 2027", f"{t} {wort} '27"]
+                    if sprache == "en":
+                        formen += [f"{wort} {t}, 2027", f"{wort} {t}{st(t)} 2027", f"{t}{st(t)} {wort} 2027",
+                                   f"{t}{st(t)} of {wort} 2027"]
+                    if sprache == "fr":
+                        formen += [f"{t}er {wort} 2027"]
+                    if sprache == "ca":
+                        formen += [f"{t} d’{wort} de 2027"]
+                    if sprache == "hu":
+                        formen += [f"2027. {wort} {t}.", f"2027 {wort} {t}"]
+                    for f in formen:
+                        self.assertEqual([x[2] for x in live.daten_im_text(live.norm(f"Maluma {f} 20:00"), date(2026, 12, 26))],
+                                         [date(2027, m, t)], f)
+
+    def test_ohne_jahr_in_jeder_sprache(self):
+        for sprache, monate in self.MONATE.items():
+            for m, wort in enumerate(monate.split(), 1):
+                for f in (f"28 {wort}", f"28. {wort}", f"28th {wort}"):
+                    if m < 9:  # ab September läge das Datum am 26.12. nur kurz zurück
+                        self.assertEqual([x[2] for x in live.daten_im_text(live.norm(f"Maluma {f} Halle"), date(2026, 12, 26))],
+                                         [date(2027, m, 28)], (sprache, f))
+
+    def test_datum_aus_zahlen(self):
+        for f in ("28.03.2027", "28.3.2027", "28. 3. 2027", "28/03/2027", "28-03-2027", "28-3-2027", "28.03.27", "28.03.",
+                  "2027-03-28", "2027/03/28", "2027.03.28.", "2027. 03. 28."):
+            self.assertEqual([x[2] for x in live.daten_im_text(f"maluma {f} halle", date(2026, 12, 26))],
+                             [date(2027, 3, 28)], f)
+        for f in ("tel. 0211-28-03-2027", "28-03-20271", "1-28-03-2027", "28-13-2027", "1/2027/03/28", "2027/03/281"):
+            self.assertEqual(live.daten_im_text(f, date(2026, 12, 26)), [], f)
+
+    def test_mehrere_tage_mit_englischer_endung(self):
+        for f in ("12th & 13th June 2027", "12th - 13th June 2027", "12th and 13th of June 2027", "June 12th & 13th, 2027"):
+            self.assertEqual({x[2] for x in live.daten_im_text(live.norm(f), date(2026, 12, 26))},
+                             {date(2027, 6, 12), date(2027, 6, 13)}, f)
+
+    def test_was_im_fund_steht(self):
+        """Fehlt auf der Seite etwas, kommt es aus portale.json, und umgekehrt geht die Seite vor."""
+        def ort(html, **q):
+            (f,), _ = self.funde(html, **q)
+            return f.stadt, f.land, f.halle
+        self.assertEqual(ort("<li>12.07.2027 Maluma</li>"), ("Berlin", "Deutschland", "Halle X"))
+        self.assertEqual(ort("<li>12.07.2027 Maluma</li>", halle=False), ("Berlin", "Deutschland", ""))
+        skript = '<script>{"title": "Maluma", "startDate": "2027-07-12"}</script>'
+        self.assertEqual(ort(skript), ("Berlin", "Deutschland", "Halle X"))
+        self.assertEqual(ort(skript, halle=False), ("Berlin", "Deutschland", ""))
+        for land in ("DE", "de", "Germany", "Deutschland", {"name": "Germany"}, None, ""):
+            self.assertEqual(ort(ld(land=land)), ("Köln", "Deutschland", "Arena"), land)
+        self.assertEqual(ort(ld(land="United Kingdom")), ("Köln", "Großbritannien", "Arena"))
+        for location in (None, "Arena", [None, "Arena"], {"name": "", "address": "Berlin"}, {"address": ["x", None]}):
+            self.assertEqual(ort(ld(location=location))[:2], ("Berlin", "Deutschland"), location)
+
+    def test_strukturierte_daten_in_allen_formen(self):
+        for felder in ({"@type": "Festival"}, {"@type": ["Event", "Product"]}, {"@type": [None, "TheaterEvent"]},
+                       {"name": "Latin Summer", "performer": {"name": "Maluma"}},
+                       {"name": "Latin Summer", "performer": ["Abba", "Maluma"]},
+                       {"name": None, "performer": [{"name": "Maluma"}, None]},
+                       {"startDate": "2027-04-30", "endDate": "2027-05-01"}):  # läuft noch bis heute
+            self.assertEqual([f.kuenstler for f in self.funde(ld(**felder))[0]], ["maluma"], felder)
+        for felder in ({"@type": "Article"}, {"startDate": None}, {"startDate": "bald", "endDate": "2027-07-01"},
+                       {"startDate": "2027-04-29", "endDate": "2027-04-30"}):
+            self.assertEqual(self.funde(ld(**felder))[0], [], felder)
+        for ende, bis in (("2027-07-02T01:00", ""), ("2027-07-03", "2027-07-03"), (None, "")):
+            self.assertEqual(self.funde(ld(endDate=ende))[0][0].bis, bis, ende)
+
+    def test_party_mit_dem_namen_dahinter_ist_unklar(self):
+        for html in ("<li>9.7.2027 Tribute Maluma</li>", ld(name="Tribute Maluma"),
+                     '<script>{"title": "Tribute Maluma", "startDate": "2027-07-09"}</script>'):
+            (f,), _ = self.funde(html)
+            self.assertEqual((f.info, f.feier), (live.VIELLEICHT, False), html)
+
+    def test_abstand_entscheidet_was_zusammengehoert(self):
+        for html, tage in (
+                ("Maluma 12.07.2027" + " " + "20:00 " * 6 + "13.07.2027", ["2027-07-12"]),  # zu weit weg für eine Reihe
+                ("Maluma 3 - 9 et 12 juillet 2027", ["2027-07-09", "2027-07-12"]),
+                ("Maluma 2 en 12 juli 2027", ["2027-07-12"]),
+                ("Maluma 1 to 20 July 2027", ["2027-07-20"])):
+            with self.subTest(html):
+                self.assertEqual([f.datum for f in self.funde(html)[0]], tage)
+
     def test_strukturierte_daten(self):
         (f,), _ = self.funde(ld())
         self.assertEqual((f.kuenstler, f.datum, f.stadt, f.land, f.sicher),
@@ -883,7 +988,7 @@ class Abrufen(Basis):
     def test_neue_auswertung_holt_seite_neu(self):
         self.seiten[HALLE["url"]] = (200, {"ETag": "a"}, "leer")
         self.lauf([])
-        with mock.patch.object(live, "FASSUNG", live.FASSUNG + 1):
+        with mock.patch.object(live, "FASSUNG", "andere"):
             self.lauf([])
         self.assertEqual(self.abrufe.count(HALLE["url"]), 2)
 
@@ -944,14 +1049,14 @@ class Abrufen(Basis):
             return 200, {}, json.dumps({"page": {"totalPages": seiten}, "_embedded": {
                 "events": [e] if "&page=1&" in url else []}}).encode()
         with mock.patch.object(live, "http", side_effect=http):
-            funde, probleme, gekuerzt = live.ticketmaster(namen, "k", JETZT)
+            funde, probleme, gekuerzt = live.ticketmaster(namen, "k", JETZT, schlafen=lambda s: None)
         self.assertEqual((len(funde), probleme, gekuerzt), (1, {"HTTP 429": ["A. R. Rahman"]}, []))
         self.assertEqual(len(abrufe), 3)
         with mock.patch.object(live, "http", side_effect=lambda u, k=None: http(u, k, seiten=9)):
-            self.assertEqual(live.ticketmaster({"maluma": "Maluma"}, "k", JETZT)[2], ["Maluma"])
+            self.assertEqual(live.ticketmaster({"maluma": "Maluma"}, "k", JETZT, schlafen=lambda s: None)[2], ["Maluma"])
         abrufe.clear()
         with mock.patch.object(live, "http", side_effect=lambda u, k=None: http(u, k, code=401)):
-            live.ticketmaster(namen, "k", JETZT)
+            live.ticketmaster(namen, "k", JETZT, schlafen=lambda s: None)
         self.assertEqual(len(abrufe), 1)  # ungültiger Schlüssel: nicht weiterfragen
 
     def test_ticketmaster_ausfall_wird_gemeldet(self):

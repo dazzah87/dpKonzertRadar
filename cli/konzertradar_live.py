@@ -9,6 +9,7 @@ Was nicht geprüft wurde, steht mit Grund im Ergebnis. Nur Standardbibliothek, b
 import bisect
 import contextlib
 import functools
+import hashlib
 import json
 import re
 import sys
@@ -22,6 +23,7 @@ from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
 from http.client import HTTPException, IncompleteRead
+from pathlib import Path
 from urllib.parse import quote, unquote, urldefrag, urlencode, urljoin, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -35,7 +37,8 @@ TIMEOUT = 20  # Sekunden ohne ein einziges Datenpaket
 GESAMT = 60  # Sekunden für den Inhalt einer Seite, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 20  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+# Prüfsumme dieser Datei: Nach jeder Änderung an der Auswertung zählt kein gespeichertes Ergebnis mehr, von selbst
+FASSUNG = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12]
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 TM_FRIST = 3 * 60  # Sekunden für Ticketmaster danach, eigene Zeit, damit langsame Hallen sie nicht aufbrauchen
@@ -111,13 +114,23 @@ MONATE = {"jan": 1, "gen": 1, "ene": 1, "feb": 2, "fév": 2, "mar": 3, "mär": 3
           "avr": 4, "abr": 4, "mai": 5, "may": 5, "mei": 5, "mag": 5, "jun": 6, "giu": 6, "juin": 6, "jul": 7,
           "lug": 7, "juil": 7, "aug": 8, "ago": 8, "aoû": 8, "sep": 9, "set": 9, "okt": 10, "oct": 10, "ott": 10,
           "nov": 11, "dez": 12, "dec": 12, "déc": 12, "dic": 12}
+# Sprachen, deren Monate nicht an den ersten drei Buchstaben zu erkennen sind („března“ und „märz“, „června“ und
+# „července“): Monat -> ganze Wörter. Kürzel nur, wenn sie kein anderes Wort sind
+MONATE_GANZ = {w: i for i, L in enumerate((
+    "jänner jän január janeiro gener stycznia ledna", "feber február fevereiro fev febrer lutego února",
+    "március março març marts marca března", "április kwietnia dubna", "május maj maio maig maja května",
+    "június junho juny czerwca června", "július julho juliol lipca července", "augusztus augusti agost sierpnia srpna",
+    "szeptember setembro setembre września září", "október outubro października paź října",
+    "novembro novembre listopada listopadu", "dezembro desembre grudnia prosince"), 1) for w in L.split()}
+MONATE_HU = """január február március április május június július augusztus szeptember október november
+december""".split()
 # Datum ohne Jahr: nur ganze Monatsnamen und übliche Kürzel, sonst würde aus „12 Marktplatz“ der 12. März.
 # Ohne das italienische „set“ (DJ Set 22:00); Monat zuerst nur auf Englisch, „Juli 27“ meint oft das Jahr
 MONATSWORT = """jan januar january januari janvier janv enero ene gennaio gen feb februar february februari février
 févr febrero febbraio mär mrz märz mar march mars marzo maart mrt apr april avril avr abril abr aprile mai may mei mayo
 maggio mag jun juni june juin junio giugno giu jul juli july juillet juil julio luglio lug aug august augustus août
 agosto ago sep sept september septembre septiembre settembre okt oktober oct october octobre octubre ottobre ott
-nov november novembre noviembre dez dezember dec december décembre déc diciembre dicembre dic""".split()
+nov november novembre noviembre dez dezember dec december décembre déc diciembre dicembre dic""".split() + sorted(MONATE_GANZ)
 MONATSWORT_EN = """jan january feb february mar march apr april may jun june jul july aug august sep sept september
 oct october nov november dec december""".split()
 WOCHENTAGE = {w: i for i, L in enumerate((
@@ -476,27 +489,32 @@ def funde_ld(bloecke, namen, quelle, heute):
 
 
 _VORNE = r"(?<!\d)(?<!\d[:.])(?<![£€$])(?<!strasse des )(?<!str\. des )"  # weder Uhrzeit, Preis noch Adresse
+_NTER = r"(?:\.|(?:st|nd|rd|th|er|o)(?!\w))?"  # „12.“, „12th“, „1er“, „1º“ (wird zu „1o“)
+_VON = r"(?:(?:del?|of)\s+|d['’])?"  # „12 de junio del 2027“, „12th of June“, „12 d’abril“
 _DATUM = re.compile(
-    r"(?P<iso>20\d\d-\d\d-\d\d)"
+    r"(?P<iso>20\d\d-\d\d-\d\d|(?<![\d/])20\d\d/\d\d/\d\d(?![\d/]))"
     # „2027. 03. 09.“ (Ungarn): sonst würde daraus der 3. September. Der Abstand muss gleich sein, denn in
     # „Herbst 2027. 12.06. Maluma“ gehört das Jahr zur Überschrift
     r"|(?<!\d)(?P<j7>20\d\d)\.(?P<leer>\s?)(?P<m7>0?[1-9]|1[0-2])\.(?P=leer)(?P<t7>0?[1-9]|[12]\d|3[01])(?!\d)"
     r"|(?<!\d)(?P<t>\d{1,2})[./]\s?(?P<m>\d{1,2})[./](?P<j>\s?20\d\d|\d\d(?!\d|[:.]\d))"
-    rf"|{_VORNE}(?P<t2>\d{{1,2}})\.?\s*(?:de\s+)?(?P<m2>[^\W\d_]{{3,10}})\.?,?\s+(?:de\s+)?"
+    r"|(?<![\d-])(?P<t8>\d{1,2})-(?P<m8>\d{1,2})-(?P<j8>20\d\d)(?![\d-])"
+    # „2027. március 12.“ (Ungarn)
+    rf"|(?<!\d)(?P<j9>20\d\d)\.?\s(?P<m9>{'|'.join(MONATE_HU)})\s(?P<t9>\d{{1,2}})(?![\d:]|\.\d)"
+    rf"|{_VORNE}(?P<t2>\d{{1,2}}){_NTER}\s*{_VON}(?P<m2>[^\W\d_]{{3,12}})\.?,?\s+{_VON}"
     r"(?P<j2>20\d\d|['’]\d\d(?!\d))"
-    r"|(?P<m3>[^\W\d_]{3,10})\.?\s+(?P<t3>\d{1,2})(?:st|nd|rd|th)?,?\s+(?P<j3>20\d\d)"
+    r"|(?P<m3>[^\W\d_]{3,12})\.?\s+(?P<t3>\d{1,2})(?:st|nd|rd|th)?,?\s+(?P<j3>20\d\d)"
     r"|(?<!\d)(?P<t4>\d{1,2})\.\s?(?P<m4>\d{1,2})\.(?:(?!\d)|(?=\d{1,2}:\d\d))"
     # „7 March 13, 2028“: die 7 gehört nicht zum Datum
-    rf"|{_VORNE}(?P<t5>\d{{1,2}})\.?\s*(?:de\s+)?(?P<m5>{'|'.join(MONATSWORT)})(?!\w)"
+    rf"|{_VORNE}(?P<t5>\d{{1,2}}){_NTER}\s*{_VON}(?P<m5>{'|'.join(MONATSWORT)})(?!\w)"
     r"(?!\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+20\d\d)"
-    rf"|(?<!\w)(?P<m6>{'|'.join(MONATSWORT_EN)})\.?\s+(?P<t6>\d{{1,2}})(?!\d|[:.]\d)")
+    rf"|(?<!\w)(?P<m6>{'|'.join(MONATSWORT_EN)})\.?\s+(?P<t6>\d{{1,2}})(?!\d|[:.]\d)(?:(?:st|nd|rd|th)(?!\w))?")
 _WOCHENTAG = re.compile(r"([^\W\d_]+)\.?,?\s*$")
 
 
 # „7. und 8. Juli 2027“, „del 26 al 28 de ene.“, „14 - 15 May“: Monat und Jahr stehen nur am letzten Tag.
 # Ohne Wort dazwischen nur wenige Tage, sonst würde aus „Saal 2 - 14. Mai“ der 2. Mai
 _WTAG = rf"(?:(?:{'|'.join(WOCHENTAGE)})\.?,?\s+)?"
-_DAVOR = re.compile(rf"(?<![\d:.,/£€$])(?P<t>\d{{1,2}})\.?\s*(?P<w>-|–|/|&|\+|,|(?<=[\s.])(?:bis|und|to|and|al|y|e|au|et|t/m|en)"
+_DAVOR = re.compile(rf"(?<![\d:.,/£€$])(?P<t>\d{{1,2}}){_NTER}\s*(?P<w>-|–|/|&|\+|,|(?<=[\s.])(?:bis|und|to|and|al|y|e|au|et|t/m|en)"
                     rf"(?=\s))\s*{_WTAG}\Z")
 # „July 7 - 8, 2027“: nur auf Englisch steht der Monat vorn
 _DANACH = re.compile(rf"\s*(?P<w>-|–|&|\+|to\s|and\s)\s*(?P<t>\d{{1,2}})(?:st|nd|rd|th)?(?![\d:.]|\+(?!\s?\d{{1,2}}(?![\d:.]))|\s*(?:[ap]\.?m|uhr|h|years?|yrs?|jahren?)\b"
@@ -575,7 +593,7 @@ def _daten_unter_monat(text):
 
 
 def _monat(wort):
-    return int(wort) if wort.isdecimal() else MONATE.get(wort[:4]) or MONATE[wort[:3]]
+    return int(wort) if wort.isdecimal() else MONATE_GANZ.get(wort) or MONATE.get(wort[:4]) or MONATE[wort[:3]]
 
 
 def _mit_jahr(tag, monat, wochentag, heute):
@@ -610,9 +628,9 @@ def daten_im_text(text, heute):
         g = m.groupdict()
         try:
             if g["iso"]:
-                raus.append((*m.span(), date.fromisoformat(g["iso"]), True))
+                raus.append((*m.span(), date.fromisoformat(g["iso"].replace("/", "-")), True))
                 continue
-            n = next(n for n in ("", "2", "3", "4", "5", "6", "7") if g["t" + n])
+            n = next(n for n in ("", "2", "3", "4", "5", "6", "7", "8", "9") if g["t" + n])
             monat, tag, jahr = _monat(g["m" + n]), int(g["t" + n]), g.get("j" + n)
             if jahr:
                 d = date(2000 + int(jahr[-2:]), monat, tag)
@@ -904,6 +922,13 @@ def ohne_ueberholte_partys(funde, mehr):
     return [f for f in funde if not f.feier or konzert.isdisjoint(f.schluessel())]
 
 
+def _ergaenze(funde, mehr, verworfen=frozenset()):
+    """`funde` und dazu die aus `mehr`, die noch fehlen. Verworfene Termine kommen nicht zurück."""
+    funde = ohne_ueberholte_partys(funde, mehr)
+    bekannt = verworfen.union(*(f.schluessel() for f in funde))
+    return funde + [f for f in mehr if bekannt.isdisjoint(f.schluessel())]
+
+
 def inhalt_der_seite(html, adresse):
     """Alles, was eine Seite zeigt oder an Terminen nachlädt, um zwei Seiten zu vergleichen. Ist da nichts, zählt der
     ganze Inhalt. Skripte zählen nicht im Wortlaut, darin stehen oft Zufallswerte."""
@@ -995,9 +1020,8 @@ def lies_seite(html, namen, quelle, heute, adresse=""):
                          if abgesagt.isdisjoint(f.schluessel())]
         # Jeder Weg darf weitere Tage beitragen: eine Seite zeichnet oft nur einen Teil ihrer Termine aus
         for mehr in (aus_text, versteckt_neu):
-            funde = ohne_ueberholte_partys(funde, mehr)
-            bekannt = verworfen.union(*(f.schluessel() for f in funde))
-            funde += [f for f in mehr if bekannt.isdisjoint(f.schluessel())]
+            funde = _ergaenze(funde, mehr, verworfen)
+        bekannt = verworfen.union(*(f.schluessel() for f in funde))
         hinweise = [k for k in hinweise if not any(s.startswith(k + "|") for s in bekannt)
                     and k not in {f.kuenstler for f in funde}]
         tage = {d for _, _, d, _ in alle}, {d for d, _ in versteckt}
@@ -1282,6 +1306,16 @@ def anzahl_seiten(n):
     return "die erste Seite" if n == 1 else f"die ersten {n} Seiten"
 
 
+def _zusammen(seiten):
+    """Ein Ergebnis aus denen mehrerer Seiten. Ein Name ohne Datum zählt nur, wenn keine Seite ein Datum dazu hat."""
+    funde = []
+    for neue, *_ in seiten:
+        funde = _ergaenze(funde, neue)
+    _, hinweise, gesehen, letzter = zip(*seiten)
+    return (funde, sorted(set().union(*hinweise) - {f.kuenstler for f in funde}), sum(gesehen),
+            max(filter(None, letzter), default=None))
+
+
 ZEIT_UM = "nicht geprüft, die Zeit für diesen Lauf war um"
 
 
@@ -1333,13 +1367,7 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep, ende=float("
                     n.update(etag="", geaendert="", weiter_pause=a.get("weiter_pause", ""))
                     mehr, warten = _weitere_seiten(q, adresse, html, weiter, namen, n, cache, jetzt, warten,
                                                    schlafen, ende)
-                    for f2, h2, g2, l2 in mehr:
-                        funde = ohne_ueberholte_partys(funde, f2)
-                        bekannt = {s for f in funde for s in f.schluessel()}
-                        funde += [f for f in f2 if bekannt.isdisjoint(f.schluessel())]
-                        hinweise, gesehen = hinweise + h2, gesehen + g2
-                        letzter = max(filter(None, (letzter, l2)), default=None)
-                    hinweise = sorted(set(hinweise) - {f.kuenstler for f in funde})
+                    funde, hinweise, gesehen, letzter = _zusammen([(funde, hinweise, gesehen, letzter), *mehr])
                 n.update(funde=[asdict(f) for f in funde], hinweise=hinweise, termine=gesehen,
                          letzter=letzter.isoformat() if letzter else "")
             else:
