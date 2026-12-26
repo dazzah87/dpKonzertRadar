@@ -1390,7 +1390,9 @@ def push(webhook, titel, text, url="", links=()):
     `url` steht allein am Ende, `links` sind Paare (Text, Adresse), je eine Zeile davor."""
     def roh(s):  # Texte fremder Seiten dürfen in Discord nichts formatieren oder verlinken, auch kein „https://…“
         return re.sub(r"([\\*_~`|<>\[\]()#/])", r"\\\1", s)
-    ende = "".join(f"\n{roh(name)}: <{ziel}>" for name, ziel in links) + (f"\n<{url}>" if url else "")
+    # Lange Adressen (ausgefüllte Formulare) hinter dem Text verstecken, sonst füllen sie am Handy den Bildschirm
+    ende = "".join(f"\n[{roh(name)}](<{ziel}>)" if len(ziel) > 200 else f"\n{roh(name)}: <{ziel}>"
+                   for name, ziel in links) + (f"\n<{url}>" if url else "")
     inhalt = f"**{roh(titel)}**\n{roh(text)}"[:2000 - len(ende)] + ende  # Discord erlaubt 2000 Zeichen
     d = {"content": inhalt, "allowed_mentions": {"parse": []}}
     anfrage = urllib.request.Request(webhook, json.dumps(d).encode(),

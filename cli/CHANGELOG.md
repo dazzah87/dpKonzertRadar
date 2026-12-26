@@ -2,6 +2,11 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst. In Discord steht von jedem Punkt nur der erste Satz, dazu ein Link hierher. Das Wichtigste gehört also in den ersten Satz und nach oben.
 
+## 1.10.0
+
+- Unter neuen Tourdaten und ausgefallenen Quellen steht jetzt der Link „An die Webseite melden“. Er öffnet eine ausgefüllte Meldung auf GitHub, die du nur noch abschickst; die tägliche Prüfung kümmert sich darum. Bei Tourdaten, die schon auf der Webseite stehen, fehlt er.
+- Eine Absage, die auf der Webseite eingetragen wird, kommt als eigene Nachricht. Wenn bekannt, steht dabei, wie es mit der Erstattung läuft.
+
 ## 1.9.2
 
 - Das Hallenstadion Zürich wird ganz gelesen, nicht nur die ersten zehn Termine.

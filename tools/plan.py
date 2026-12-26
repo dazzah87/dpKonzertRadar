@@ -7,7 +7,8 @@ Aufruf im Repo-Ordner:
 Liest nur data/*.json und gibt eine Liste in Markdown aus. Nur Standardbibliothek.
 
 Ein Lauf soll den Plan ganz schaffen, deshalb ist er begrenzt (siehe CLAUDE.md, „Tägliche Prüfung: Ablauf“):
-1. Seiten öffnen: die MAX_SEITEN am längsten fälligen Quellen und Portale (Abstand je Gruppe in ABSTAND),
+1. Seiten öffnen: MAX_SEITEN fällige Quellen und Portale (Abstand je Gruppe in ABSTAND). Zuerst die, die das
+   Programm in cli/ nie abruft (GESPERRT dort), denn die übrigen liest es viermal am Tag; dann die am längsten fälligen,
    dazu die Seiten eines Künstlers bei Songkick, Bandsintown, AXS, Eventim und Ticketmaster, reihum.
 2. Websuche: für jeden Künstler die Portale, die übrigen Anfragen verteilt auf RUNDEN Läufe.
    Künstler mit bekannten Terminen (Quelle mit Treffer) bekommen immer alle Anfragen.
@@ -20,6 +21,9 @@ from datetime import date, datetime, timezone
 from urllib.parse import quote_plus
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(os.path.join(ROOT, "cli"))
+from konzertradar_live import sperrgrund  # noqa: E402
+
 MAX_SEITEN = 18  # Quellen und Portale je Lauf, dazu kommen die Seiten eines Künstlers
 RUNDEN = 4  # auf so viele Läufe verteilen sich die Suchanfragen, die nicht jedes Mal dran sind (zwei Tage)
 ABSTAND = {"treffer": 2, "quelle": 8, "portal": 14}  # nach so vielen Tagen ist eine Seite wieder dran
@@ -131,7 +135,7 @@ def zuletzt(eintrag):
 
 
 def faellig(A, P, tag):
-    """Alle fälligen Seiten, die am längsten überfällige zuerst: Liste von (Zeile, Adresse)."""
+    """Alle fälligen Seiten: zuerst die, die cli/ nicht abruft, darin die am längsten überfällige vorn. (Zeile, Adresse)"""
     alle = [("treffer" if c.get("treffer") else "quelle", c, f"{x.get('name', k)} (`{k}`)")
             for k, x in A.items() for c in x.get("quellen") or [] if c.get("link") is not False]
     alle += [("portal", e, "Portal" + (f" ({e['stadt']})" if e.get("stadt") else ""))
@@ -141,7 +145,7 @@ def faellig(A, P, tag):
         tage = (tag - zuletzt(e)).days
         if tage >= ABSTAND[gruppe]:
             # Verhältnis zum Abstand: So verdrängen viele Hallen nicht die Seiten mit Terminen. Nie geprüft: zuerst
-            raus.append((-tage / ABSTAND[gruppe], f"- {wer}: [{e['name']}]({e['url']})", e["url"]))
+            raus.append(((not sperrgrund(e["url"]), -tage / ABSTAND[gruppe]), f"- {wer}: [{e['name']}]({e['url']})", e["url"]))
     raus.sort(key=lambda t: t[0])  # stabil, bei Gleichstand gilt die Reihenfolge der Dateien
     return [(zeile, url) for _, zeile, url in raus]
 
