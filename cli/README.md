@@ -43,7 +43,7 @@ Unter neuen Tourdaten, die noch nicht auf der Webseite stehen, und unter ausgefa
 | Was ist passiert? | `journalctl -u konzertradar`, beim Vorverkaufs-Alarm `journalctl -u konzertradar-erinnern` |
 | Wann läuft es wieder? | `systemctl list-timers "konzertradar*"` |
 | Sofort prüfen | `sudo systemctl start konzertradar` |
-| Push testen | `sudo konzertradar push-test` |
+| Push testen, zwei Beispiele | `sudo konzertradar push-test` |
 | Welche Quelle ging, welche nicht? | `sudo STATE_DIRECTORY=/var/lib/konzertradar konzertradar quellen` |
 | Aktualisieren (zeigt alte und neue Version, die Prüfung danach läuft im Hintergrund) | `sudo konzertradar update` |
 | Entfernen | `sudo systemctl disable --now konzertradar.timer konzertradar-erinnern.timer`, dann `/opt/konzertradar`, `/etc/konzertradar`, `/var/lib/private/konzertradar*`, `/usr/local/bin/konzertradar` und `/etc/systemd/system/konzertradar*` löschen |
