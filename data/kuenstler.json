@@ -555,6 +555,9 @@
     "namen": [
      "Danny Ocean"
     ]
+   },
+   "offen": {
+    "axs": "Am 26.12.2026 per Websuche nur einzelne Konzerte bei AXS gefunden, keine Künstlerseite."
    }
   },
   "guit": {
@@ -673,7 +676,13 @@
      "Guitarricadelafuente",
      "Guitarrica de la Fuente"
     ]
-   }
+   },
+   "offen": {
+    "axs": "Am 26.12.2026 per Websuche nur einzelne Konzerte bei AXS gefunden, keine Künstlerseite."
+   },
+   "schreibweisen": [
+    "Guitarrica de la Fuente"
+   ]
   },
   "arijit": {
    "name": "Arijit Singh",
@@ -883,6 +892,10 @@
      "Pritam",
      "Pritam Chakraborty"
     ]
+   },
+   "offen": {
+    "axs": "Am 26.12.2026 per Websuche nur einzelne Konzerte bei AXS gefunden, keine Künstlerseite.",
+    "vorverkauf": "Am 26.12.2026 per Websuche keinen Presale-Weg für ein Konzert im Gebiet gefunden."
    }
   },
   "himesh": {
@@ -953,6 +966,10 @@
     "namen": [
      "Himesh Reshammiya"
     ]
+   },
+   "offen": {
+    "axs": "Am 26.12.2026 per Websuche bei AXS nichts gefunden.",
+    "vorverkauf": "Am 26.12.2026 per Websuche keinen Presale-Weg gefunden, nur Konzerte in Indien und Dubai."
    }
   },
   "rahman": {
@@ -1246,7 +1263,10 @@
      "Chefket"
     ]
    },
-   "bandsintown": "https://www.bandsintown.com/a/466831-chefket"
+   "bandsintown": "https://www.bandsintown.com/a/466831-chefket",
+   "offen": {
+    "axs": "Am 26.12.2026 per Websuche bei AXS nichts gefunden."
+   }
   }
  }
 }

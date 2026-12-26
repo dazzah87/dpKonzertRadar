@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Tests für tools/check.py, tools/feed.py, tools/fmt.py, tools/plan.py und tools/abhaken.py.
+"""Tests für tools/check.py, tools/feed.py, tools/fmt.py, tools/kuenstler.py, tools/plan.py und
+tools/abhaken.py.
 
 Aufruf im Repo-Ordner: python3 -m unittest discover -s tools -p "test_*.py"
 Nur Standardbibliothek. Jeder Test baut sich kleine Daten selbst, die echten Dateien bleiben unberührt.
 """
 import json
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -18,6 +20,7 @@ import abhaken  # noqa: E402
 import check  # noqa: E402
 import feed  # noqa: E402
 import fmt  # noqa: E402
+import kuenstler  # noqa: E402
 import plan  # noqa: E402
 
 A = {"maluma": {"name": "Maluma"}}
@@ -204,7 +207,7 @@ class Ordner(Basis):
         self.addCleanup(t.cleanup)
         self.root = t.name
         os.mkdir(os.path.join(self.root, "data"))
-        for modul in (check, feed, fmt):
+        for modul in (check, feed, fmt, kuenstler):
             p = mock.patch.object(modul, "ROOT", self.root)
             p.start()
             self.addCleanup(p.stop)
@@ -281,6 +284,135 @@ class Kuenstler(Ordner):
                 f = self.kuenstler(foto={**foto, **felder})
                 self.assertEqual(len(f), 1, f)
                 self.assertIn(text, f[0])
+
+
+class NeuerKuenstler(Ordner):
+    """Der Ablauf aus CLAUDE.md mit einem erfundenen Künstler, in einer Kopie der echten Dateien."""
+    ECHT = check.ROOT
+    NEU = {"name": "Zoë & die 7 Prüfsteine", "farbe": "#112233", "status": "Keine Termine gefunden", "text": "Erfunden.",
+           "suchbegriff": "Zoë", "songkick": "https://s.example/zoe", "bandsintown": "https://b.example/zoe",
+           "social": {"instagram": "zoe"}, "offen": {"axs": "Keine Künstlerseite gefunden.", "foto": "Kein freies Foto."},
+           "websuche": {"namen": ["Zoë"], "sprachen": ["de"], "medien": ["laut.de"]},
+           "vorverkauf": {"wege": [{"aktion": "Alarm setzen", "url": "https://e.example/", "quelle": "E"}]},
+           "quellen": [{"name": f"Q{i}", "url": f"https://q{i}.example/", "ergebnis": "Kein Termin."} for i in range(3)]}
+
+    def setUp(self):
+        super().setUp()
+        for name in ("data", "img", ".github"):
+            shutil.copytree(os.path.join(self.ECHT, name), os.path.join(self.root, name), dirs_exist_ok=True)
+        for name in ("index.html", "app.js", "version.json", "README.md", "CLAUDE.md", "manifest.webmanifest"):
+            shutil.copy(os.path.join(self.ECHT, name), self.root)
+        self.daten = json.loads(self.lies("data/kuenstler.json"))
+        self.K = self.daten["kuenstler"]
+
+    def still(self, funktion, *args):
+        with mock.patch("builtins.print"):
+            return funktion(*args)
+
+    def aufnehmen(self, **felder):
+        self.K["zoe"] = {**json.loads(json.dumps(self.NEU)), **felder}
+        self.speichern()
+
+    def speichern(self):
+        self.schreibe("data/kuenstler.json", fmt.kanonisch(self.daten))
+        feed.main()
+
+    def pruefe(self):
+        check.fehler.clear()
+        check.warnungen.clear()
+        self.still(check.main)
+        return check.fehler
+
+    def test_ablauf_von_anfang_bis_ende(self):
+        self.aufnehmen()
+        self.assertEqual({f.split(":")[0] for f in self.pruefe()}, set(kuenstler.STELLEN))
+        self.assertEqual(self.still(kuenstler.main, ["--listen"]), 0)
+        self.assertEqual(self.pruefe(), [])
+        self.assertIn("Zoë &amp; die 7 Prüfsteine in Deutschland", self.lies("index.html"))
+        self.assertIn("Zoë & die 7 Prüfsteine in", json.loads(self.lies("manifest.webmanifest"))["description"])
+        self.assertIn('        - "Zoë & die 7 Prüfsteine"\n    validations:', self.lies(".github/ISSUE_TEMPLATE/quelle.yml"))
+        # und wieder heraus: Nichts bleibt zurück
+        del self.K["zoe"]
+        self.speichern()
+        self.still(kuenstler.main, ["--listen"])
+        self.assertEqual(self.pruefe(), [])
+        for name in kuenstler.STELLEN:
+            with open(os.path.join(self.ECHT, name), encoding="utf-8") as f:
+                self.assertEqual(self.lies(name), f.read())
+
+    def test_jede_luecke_faellt_auf(self):
+        self.aufnehmen()
+        self.still(kuenstler.main, ["--listen"])
+        offen, foto = self.NEU["offen"], self.K["maluma"]["foto"]
+        for felder, bereich, text in (
+                ({"text": " "}, "Angaben", "text fehlt"),
+                ({"status": "", "suchbegriff": ""}, "Angaben", "status, suchbegriff fehlt"),
+                ({"schreibweisen": "Zoe"}, "Angaben", "Liste von Namen"),
+                ({"schreibweisen": ["Paris"]}, "Name in cli/", "falsche Meldungen"),
+                ({"farbe": "#fff"}, "Farbe", "sechsstellige"),
+                ({"farbe": self.K["maluma"]["farbe"]}, "Farbe", "zu ähnlich wie Maluma"),
+                ({"websuche": {"namen": ["Zoë"], "sprachen": ["de"]}}, "Websuche", "medien fehlt"),
+                ({"songkick": ""}, "songkick", "Grund"),
+                ({"bandsintown": ""}, "bandsintown", "Grund"),
+                ({"social": {}}, "instagram", "Grund"),
+                ({"vorverkauf": {"kurz": "x"}}, "vorverkauf", "Grund"),
+                ({"quellen": self.NEU["quellen"][:2]}, "quellen", "weniger als 3"),
+                ({"offen": {"axs": offen["axs"]}}, "foto", "Grund"),
+                ({"offen": {"foto": offen["foto"]}}, "axs", "Grund"),
+                ({"offen": {**offen, "axs": ""}}, "offen", "Grund fehlt"),
+                ({"offen": {**offen, "tidal": "x"}}, "offen", "unbekannte Angabe"),
+                ({"offen": {**offen, "songkick": "x"}}, "offen", "Grund löschen"),
+                ({"offen": "nichts"}, "offen", "Objekt"),
+                ({"foto": foto, "offen": {"axs": "x"}}, "foto", "img/zoe.webp heißen")):
+            with self.subTest(felder):
+                self.aufnehmen(**felder)
+                self.assertTrue(any(f.startswith(f"Künstler zoe, {bereich}: ") and text in f for f in self.pruefe()),
+                                check.fehler)
+
+    def test_name_der_falsche_meldungen_gibt(self):
+        orte = kuenstler.ortsnamen([{"eintraege": [{"name": "Astra Kulturhaus"}]}])
+        for name, text in (("Paris", "Namen „paris“"), ("Astra", "Astra Kulturhaus"), ("Ocean", "Künstler „Danny Ocean“"),
+                           ("Zoë", "")):
+            with self.subTest(name):
+                A = {**self.K, "neu": {**self.NEU, "name": name}}
+                mangel = dict(kuenstler.pruefliste("neu", A, orte))["Name in cli/"]
+                self.assertEqual(len(mangel), bool(text), mangel)
+                self.assertIn(text, "".join(mangel))
+
+    def test_foto_groesse_format_und_lizenz(self):
+        def webp(art, rest):
+            return b"RIFF\0\0\0\0WEBP" + art + b"\0\0\0\0" + rest + bytes(20)
+        pfad = os.path.join(self.root, "img", "zoe.webp")
+        foto = {**self.K["maluma"]["foto"], "datei": "img/zoe.webp"}
+
+        def mangel(inhalt, **felder):
+            with open(pfad, "wb") as f:
+                f.write(inhalt)
+            return dict(kuenstler.pruefliste("zoe", {"zoe": {**self.NEU, "foto": {**foto, **felder}}}))["foto"]
+        n = (319 | 319 << 14).to_bytes(4, "little")
+        for art, rest, ok in ((b"VP8 ", bytes(6) + b"\x40\x01\x40\x01", True), (b"VP8 ", bytes(6) + b"\x40\x01\x41\x01", False),
+                              (b"VP8L", b"\x2f" + n, True), (b"VP8X", bytes(4) + b"\x3f\x01\0\x3f\x01\0", True)):
+            self.assertEqual(not mangel(webp(art, rest)), ok, (art, ok))
+        self.assertIn("320 x 320", mangel(b"\x89PNG")[0])
+        gut = webp(b"VP8L", b"\x2f" + n)
+        for lizenz, ok in (("CC0", True), ("CC BY-SA 3.0 DE", True), ("CC BY-NC 4.0", False), ("CC BY-ND 2.0", False),
+                           ("Alle Rechte vorbehalten", False)):
+            self.assertEqual(not mangel(gut, lizenz=lizenz), ok, lizenz)
+
+    def test_status_passt_zu_den_terminen(self):
+        for felder, n in (({}, 1), ({"datum_iso": ""}, 1), ({"datum_iso": "2026-12-01"}, 0), ({"status": "abg"}, 0),
+                          ({"datum_iso": "2026-12-01", "datum_bis": "2026-12-22"}, 1), ({"kuenstler": "maluma"}, 0)):
+            check.warnungen.clear()
+            check.pruefe_status({"zoe": self.NEU}, {"termine": [termin(**{"kuenstler": "zoe", **felder})]}, "2026-12-21")
+            self.assertEqual(len(check.warnungen), n, felder)
+
+    def test_uebriges_foto_faellt_auf(self):
+        self.schreibe("img/weg.webp", "")
+        self.assertEqual(kuenstler.pruefe_listen(self.K), [("img/weg.webp", "gehört zu keinem Künstler")])
+
+    def test_formular_namen_die_yaml_anders_liest(self):
+        for name, soll in (("A. R. Rahman", "A. R. Rahman"), ("1975", '"1975"'), ("No", '"No"'), ("X: Y", '"X: Y"')):
+            self.assertEqual(kuenstler._yaml(name), soll)
 
 
 class Aenderungen(Basis):

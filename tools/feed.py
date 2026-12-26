@@ -12,14 +12,19 @@ from xml.sax.saxutils import escape
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+def aufzaehlung(namen):
+    """„A, B und C“, auch für die Texte, die tools/kuenstler.py schreibt."""
+    *vorne, letzter = namen
+    return ", ".join(vorne) + " und " + letzter if vorne else letzter
+
+
 def erzeuge():
     """Der Feed als Text; tools/check.py vergleicht ihn mit feed.xml."""
     with open(os.path.join(ROOT, "data", "aenderungen.json"), encoding="utf-8") as f:
         L = json.load(f)
     with open(os.path.join(ROOT, "data", "kuenstler.json"), encoding="utf-8") as f:
         A = json.load(f).get("kuenstler", {})
-    *vorne, letzter = [x["name"] for x in A.values()]
-    namen = ", ".join(vorne) + " und " + letzter if vorne else letzter
+    namen = aufzaehlung([x["name"] for x in A.values()])
     items = []
     for i, c in enumerate(L.get("aenderungen", [])[:50]):
         d = datetime.strptime(c["datum"], "%Y-%m-%d").replace(hour=7, tzinfo=timezone.utc)
