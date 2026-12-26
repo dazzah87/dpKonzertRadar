@@ -202,7 +202,7 @@ Fremde Skills für die Arbeit an der Seite, kein Teil der Seite: `pages.yml` ver
 - **MINOR** (1.0.0 → 1.1.0): neue Funktion, neue Unterseite, neues Datenfeld, das alte Daten weiter versteht.
 - **MAJOR** (1.0.0 → 2.0.0): Änderung, nach der alte Datendateien oder gespeicherte Filter nicht mehr passen.
 - Reine Datenaktualisierungen (tägliche Prüfung, neue Termine) ändern die Versionsnummer **nicht**; sie sind am Commit-Hash und am „Stand“ erkennbar.
-- Vor dem Erhöhen von `version.json`, `__version__` oder `FASSUNG`: `git fetch origin main` und offene PRs ansehen, oft arbeiten mehrere Threads parallel.
+- Vor dem Erhöhen von `version.json` oder `__version__`: `git fetch origin main` und offene PRs ansehen, oft arbeiten mehrere Threads parallel.
 
 **Veröffentlichen:** Settings → Pages → Source „GitHub Actions“. `pages.yml` läuft bei jedem Push auf `main`, führt zuerst alle Prüfungen aus `check.yml` aus (bei Fehlern wird nichts veröffentlicht), kopiert nur die Seitendateien (`index.html`, `app.js`, `data/`, `fonts/`, `icons/`, `img/`, `favicon.ico`, `manifest.webmanifest`, `feed.xml`, `LICENSE`, `.nojekyll`, `version.json`) nach `_site` und lädt sie hoch. Neue Dateien, die die Seite braucht, dort in die Kopierliste aufnehmen. Actions nur mit vollem Commit-Hash; `.github/dependabot.yml` schlägt monatlich Updates als PR vor.
 
