@@ -28,13 +28,14 @@ from urllib.parse import urlencode
 
 import konzertradar_live as live
 
-__version__ = "1.10.0"
+__version__ = "1.10.1"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 VERSIONEN = "https://raw.githubusercontent.com/dazzah87/dpKonzertRadar/main/cli/CHANGELOG.md"
 VERSIONEN_SEITE = "https://github.com/dazzah87/dpKonzertRadar/blob/main/cli/CHANGELOG.md"
 TICKETMASTER = "https://developer.ticketmaster.com/"
 MELDUNG = "https://github.com/dazzah87/dpKonzertRadar/issues/new"  # öffnet nur ein ausgefülltes Formular
+MELDE_PLATZ = 900  # Zeichen für den Melde-Link; eine Nachricht in Discord darf insgesamt 2000 haben
 TIMEOUT = 15
 
 # Status -> (Name, Stufe, Farbe). Muss zu SL in app.js und STATUS in tools/check.py passen.
@@ -361,7 +362,16 @@ def belegte_funde(R):
 def nur_live(R):
     """Live gefundene Konzerte, die noch nicht unter den Terminen der Webseite stehen."""
     bekannt = {s for f in belegte_funde(R) for s in f.schluessel()}
-    return [f for f in R.funde if not bekannt.issuperset(f.schluessel()) and not auftritt_bekannt(R, f)]
+    return [f for f in R.funde if not bekannt.issuperset(f.schluessel()) and not auftritt_bekannt(R, f)
+            and not abgesagt(R, f)]
+
+
+def abgesagt(R, f):
+    """Auf der Webseite schon als abgesagt eingetragen? Viele Hallen zeigen das Konzert dann noch eine Weile."""
+    return any(e.get("status") == "abg" and e["kuenstler"] == f.kuenstler
+               and f.datum <= (e.get("datum_bis") or e.get("datum_iso") or "")
+               and (e.get("datum_iso") or "9") <= (f.bis or f.datum)
+               and (not f.stadt or live.norm(f.stadt) == live.norm(e.get("stadt"))) for e in R.termine)
 
 
 def auftritt_bekannt(R, f):
@@ -651,13 +661,33 @@ def liste(zeilen, hoechstens=12):
 
 
 def melde_link(was, kuenstler, url, zeilen):
-    """Link für die Nachricht: öffnet auf GitHub eine ausgefüllte Meldung an die tägliche Prüfung.
+    """[(Text, Adresse)] für die Nachricht: öffnet auf GitHub eine ausgefüllte Meldung an die tägliche Prüfung.
 
     Das Programm sendet selbst nichts, abschicken muss sie der Besitzer. Meldungen sind öffentlich: Hinein kommt nur,
-    was auf den Seiten der Quellen stand."""
-    notiz = textwrap.shorten(sauber("; ".join(zeilen)), 300, placeholder=" …")
-    return "An die Webseite melden", f"{MELDUNG}?" + urlencode({
-        "template": "quelle.yml", "title": was, "url": url, "kuenstler": kuenstler, "notiz": notiz})
+    was auf den Seiten der Quellen stand. Passen nicht alle Zeilen hinein, steht dabei, wie viele fehlen. Leer, wenn
+    schon die Adresse zu lang ist."""
+    for n in range(len(zeilen), 0, -1):
+        rest = [f"… und {len(zeilen) - n} weitere, bitte auf der Seite nachsehen"] if n < len(zeilen) else []
+        ziel = f"{MELDUNG}?" + urlencode({"template": "quelle.yml", "title": was, "url": url, "kuenstler": kuenstler,
+                                          "notiz": sauber("; ".join(zeilen[:n] + rest))})
+        if len(ziel) <= MELDE_PLATZ:
+            return [("An die Webseite melden", ziel)]
+    return []
+
+
+def melde_fund(name, funde):
+    """Melde-Link für neue Tourdaten eines Künstlers: jedes Datum mit der Adresse, unter der es steht."""
+    gruppen = {}
+    for f in funde:
+        gruppen.setdefault((f.url, f.gelesen), []).append(f)
+    haupt, zeilen = funde[0].url, []
+    for (url, gelesen), L in gruppen.items():
+        teil = [f"{wann({'datum_iso': f.datum, 'datum_bis': f.bis})}: {f.stadt or 'Ort unbekannt'}"
+                + (" (Jahr geschätzt)" if f.geschaetzt else "" if f.sicher else " (bitte prüfen)") for f in L]
+        if gelesen or url != haupt:
+            teil[0] = f"Auf {gelesen or url} steht {teil[0]}"
+        zeilen += teil
+    return melde_link(f"Fund: {name}, {funde[0].stadt or 'Ort unbekannt'}", name, haupt, zeilen)
 
 
 def altes_konzert(f, gesehen):
@@ -744,8 +774,9 @@ def melde_ausfaelle(cfg, status):
     if neu:
         # Fällt die Webseite oder der Schlüssel für Ticketmaster aus, kann die tägliche Prüfung nichts tun
         L = [(url, a) for url, a in status["quellen"].items() if a in neu and url not in (SEITE, TICKETMASTER)]
-        links = [melde_link(f"Ausfall: {L[0][1]['name']}" + (f" und {len(L) - 1} weitere" if L[1:] else ""), "allgemein",
-                            L[0][0], [f"{a['name']}: {a['grund']}" for _, a in L])] if L else []
+        links = melde_link(f"Ausfall: {L[0][1]['name']}" + (f" und {len(L) - 1} weitere" if L[1:] else ""), "allgemein",
+                           L[0][0], [textwrap.shorten(f"{a['name']}: {a['grund']}", 200, placeholder=" …")
+                                     + (f" ({url})" if i else "") for i, (url, a) in enumerate(L)]) if L else []
         sende(cfg, "Eine Quelle liefert nichts mehr" if len(neu) == 1 else f"{len(neu)} Quellen liefern nichts mehr",
               liste([f"{a['name']}: {a['grund']}" for a in neu])
               + "\nNeue Konzerte von dort kann ich gerade übersehen.", links=links)
@@ -768,11 +799,11 @@ def melde_absagen(R, cfg, status):
         L = list(neu.values())
         hinweise = dict.fromkeys(textwrap.shorten(sauber(e["hinweis"]), 300, placeholder=" …")
                                  for e in L if e.get("hinweis"))
-        b = R.quellen(L[0])[0]
         try:
+            # Welcher Beleg die Absage nennt, steht nicht in den Daten; der erste ist oft noch die alte Tourseite
             sende(cfg, f"Abgesagt: {R.name(k)}",
                   "\n".join([liste([f"{wann(e)}: {e.get('stadt')}, {halle(e)}" for e in L]), *list(hinweise)[:3],
-                             f"Quelle: {b.get('name') or 'Webseite'}"]), SEITE if b.get("link") is False else b["url"])
+                             "Die Quellen stehen auf der Webseite."]), SEITE)
         except Fehler as e:  # die übrigen trotzdem versuchen, diese holt der nächste Lauf nach
             fehler = e
             continue
@@ -1048,8 +1079,7 @@ def cmd_wache(args):
                 quellen = ", ".join(dict.fromkeys(f.quelle for f in L))
                 # Was schon auf der Webseite steht, braucht keine Meldung dorthin
                 M = [f for f in L if f in live_funde]
-                links = [melde_link(f"Fund: {R.name(k)}, {M[0].stadt or 'Ort unbekannt'}", R.name(k), M[0].url,
-                                    [f"{fund_zeile(f)}, Quelle: {f.quelle}" for f in M])] if M else []
+                links = melde_fund(R.name(k), M) if M else []
                 try:
                     sende(cfg, f"{titel}: {R.name(k)}", liste([fund_zeile(f) for f in L]) + f"\nQuelle: {quellen}",
                           L[0].url, links)

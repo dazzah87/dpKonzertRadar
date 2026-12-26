@@ -2,6 +2,14 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst. In Discord steht von jedem Punkt nur der erste Satz, dazu ein Link hierher. Das Wichtigste gehört also in den ersten Satz und nach oben.
 
+## 1.10.1
+
+- Eine neue Tour mit vielen Terminen oder langen Adressen kommt sicher in Discord an. Bisher konnte der lange Link „An die Webseite melden“ die Nachricht verdrängen oder blockieren.
+- Die Meldung an die Webseite nennt jedes Datum mit der Seite, auf der es steht. Passen nicht alle hinein, steht dabei, wie viele fehlen.
+- Ein Konzert, das auf der Webseite schon abgesagt ist, wird nicht mehr als neues Tourdatum gemeldet.
+- Die Nachricht über eine Absage verlinkt die Webseite statt der alten Tourseite.
+- Orte wie „Paris, La Défense Arena“ und „Manchester, Co-op Live“ werden erkannt.
+
 ## 1.10.0
 
 - Unter neuen Tourdaten und ausgefallenen Quellen steht jetzt der Link „An die Webseite melden“. Er öffnet eine ausgefüllte Meldung auf GitHub, die du nur noch abschickst; die tägliche Prüfung kümmert sich darum. Bei Tourdaten, die schon auf der Webseite stehen, fehlt er.

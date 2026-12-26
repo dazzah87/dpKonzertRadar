@@ -568,6 +568,17 @@ class Auswerten(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.funde("<p>Loading</p>", portal=False, tour="maluma")
 
+    def test_orte_neben_hallen_und_kuerzeln(self):
+        def orte(text):
+            return [o[2] for o in live.orte_im_text(live.norm(text))]
+        for text in ("Paris, La Défense Arena", "Manchester - Co-op Live", "Berlin, im Tempodrom", "Köln, DE",
+                     "London, Newham", "Bratislava, SK", "Valletta, MT", "Berlin – ab 20 Uhr",
+                     "Hamburg, in der Barclays Arena"):
+            self.assertEqual(len(orte(text)), 1, text)
+        for text in ("Birmingham, AL", "Paris, TX", "London, ON", "Manchester, NH", "Valencia, Venezuela",
+                     "Newcastle, AU", "Rochester – London, New York"):
+            self.assertEqual(orte(text), [], text)
+
     def test_tourliste_nur_mit_kennzeichen(self):
         class R:
             kuenstler = {"maluma": {"quellen": [{"name": "Tour", "url": "https://m.de/tour", "tourliste": True},
@@ -1429,8 +1440,49 @@ class Rueckweg(MitPush):
             self.assertEqual(self.lauf([weg], "wache")[0], 0)
         self.assertEqual([g[1] for g in self.gesendet[1:]], ["Abgesagt: Maluma"])
         self.assertEqual(self.gesendet[1][2], "Do 1.7.2027: Berlin, Uber Arena\nGeld kommt automatisch zurück.\n"
-                                              "Quelle: Live Nation")
-        self.assertEqual(self.gesendet[1][3], "https://lv.de/")
+                                              "Die Quellen stehen auf der Webseite.")
+        self.assertEqual(self.gesendet[1][3], kr.SEITE)
+
+    def test_abgesagtes_ist_kein_neues_tourdatum(self):
+        self.lauf([], "wache")
+        self.tag(2)
+        self.seiten[HALLE["url"]] = "<li>Maluma 01.07.2027</li><li>Maluma 03.07.2027</li>"
+        self.lauf([termin(status="abg")], "wache")
+        self.assertEqual([g[1] for g in self.gesendet[1:]], ["Neues Tourdatum: Maluma", "Abgesagt: Maluma"])
+        self.assertIn("3.7.2027", self.gesendet[1][2])
+        self.assertNotIn("1.7.2027", self.formular(self.gesendet[1])["notiz"])
+
+    def fund(self, tag=1, stadt="Berlin", url="https://a.de/", **felder):
+        return live.Fund("maluma", f"2027-07-{tag:02}", stadt, "Deutschland", "", "Q", url, **felder)
+
+    def notiz(self, funde):
+        return self.formular((None,) * 4 + (kr.melde_fund("Maluma", funde),))["notiz"]
+
+    def test_melde_link_nennt_alle_termine_einer_tour(self):
+        notiz = self.notiz([self.fund(i, "Frankfurt") for i in range(1, 13)])
+        self.assertEqual(notiz.count("Frankfurt"), 12)
+
+    def test_melde_link_sagt_was_fehlt(self):
+        notiz = self.notiz([self.fund(i % 28 + 1, "Saarbrücken") for i in range(50)])
+        self.assertIn(f"und {50 - notiz.count('Saarbrücken')} weitere", notiz)
+
+    def test_melde_link_nennt_jede_adresse(self):
+        notiz = self.notiz([self.fund(), self.fund(2, "Paris", "https://b.fr/"),
+                            self.fund(3, "Köln", gelesen="https://a.de/liste?page=2")])
+        self.assertIn("Auf https://b.fr/ steht Fr 2.7.2027: Paris", notiz)
+        self.assertIn("Auf https://a.de/liste?page=2 steht Sa 3.7.2027: Köln", notiz)
+        self.assertEqual(kr.melde_fund("Maluma", [self.fund(url="https://a.de/" + "%CE%B1" * 80)]), [])
+
+    def test_fund_merkt_sich_die_gelesene_adresse(self):
+        self.lauf([], "wache")
+        self.tag(2)
+        self.portale = [{"kategorie": "Hallen", "art": "halle", "eintraege": [
+            {**HALLE, "daten": HALLE["url"] + "liste"}]}]
+        self.seiten[HALLE["url"] + "liste"] = "<li>Maluma 01.08.2027</li>"
+        self.lauf([], "wache")
+        f = self.formular(self.gesendet[1])
+        self.assertEqual(f["url"], HALLE["url"])
+        self.assertIn(f"Auf {HALLE['url']}liste steht", f["notiz"])
 
     def test_alte_absage_ist_keine_nachricht(self):
         weg = [termin(status="abg")]
@@ -1716,6 +1768,15 @@ class Discord(unittest.TestCase):
         with mock.patch.object(live, "_oeffner") as o:
             live.push("https://discord.com/api/webhooks/1/a", "T", "x", links=[("Melden", ziel)])
         self.assertTrue(json.loads(o.open.call_args[0][0].data)["content"].endswith(f"\n[Melden](<{ziel}>)"))
+
+    def test_langer_link_verdraengt_den_text_nicht(self):
+        with mock.patch.object(live, "_oeffner") as o:
+            live.push("https://discord.com/api/webhooks/1/a", "T", "x" * 900, "https://a.de/",
+                      [("Melden", "https://a.de/?x=" + "b" * 2100)])
+        text = json.loads(o.open.call_args[0][0].data)["content"]
+        self.assertLessEqual(len(text), 2000)
+        self.assertIn("x" * 900, text)
+        self.assertTrue(text.endswith("<https://a.de/>"))
 
     def test_links_bleiben_ganz(self):
         with mock.patch.object(live, "_oeffner") as o:
