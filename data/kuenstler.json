@@ -500,6 +500,13 @@
      "ergebnis": "Keine eigene Künstlerseite gefunden; nur vergangene Konzerte in den USA, nichts in Europa",
      "treffer": false,
      "versucht": "2026-12-26"
+    },
+    {
+     "name": "RBK Fusion (Veranstalter Berlin 2026)",
+     "url": "https://rbk-fusion.de/artists/danny-ocean/",
+     "ergebnis": "Die Künstlerseite des Veranstalters nennt keine Termine; das Konzert in Berlin am 08.02.2026 ist vorbei.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     }
    ],
    "vorverkauf": {
@@ -837,6 +844,13 @@
      "ergebnis": "Im Spielplan der früheren Wembley Arena (Tickets über AXS) stand kein Termin von Pritam.",
      "treffer": false,
      "geprueft": "2026-12-20"
+    },
+    {
+     "name": "Ticketmaster, Künstlerseite",
+     "url": "https://www.ticketmaster.com/pritam-chakraborty-tickets/artist/2457883",
+     "ergebnis": "„We're sorry, but we couldn't find any upcoming concerts.“",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     }
    ],
    "foto": {
@@ -887,6 +901,27 @@
      "ergebnis": "Die Künstlerseite bei Songkick zeigt 0 kommende Termine.",
      "treffer": false,
      "geprueft": "2026-12-20"
+    },
+    {
+     "name": "Hypebot (Bandsintown-Daten)",
+     "url": "https://concerts.hypebot.com/artist/h/67444-himesh-reshammiya",
+     "ergebnis": "Nur Abu Dhabi am 22. und 23.01.2027 und Guwahati (Indien) am 06.02.2027, nichts in Europa.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
+    },
+    {
+     "name": "Platinumlist",
+     "url": "https://platinumlist.net/artist/1000/himesh-reshammiya",
+     "ergebnis": "Nur die IIFA-Preisverleihungen in Abu Dhabi am 22. und 23. Januar, nichts in Europa.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
+    },
+    {
+     "name": "eventfaqs, 11.11.2025",
+     "url": "https://in.eventfaqs.com/2025/11/11/himesh-reshammiya-extends-record-breaking-capmania-tour-to-four-more-cities/",
+     "ergebnis": "Artikel vom 11.11.2025 zur Capmania-Tour von Saregama Live, nur Städte in Indien, alle Termine vorbei.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     }
    ],
    "foto": {
@@ -972,6 +1007,13 @@
      "ergebnis": "Kein Termin von A. R. Rahman im Spielplan.",
      "treffer": false,
      "geprueft": "2026-12-20"
+    },
+    {
+     "name": "AXS, Künstlerseite",
+     "url": "https://www.axs.com/artists/1100696/a-r-rahman-tickets",
+     "ergebnis": "Termine von Januar bis Mai 2027 nur in den USA, keiner in Europa.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     }
    ],
    "vorverkauf": {
@@ -1015,7 +1057,8 @@
      "A. R. Rahman",
      "AR Rahman"
     ]
-   }
+   },
+   "axs": "https://www.axs.com/artists/1100696/a-r-rahman-tickets"
   },
   "kendrick": {
    "name": "Kendrick Lamar",
@@ -1053,6 +1096,27 @@
      "ergebnis": "UK-Presale 2025 über O2 Priority und Live Nation; vorbei.",
      "treffer": false,
      "geprueft": "2026-12-20"
+    },
+    {
+     "name": "AXS, Künstlerseite",
+     "url": "https://www.axs.com/artists/112850/kendrick-lamar-tickets",
+     "ergebnis": "„Sorry, there are currently no events for Kendrick Lamar.“",
+     "treffer": false,
+     "geprueft": "2026-12-26"
+    },
+    {
+     "name": "Festivalhopper",
+     "url": "https://www.festivalhopper.de/bands/karten/kendrick-lamar.php",
+     "ergebnis": "„Aktuell sind uns keine Kendrick Lamar Konzerte bekannt.“ Die Seite führt Festivals und Touren.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
+    },
+    {
+     "name": "Festivals United",
+     "url": "https://www.festivalsunited.com/artists/kendrick-lamar",
+     "ergebnis": "Keine bevorstehenden Festivals oder Tourdaten für Kendrick Lamar bekannt.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     }
    ],
    "vorverkauf": {
@@ -1094,7 +1158,9 @@
     "namen": [
      "Kendrick Lamar"
     ]
-   }
+   },
+   "axs": "https://www.axs.com/artists/112850/kendrick-lamar-tickets",
+   "bandsintown": "https://www.bandsintown.com/a/538746"
   },
   "chefket": {
    "name": "Chefket",
@@ -1125,6 +1191,20 @@
      "ergebnis": "Aktuell keine Termine im Vorverkauf; Ticketalarm möglich.",
      "treffer": false,
      "geprueft": "2026-12-20"
+    },
+    {
+     "name": "Festivalhopper",
+     "url": "https://www.festivalhopper.de/bands/karten/chefket.php",
+     "ergebnis": "„Aktuell sind uns keine Chefket Konzerte bekannt.“ Die Seite führt Festivals und Touren.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
+    },
+    {
+     "name": "Festivals United",
+     "url": "https://www.festivalsunited.com/artists/chefket",
+     "ergebnis": "Keine bevorstehenden Festivals oder Tourdaten für Chefket bekannt.",
+     "treffer": false,
+     "geprueft": "2026-12-26"
     }
    ],
    "vorverkauf": {
@@ -1165,7 +1245,8 @@
     "namen": [
      "Chefket"
     ]
-   }
+   },
+   "bandsintown": "https://www.bandsintown.com/a/466831-chefket"
   }
  }
 }

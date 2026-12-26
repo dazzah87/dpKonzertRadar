@@ -247,6 +247,19 @@
      "notiz": "Konzerte in Freiburg und Umgebung",
      "geprueft": "2026-12-22",
      "ergebnis": "Im Programm stand kein Termin der Künstler."
+    },
+    {
+     "name": "RBK Fusion",
+     "url": "https://rbk-fusion.de/on-tour/",
+     "notiz": "Berlin, Veranstalter des Konzerts von Danny Ocean 2026",
+     "geprueft": "2026-12-26",
+     "ergebnis": "77 Konzerte bis November 2027, keiner der Künstler dabei."
+    },
+    {
+     "name": "Skyra Events",
+     "url": "https://skyra.events/events/",
+     "notiz": "Bollywood-Konzerte in Deutschland",
+     "versucht": "2026-12-26"
     }
    ]
   },
