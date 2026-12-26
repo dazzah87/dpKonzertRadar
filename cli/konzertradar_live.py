@@ -8,6 +8,7 @@ Was nicht geprüft wurde, steht mit Grund im Ergebnis. Nur Standardbibliothek, b
 """
 import bisect
 import contextlib
+import functools
 import json
 import re
 import sys
@@ -34,7 +35,7 @@ TIMEOUT = 20  # Sekunden ohne ein einziges Datenpaket
 GESAMT = 60  # Sekunden für den Inhalt einer Seite, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 19  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 20  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 TM_FRIST = 3 * 60  # Sekunden für Ticketmaster danach, eigene Zeit, damit langsame Hallen sie nicht aufbrauchen
@@ -215,9 +216,26 @@ def saubere_url(url, ersatz):
     return url if url.startswith("https://") and len(url) <= 500 else ersatz
 
 
+_AUCH = {"ä": "ae", "ö": "oe", "ü": "ue", "ø": "oe", "æ": "ae", "å": "aa"}  # „Die Ärzte“ -> „DIE AERZTE“
+
+
+def _buchstabe(c):
+    """Regex für ein Zeichen des Namens. Viele Hallen lassen Akzente weg: „Rosalía“ steht dort als „ROSALIA“."""
+    formen = dict.fromkeys((c, _glatt(c), _AUCH.get(c, c)))
+    return "(?:" + "|".join(map(re.escape, formen)) + ")" if len(formen) > 1 else re.escape(c)
+
+
+def schreibweisen(name):
+    """Ein Künstler heißt in `namen` so, wie er heißt, oder hat dort mehrere Schreibweisen (Tupel)."""
+    return (name,) if isinstance(name, str) else tuple(name)
+
+
+@functools.lru_cache(maxsize=None)
 def muster(name):
     """Regex für den Namen als ganzes Wort im normalisierten Text, auch „A.R. Rahman“ oder „AR Rahman“."""
-    return re.compile(r"(?<!\w)" + r"[\s.-]*".join(map(re.escape, re.split(r"[\s.]+", norm(name)))) + r"(?!\w)")
+    formen = (r"[\s.-]*".join("".join(map(_buchstabe, teil)) for teil in re.split(r"[\s.-]+", norm(s)))
+              for s in schreibweisen(name))
+    return re.compile(rf"(?<!\w)(?:{'|'.join(formen)})(?!\w)")
 
 
 # „Abba, bekannt durch ’Titel’ (feat. X)“ ist kein Konzert von X, „Abba (feat. X)“ schon
@@ -1273,19 +1291,20 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep, ende=float("
     Lehnt der Server eine Adresse ab, gilt die Pause für alle seine Adressen. Nach `ende` (time.monotonic) beginnt kein
     Abruf mehr; was fehlt, holt der nächste Lauf nach."""
     raus, cache, warten = {}, {}, 0
+    wer = sorted("|".join((k, *schreibweisen(name))) for k, name in namen.items())  # neuer Name: alles neu lesen
     pause = max((a for a in (alt.get(q["url"]) or {} for q in quellen) if a.get("pause_bis", "") > jetzt.isoformat()),
                 key=lambda a: a["pause_bis"], default=None)
     for q in quellen:
         a = alt.get(q["url"]) or {}
         # Auch diese Angaben stecken im Ergebnis: Ein neues Festivaldatum muss wirken, obwohl die Seite gleich blieb
         angaben = [q.get(f) or "" for f in ("daten", "stadt", "land", "datum", "bis", "tour")]
-        gleich = (a.get("kuenstler") == sorted(namen) and a.get("fassung") == FASSUNG
+        gleich = (a.get("kuenstler") == wer and a.get("fassung") == FASSUNG
                   and a.get("angaben") == angaben)
         if a.get("pause_bis", "") > jetzt.isoformat() or (
                 gleich and jetzt - datetime.fromisoformat(a["zeit"]) < MIN_ALTER):
             raus[q["url"]] = a
             continue
-        n = {"zeit": jetzt.isoformat(), "kuenstler": sorted(namen), "ok": False, "text": "", "funde": [],
+        n = {"zeit": jetzt.isoformat(), "kuenstler": wer, "ok": False, "text": "", "funde": [],
              "hinweise": [], "termine": 0, "fassung": FASSUNG, "angaben": angaben}
         if pause:
             raus[q["url"]] = {**n, "text": pause["text"], "pause_bis": pause["pause_bis"]}

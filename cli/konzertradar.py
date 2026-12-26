@@ -28,7 +28,7 @@ from urllib.parse import urlencode
 
 import konzertradar_live as live
 
-__version__ = "1.10.2"
+__version__ = "1.11.0"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 VERSIONEN = "https://raw.githubusercontent.com/dazzah87/dpKonzertRadar/main/cli/CHANGELOG.md"
@@ -148,6 +148,10 @@ class Radar:
 
     def name(self, k):
         return self.kuenstler.get(k, {}).get("name") or k
+
+    def schreibweisen(self, k):
+        """Der Name und alle weiteren Schreibweisen aus kuenstler.json, unter denen Hallen ihn führen."""
+        return (self.name(k), *(self.kuenstler.get(k, {}).get("schreibweisen") or ()))
 
     def quellen(self, e):
         alle = [self.belege.get(k) for k in e.get("belege") or []]
@@ -297,10 +301,9 @@ def pruefe_live(R, cfg, status):
             print(f"\rPrüfe Quellen: {fertig} von {alle}", end="" if fertig < alle else "\n", file=sys.stderr,
                   flush=True)
 
-    namen = {k: R.name(k) for k in R.kuenstler}
     quellen = live.quellenliste(R, _lies(R.quelle, "portale.json"))
     jetzt = live.utc_jetzt()
-    status["abruf"] = live.pruefe(quellen, namen, status.get("abruf") or {}, jetzt, melde)
+    status["abruf"] = live.pruefe(quellen, {k: R.schreibweisen(k) for k in R.kuenstler}, status.get("abruf") or {}, jetzt, melde)
     bericht = []
     for q in quellen:
         a = status["abruf"].get(q["url"]) or {}
@@ -314,7 +317,7 @@ def pruefe_live(R, cfg, status):
     if cfg["ticketmaster_key"]:
         b = {"name": "Ticketmaster (offizielle Schnittstelle)", "url": TICKETMASTER,
              "zustand": "geprüft", "grund": "", "immer": True}
-        tm, probleme, gekuerzt = live.ticketmaster(namen, cfg["ticketmaster_key"], jetzt)
+        tm, probleme, gekuerzt = live.ticketmaster({k: R.name(k) for k in R.kuenstler}, cfg["ticketmaster_key"], jetzt)
         R.funde += tm
         if probleme:
             b.update(zustand="fehlgeschlagen",

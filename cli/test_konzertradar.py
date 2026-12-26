@@ -190,6 +190,18 @@ class Auswerten(unittest.TestCase):
     def funde(self, html, **q):
         return live.auswerten(html, self.NAMEN, {**self.Q, **q}, JETZT.date())[:2]
 
+    def test_namen_ohne_akzente_und_in_anderen_schreibweisen(self):
+        for name, texte in (
+                ("Rosalía", ("Rosalía", "ROSALÍA", "ROSALIA", "Rosali\u0301a")), ("Die Ärzte", ("DIE AERZTE", "Die Arzte")),
+                ("Jay-Z", ("JAY Z", "Jay-Z", "JayZ")), ("MØ", ("MO", "MØ", "Moe")),
+                ("A. R. Rahman", ("AR Rahman", "A.R. RAHMAN", "A R Rahman")), ("Anderson .Paak", ("Anderson Paak",)),
+                (("Guitarricadelafuente", "Guitarrica de la Fuente"), ("Guitarricadelafuente", "GUITARRICA DE LA FUENTE"))):
+            for t in texte:
+                funde, *_ = live.auswerten(f"<li>12.07.2027 {t}</li>", {"x": name}, self.Q, JETZT.date())
+                self.assertEqual([f.datum for f in funde], ["2027-07-12"], (name, t))
+        for name, t in (("Rosalía", "Rosaliana"), ("Rosalía", "Rosalie"), ("Jay-Z", "Jay Zed")):
+            self.assertFalse(live.nennt(name, live.norm(t)), (name, t))
+
     def test_strukturierte_daten(self):
         (f,), _ = self.funde(ld())
         self.assertEqual((f.kuenstler, f.datum, f.stadt, f.land, f.sicher),
@@ -860,6 +872,13 @@ class Abrufen(Basis):
         self.seiten[HALLE["url"]] = (304, {}, "")
         self.jetzt = datetime(2027, 5, 2)
         self.assertIn("Köln", self.lauf([])[1])
+
+    def test_neue_schreibweise_holt_seite_neu(self):
+        """Sonst bliebe der Fund bis zu sieben Tage aus, solange sich die Seite selbst nicht ändert."""
+        self.seiten[HALLE["url"]] = (200, {"ETag": "a"}, "<li>12.07.2027 Juan Luis Londoño</li>")
+        self.assertNotIn("Halle X", self.lauf([])[1])
+        with mock.patch.dict(K["kuenstler"]["maluma"], {"schreibweisen": ["Juan Luis Londoño"]}):
+            self.assertIn("Halle X", self.lauf([])[1])
 
     def test_neue_auswertung_holt_seite_neu(self):
         self.seiten[HALLE["url"]] = (200, {"ETag": "a"}, "leer")
