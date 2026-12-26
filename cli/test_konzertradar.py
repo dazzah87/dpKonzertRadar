@@ -775,6 +775,30 @@ class Abrufen(Basis):
         self.assertEqual(self.lies('<div data-max_pages="3"><p>1.8.2027 Maluma</p></div>')[0], ["2027-08-01"])
         self.assertEqual([x for x in self.abrufe if "halle" in x and "robots" not in x], [HALLE["url"]])
 
+    def test_naechste_seite_fehlt(self):
+        abba = "<p>1.8.2027 Abba</p>"
+        kopf = '<link rel="next" href="/programm/2" />'
+        # Nur im unsichtbaren Kopf genannt: Es gibt keine. Kann der Besucher sie anklicken, fehlt etwas
+        self.assertEqual(self.lies(kopf + abba)[2], "")
+        for sichtbar in (self.ZWEI, kopf + '<a href="/programm/2">weiter</a>', '<div data-next-page="/programm/2"></div>'):
+            self.assertEqual(self.lies(sichtbar + abba)[2], "nur die erste Seite gelesen (HTTP 404)", sichtbar)
+
+    def test_falscher_link_auf_die_naechste_seite(self):
+        self.seiten[HALLE["url"] + "/seite/2/"] = "<p>9.7.2028 Maluma</p>"
+        weiter = '<a rel="next" href="/programm/liste/seite/2/">x</a><p>1.8.2027 Abba</p>'
+        self.assertEqual(self.lies(weiter), (["2028-07-09"], [False], ""))
+
+    def test_datum_nur_im_attribut(self):
+        seite = ('<article><a href="/e/1"><div data-date="2027-07-09T18:00:00Z"><span></span></div><h3>%s</h3></a></article>'
+                 '<article><a href="/e/2"><div data-date="2027-08-01T18:00:00Z"><span></span></div><h3>%s</h3></a></article>')
+        self.assertEqual(self.lies(seite % ("Maluma", "Abba"))[0], ["2027-07-09"])
+        self.assertEqual(self.lies(seite % ("Abba", "Maluma"))[0], ["2027-08-01"])
+        # Daten alter Meldungen und strukturierte Daten ohne Termine stören nicht
+        alt = '<script type="application/ld+json">{"@type": "WebPage"}</script><p>Rückblick 9.4.2027</p>'
+        self.assertEqual(self.lies(alt + seite % ("Maluma", "Abba"))[0], ["2027-07-09"])
+        # Steht schon ein kommendes Datum im Text, zählt nur das
+        self.assertEqual(self.lies(seite % ("Queen", "Abba") + "<p>3.9.2027 Maluma</p>")[0], ["2027-09-03"])
+
     def test_leere_seiten_beenden_das_lesen(self):
         for i in range(2, 9):
             self.seiten[HALLE["url"] + f"/{i}"] = f'<a rel="next" href="/programm/{i + 1}">x</a><p>Rückblick {i}</p>'
@@ -1195,13 +1219,13 @@ class Wache(MitPush):
 
     def test_discord_aussetzer_wird_sofort_wiederholt(self):
         self.lauf([], "wache")
-        for code, warten, versuche, ergebnis in ((503, "", 3, 0), (429, "12", 3, 0), (404, "", 1, 1)):
+        for code, warten, versuche, ergebnis in ((503, "", 4, 0), (429, "12", 4, 0), (404, "", 1, 1)):
             with self.subTest(code):
                 kopf = Message()
                 if warten:
                     kopf["Retry-After"] = warten
                 aus = HTTPError("https://discord.com/", code, "x", kopf, None)
-                with mock.patch.object(live, "push", side_effect=[aus, aus, None]) as push, \
+                with mock.patch.object(live, "push", side_effect=[aus, aus, None, None]) as push, \
                         mock.patch.object(kr.time, "sleep") as schlaf:
                     self.assertEqual(self.aufruf("push-test")[0], ergebnis)
                 self.assertEqual(push.call_count, versuche)
@@ -1430,6 +1454,18 @@ class Rueckweg(MitPush):
         self.lauf([], "wache", stand="2027-04-20")
         self.assertIn("Webseite: zuletzt", self.gesendet[1][2])
         self.assertFalse(self.gesendet[1][4])
+
+    def test_beispiele_sind_als_test_erkennbar(self):
+        self.assertEqual(self.aufruf("push-test")[0], 0)
+        (_, fund, text, _, links), (_, absage, _, _, ohne) = self.gesendet
+        self.assertEqual((fund, absage), ("TEST, Neues Tourdatum: Beispielkünstler", "TEST, Abgesagt: Beispielkünstler"))
+        self.assertTrue(all("kein echtes Konzert" in x[2] for x in self.gesendet))
+        self.assertIn("Beispielhalle", text)
+        ((name, ziel),) = links
+        self.assertEqual((name, len(ohne)), ("An die Webseite melden", 0))
+        self.assertIn("title=Test%3A+bitte+nicht+abschicken", ziel)
+        self.assertNotIn("Fund", ziel)
+        self.assertFalse(os.path.exists(kr.status_pfad()))
 
     def test_absage_einmal(self):
         self.lauf([termin()], "wache")

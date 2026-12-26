@@ -2,6 +2,13 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst. In Discord steht von jedem Punkt nur der erste Satz, dazu ein Link hierher. Das Wichtigste gehört also in den ersten Satz und nach oben.
 
+## 1.10.2
+
+- „sudo konzertradar push-test“ schickt jetzt zwei Beispiele: ein neues Tourdatum mit dem Link „An die Webseite melden“ und eine Absage. Beide sind klar als Test markiert.
+- TivoliVredenburg Utrecht, Ancienne Belgique Brüssel und das FZW Dortmund werden ganz gelesen. Bisher fehlten dort die spätesten Konzerte.
+- Die Termine im Tottenham Hotspur Stadium London werden erkannt.
+- Der Mojo Club Hamburg steht nicht mehr fälschlich unter „Nur zum Teil gelesen“.
+
 ## 1.10.1
 
 - Eine neue Tour mit vielen Terminen oder langen Adressen kommt sicher in Discord an. Bisher konnte der lange Link „An die Webseite melden“ die Nachricht verdrängen oder blockieren.

@@ -28,7 +28,7 @@ from urllib.parse import urlencode
 
 import konzertradar_live as live
 
-__version__ = "1.10.1"
+__version__ = "1.10.2"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 VERSIONEN = "https://raw.githubusercontent.com/dazzah87/dpKonzertRadar/main/cli/CHANGELOG.md"
@@ -784,6 +784,21 @@ def melde_ausfaelle(cfg, status):
             a["gemeldet"] = True
 
 
+def fund_nachricht(name, funde):
+    """(Titel, Text) für neue Tourdaten eines Künstlers."""
+    titel = "Neues Tourdatum" if len(funde) == 1 else f"{len(funde)} neue Tourdaten"
+    quellen = ", ".join(dict.fromkeys(f.quelle for f in funde))
+    return f"{titel}: {name}", liste([fund_zeile(f) for f in funde]) + f"\nQuelle: {quellen}"
+
+
+def absage_nachricht(name, termine):
+    """(Titel, Text) für abgesagte Termine eines Künstlers."""
+    hinweise = dict.fromkeys(textwrap.shorten(sauber(e["hinweis"]), 300, placeholder=" …")
+                             for e in termine if e.get("hinweis"))
+    return f"Abgesagt: {name}", "\n".join([liste([f"{wann(e)}: {e.get('stadt')}, {halle(e)}" for e in termine]),
+                                           *list(hinweise)[:3], "Die Quellen stehen auf der Webseite."])
+
+
 def melde_absagen(R, cfg, status):
     """Absagen, die die tägliche Prüfung auf der Webseite eingetragen hat, einmal je Termin und eine Nachricht je Künstler."""
     abgesagt = {f"{e['kuenstler']}|{e.get('datum_iso') or ''}|{live.norm(e.get('stadt'))}": e
@@ -796,14 +811,9 @@ def melde_absagen(R, cfg, status):
         if s not in status["abgesagt"]:
             gruppen.setdefault(e["kuenstler"], {})[s] = e
     for k, neu in gruppen.items():
-        L = list(neu.values())
-        hinweise = dict.fromkeys(textwrap.shorten(sauber(e["hinweis"]), 300, placeholder=" …")
-                                 for e in L if e.get("hinweis"))
         try:
             # Welcher Beleg die Absage nennt, steht nicht in den Daten; der erste ist oft noch die alte Tourseite
-            sende(cfg, f"Abgesagt: {R.name(k)}",
-                  "\n".join([liste([f"{wann(e)}: {e.get('stadt')}, {halle(e)}" for e in L]), *list(hinweise)[:3],
-                             "Die Quellen stehen auf der Webseite."]), SEITE)
+            sende(cfg, *absage_nachricht(R.name(k), list(neu.values())), SEITE)
         except Fehler as e:  # die übrigen trotzdem versuchen, diese holt der nächste Lauf nach
             fehler = e
             continue
@@ -1075,14 +1085,11 @@ def cmd_wache(args):
             fehler = None
             for k in dict.fromkeys(f.kuenstler for f in neu):
                 L = [f for f in neu if f.kuenstler == k]
-                titel = "Neues Tourdatum" if len(L) == 1 else f"{len(L)} neue Tourdaten"
-                quellen = ", ".join(dict.fromkeys(f.quelle for f in L))
                 # Was schon auf der Webseite steht, braucht keine Meldung dorthin
                 M = [f for f in L if f in live_funde]
                 links = melde_fund(R.name(k), M) if M else []
                 try:
-                    sende(cfg, f"{titel}: {R.name(k)}", liste([fund_zeile(f) for f in L]) + f"\nQuelle: {quellen}",
-                          L[0].url, links)
+                    sende(cfg, *fund_nachricht(R.name(k), L), L[0].url, links)
                 except Fehler as e:
                     fehler = e
                     continue
@@ -1125,8 +1132,17 @@ def cmd_einrichten(args):
 
 
 def cmd_push_test(args):
-    sende(lies_config_push(), "Konzert-Radar", "Test: Push-Nachrichten kommen an.", SEITE)
-    return "Testnachricht verschickt."
+    """Beispiele für ein neues Tourdatum und eine Absage, gebaut wie die echten Nachrichten. Merkt sich nichts."""
+    cfg, d = lies_config_push(), (jetzt_berlin() + timedelta(days=100)).date().isoformat()
+    f = live.Fund("", d, "Berlin", "Deutschland", "Beispielhalle", "Beispielquelle", SEITE)
+    e = {"datum_iso": d, "stadt": "Berlin", "halle": "Beispielhalle",
+         "hinweis": "Hier steht, wie es mit der Erstattung läuft, wenn das bekannt ist."}
+    # Der Titel beginnt nicht mit „Fund:“: Auch versehentlich abgeschickt hält ihn die tägliche Prüfung nicht für echt
+    links = melde_link("Test: bitte nicht abschicken", "allgemein", SEITE, [f"Beispiel, kein echtes Konzert: {fund_zeile(f)}"])
+    for (titel, text), mehr in ((fund_nachricht("Beispielkünstler", [f]), links),
+                                (absage_nachricht("Beispielkünstler", [e]), ())):
+        sende(cfg, f"TEST, {titel}", f"Nur ein Beispiel, kein echtes Konzert.\n{text}", SEITE, mehr)
+    return "Zwei Testnachrichten verschickt: ein neues Tourdatum und eine Absage."
 
 
 # --- Kalender (.ics) --------------------------------------------------------------------------------------------
@@ -1251,7 +1267,7 @@ BEFEHLE = {
     "erinnern": (cmd_erinnern, "vor Verkaufsstarts per Push erinnern (für den Zeitgeber)"),
     "stoerung": (cmd_stoerung, "Ausfall eines Dienstes per Push melden (startet systemd selbst)"),
     "einrichten": (cmd_einrichten, "Push über Discord einrichten"),
-    "push-test": (cmd_push_test, "Testnachricht schicken"),
+    "push-test": (cmd_push_test, "Beispiele für Nachrichten schicken"),
     "update": (cmd_update, "neue Version einspielen (auf dem Server, mit sudo)"),
 }
 # Laden die Daten der Webseite selbst oder gar nicht

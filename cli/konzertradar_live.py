@@ -34,7 +34,7 @@ TIMEOUT = 20  # Sekunden ohne ein einziges Datenpaket
 GESAMT = 60  # Sekunden für den Inhalt einer Seite, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
-FASSUNG = 18  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
+FASSUNG = 19  # erhöhen, wenn sich die Auswertung ändert: dann zählt kein altes Ergebnis mehr
 PAUSE = {401: 7, 403: 7, 429: 1, 503: 1}  # Tage Pause nach dieser Antwort
 SERVER_ABSTAND = 3  # Sekunden zwischen zwei Abrufen beim selben Server
 TM_FRIST = 3 * 60  # Sekunden für Ticketmaster danach, eigene Zeit, damit langsame Hallen sie nicht aufbrauchen
@@ -42,7 +42,7 @@ FRIST = 20 * 60  # Sekunden für alle Quellen zusammen; der Dienst bricht nach 3
 LANGSAM = 60  # ab so vielen Sekunden nennt das Protokoll den Server
 GLEICHZEITIG = 32  # so viele Server auf einmal; jeder einzelne bekommt trotzdem nur einen Abruf nach dem anderen
 NEU_LESEN = timedelta(days=7)  # so oft auch unveränderte Seiten ganz lesen, sonst gälten vergangene Termine weiter
-MAX_SEITEN = 20  # so viele Seiten eines Programms, das sich auf mehrere verteilt
+MAX_SEITEN = 40  # so viele Seiten eines Programms, das sich auf mehrere verteilt
 LEERE_SEITEN = 2  # nach so vielen Seiten ohne einen Termin in Folge ist Schluss
 
 _VERBOT = "Nutzungsbedingungen verbieten automatische Abfragen"
@@ -246,8 +246,10 @@ class _Seite(HTMLParser):
 
     Merkt sich die Verschachtelung, um Name und Datum eines Eintrags zuzuordnen."""
 
-    def __init__(self):
+    def __init__(self, tage_lesen=False):
         super().__init__()
+        self._tage_lesen = tage_lesen  # „data-date“ als Text behandeln, siehe lies_seite
+        self.weiter_im_kopf = ""  # rel="next" aus einem <link>, das kein Besucher sieht
         self.ld, self._stumm, self._ld = [], 0, False
         self.links, self.skripte, self._skript = [], [], False
         self.weiter = ""  # Adresse der nächsten Seite, wenn das Programm sich auf mehrere verteilt
@@ -286,12 +288,17 @@ class _Seite(HTMLParser):
             ziel = ""
         if tag in ("a", "link") and "next" in norm(a.get("rel")).split():
             self.weiter = self.weiter or ziel
+            if tag == "link":
+                self.weiter_im_kopf = self.weiter_im_kopf or ziel
         elif tag == "a" and ziel[:1] != "#" and _NACHLADEN.search(norm(a.get("class"))):
             self.weiter = self.weiter or ziel
         if re.fullmatch(r"[0-9]{1,3}", a.get("data-max_pages") or ""):
             self.seitenzahl = int(a["data-max_pages"])
         naechste = a.get("data-next-page") or ""
         self.weiter = self.weiter or ("" if naechste.isdecimal() else naechste)  # „2“ ist keine Adresse
+        if self._tage_lesen and re.match(r"20\d\d-\d\d-\d\d(?!\d)", a.get("data-date") or ""):
+            if d := _tag_hier(a["data-date"]):
+                self.handle_data(f"{d.day}.{d.month}.{d.year}")
         if tag in ("script", "style", "noscript"):
             self._stumm += 1
             self._skript = tag == "script"
@@ -907,6 +914,19 @@ def naechste_nummer(links, adresse):
     return ""
 
 
+def nur_im_kopf(html, adresse, ziel):
+    """Steht die nächste Seite nur in einem unsichtbaren <link>? WordPress setzt ihn auch, wo es keine gibt (Mojo Club)."""
+    s = _Seite()
+    s.feed(html)
+    if not s.weiter_im_kopf or urldefrag(urljoin(adresse, s.weiter_im_kopf))[0] != ziel:
+        return False
+    for link in s.links:
+        with contextlib.suppress(ValueError):  # z. B. „https://[“
+            if urldefrag(urljoin(adresse, link))[0] == ziel:
+                return False
+    return True
+
+
 def naechste_nachgeladene(anzahl, adresse):
     """Adresse der nächsten Seite einer nachgeladenen Liste ohne Links (WordPress, „…&paged=2“), sonst ""."""
     m = re.search(r"(?<=[?&]paged=)[0-9]{1,3}(?=&|$)", adresse)
@@ -927,6 +947,12 @@ def lies_seite(html, namen, quelle, heute, adresse=""):
         s.skripte.append(html)
     else:
         s.feed(html)
+        if (quelle["portal"] and "data-date=" in html and not any(termine_ld(b, heute) for b in s.ld)
+                and all(d < heute for _, _, d, _ in daten_im_text(s.text(), heute))):
+            # Kein kommendes Datum zu sehen, höchstens alte aus Meldungen: Der Browser schreibt es erst aus dem
+            # Attribut in die Seite (Tottenham Hotspur Stadium)
+            s = _Seite(tage_lesen=True)
+            s.feed(html)
     if quelle.get("datum"):
         if len(s.text()) < 200:  # sonst sähe ein Umbau der Seite aus wie „kein Künstler dabei“
             raise ValueError("Seite zeigt ohne Browser fast keinen Text")
@@ -1180,6 +1206,10 @@ def quellenliste(R, portale):
     return [q for url, q in raus.items() if isinstance(url, str) and url.startswith("https://")]
 
 
+# Der Kalender „The Events Calendar“ verlinkt auf manchen Seiten „/liste/seite/2/“, obwohl nur „/seite/2/“ geht (FZW)
+_LISTE = re.compile(r"/(?:liste|list)/((?:seite|page)/\d+/?)$")
+
+
 def _weitere_seiten(q, adresse, html, weiter, namen, n, cache, jetzt, warten, schlafen, ende):
     """Die übrigen Seiten eines Programms: ([(Funde, Namen ohne Datum, Zahl, letzter Tag)], Wartezeit).
 
@@ -1193,7 +1223,7 @@ def _weitere_seiten(q, adresse, html, weiter, namen, n, cache, jetzt, warten, sc
     while weiter:
         try:
             gesehen.add(adresse)
-            adresse = urldefrag(urljoin(adresse, weiter))[0]
+            vorige, adresse = adresse, urldefrag(urljoin(adresse, weiter))[0]
             if urlsplit(adresse).hostname != server or adresse in gesehen:
                 break
             if len(gesehen) >= MAX_SEITEN:
@@ -1202,7 +1232,14 @@ def _weitere_seiten(q, adresse, html, weiter, namen, n, cache, jetzt, warten, sc
             if time.monotonic() >= ende:
                 raise OSError("Zeit für diesen Lauf ist um")
             schlafen(warten)
-            code, k, inhalt, warten, adresse = abrufen(adresse, cache, {}, server)
+            ziel = adresse
+            code, k, inhalt, warten, adresse = abrufen(ziel, cache, {}, server)
+            kurz = _LISTE.sub(r"/\1", ziel)
+            if code == 404 and kurz != ziel and kurz not in gesehen:
+                schlafen(warten)
+                code, k, inhalt, warten, adresse = abrufen(kurz, cache, {}, server)
+            if code == 404 and nur_im_kopf(html, vorige, ziel):
+                break
             if code != 200:
                 raise NichtErlaubt(f"HTTP {code}", code)
             html = als_text(k, inhalt)
