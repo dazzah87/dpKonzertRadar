@@ -324,6 +324,7 @@
     {
      "name": "Hallenstadion Zürich",
      "url": "https://hallenstadion.ch/events/",
+     "daten": "https://hallenstadion.ch/wp-admin/admin-ajax.php?action=events_filter&paged=1",
      "notiz": "Veranstaltungskalender",
      "stadt": "Zürich",
      "land": "Schweiz"
