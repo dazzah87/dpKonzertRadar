@@ -132,29 +132,39 @@
     },
     {
      "name": "TixforGigs",
-     "url": "https://www.tixforgigs.com/"
+     "url": "https://www.tixforgigs.com/",
+     "versucht": "2026-12-27"
     },
     {
      "name": "Ticket i/O",
-     "url": "https://www.ticket.io/"
+     "url": "https://www.ticket.io/",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite wirbt nur für Ticketsoftware, sie zeigte keine Konzerttermine."
     },
     {
      "name": "Rausgegangen",
-     "url": "https://rausgegangen.de/"
+     "url": "https://rausgegangen.de/",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite zeigte Tagestipps und Artikel, keinen der festen Künstler."
     },
     {
      "name": "Billetto",
-     "url": "https://billetto.de/"
+     "url": "https://billetto.de/",
+     "versucht": "2026-12-27"
     },
     {
      "name": "pretix",
      "url": "https://pretix.eu/",
-     "notiz": "Ticketshop-System vieler kleiner Veranstalter, keine eigene Suche"
+     "notiz": "Ticketshop-System vieler kleiner Veranstalter, keine eigene Suche",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Seite wirbt nur für Ticketsoftware, sie zeigte keine Veranstaltungen."
     },
     {
      "name": "Eventfrog",
      "url": "https://eventfrog.de/",
-     "notiz": "Ticketportal für kleinere Veranstalter in Deutschland, der Schweiz und Österreich"
+     "notiz": "Ticketportal für kleinere Veranstalter in Deutschland, der Schweiz und Österreich",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite zeigte Partys, Kinder- und Sportveranstaltungen, keinen der festen Künstler."
     }
    ]
   },
@@ -166,32 +176,44 @@
     {
      "name": "FKP Scorpio",
      "url": "https://www.fkpscorpio.de/",
-     "notiz": "Konzertveranstalter (Hamburg), Tickets über Eventim"
+     "notiz": "Konzertveranstalter (Hamburg), Tickets über Eventim",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Seite listete Termine 2026 bis 2027 (Ronan Keating, James Blunt, Scooter u. a.), keinen der festen Künstler."
     },
     {
      "name": "DEAG",
      "url": "https://www.deag.de/events/",
-     "notiz": "Konzertveranstalter (Berlin), Tickets über myticket.de und Gigantic"
+     "notiz": "Konzertveranstalter (Berlin), Tickets über myticket.de und Gigantic",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Seite verwies nur auf die Länderseiten der DEAG, ohne eigene Termine der festen Künstler."
     },
     {
      "name": "Semmel Concerts",
      "url": "https://semmel.de/kalender.html",
-     "notiz": "Konzertveranstalter (Bayreuth), Ticketlinks je Tour"
+     "notiz": "Konzertveranstalter (Bayreuth), Ticketlinks je Tour",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Der Kalender bis Anfang Januar 2027 nannte keinen der festen Künstler."
     },
     {
      "name": "MCT Agentur",
      "url": "https://www.mct-agentur.com/",
-     "notiz": "Konzertveranstalter (Berlin), Tickets über Eventim"
+     "notiz": "Konzertveranstalter (Berlin), Tickets über Eventim",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Tourtermine (Die Antwoord, Jack Johnson, ENHYPEN u. a.) nannten keinen der festen Künstler."
     },
     {
      "name": "Karsten Jahnke",
      "url": "https://www.kj.de/",
-     "notiz": "Konzertveranstalter (Hamburg), eigener Ticketshop"
+     "notiz": "Konzertveranstalter (Hamburg), eigener Ticketshop",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite mit Konzerten 2027 vor allem in Hamburg nannte keinen der festen Künstler."
     },
     {
      "name": "AEG Presents",
      "url": "https://www.aegpresents.co.uk/",
-     "notiz": "Konzertveranstalter (Großbritannien und Europa), Tickets über AXS"
+     "notiz": "Konzertveranstalter (Großbritannien und Europa), Tickets über AXS",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite (Steps, ATEEZ, Rush u. a.) nannte keinen der festen Künstler."
     },
     {
      "name": "Landstreicher Booking",
@@ -302,14 +324,18 @@
      "url": "https://www.uber-arena.de/events/all",
      "notiz": "Tickets über AXS",
      "stadt": "Berlin",
-     "land": "Deutschland"
+     "land": "Deutschland",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Der Kalender bis April 2028 nannte keinen der festen Künstler."
     },
     {
      "name": "LANXESS arena Köln",
      "url": "https://www.lanxess-arena.de/events-tickets/eventkalender",
      "notiz": "eigener Ticketshop und KölnTicket",
      "stadt": "Köln",
-     "land": "Deutschland"
+     "land": "Deutschland",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Der Kalender bis Anfang Mai 2027 nannte keinen der festen Künstler."
     },
     {
      "name": "Barclays Arena Hamburg",
@@ -317,21 +343,27 @@
      "daten": "https://www.barclays-arena.de/events/events_ajax/0?category=0&venue=0&team=0&per_page=200&came_from_page=event-list-page",
      "notiz": "Tickets über AXS",
      "stadt": "Hamburg",
-     "land": "Deutschland"
+     "land": "Deutschland",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die erste Seite des Kalenders bis Februar 2027 nannte keinen der festen Künstler."
     },
     {
      "name": "Olympiapark München",
      "url": "https://www.olympiapark.de/de",
      "notiz": "Olympiahalle und Olympiastadion, Veranstaltungskalender",
      "stadt": "München",
-     "land": "Deutschland"
+     "land": "Deutschland",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite zeigte Highlights (André Rieu, Die Fantastischen Vier u. a.), keinen der festen Künstler."
     },
     {
      "name": "SAP Garden München",
      "url": "https://www.sapgarden.com/de/kalender/events",
      "notiz": "Veranstaltungskalender",
      "stadt": "München",
-     "land": "Deutschland"
+     "land": "Deutschland",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Der Kalender zeigte nur Basketball- und Eishockeyspiele bis 03.01.2027."
     },
     {
      "name": "The O2 London",
@@ -339,7 +371,9 @@
      "daten": "https://www.theo2.co.uk/events/events_ajax/0?category=0&venue=0&team=0&per_page=200&came_from_page=event-list-page",
      "notiz": "Tickets über AXS",
      "stadt": "London",
-     "land": "Großbritannien"
+     "land": "Großbritannien",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite (Backstreet Boys, Teddy Swims, MIKA u. a.) nannte keinen der festen Künstler."
     },
     {
      "name": "OVO Arena Wembley London",
