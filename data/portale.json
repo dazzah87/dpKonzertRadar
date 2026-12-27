@@ -33,17 +33,23 @@
     },
     {
      "name": "Reservix",
-     "url": "https://www.reservix.de/"
+     "url": "https://www.reservix.de/",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite zeigte Empfehlungen (Helene Fischer, ZZ Top u. a.), keinen der festen Künstler."
     },
     {
      "name": "ADticket",
      "url": "https://www.adticket.de/",
-     "notiz": "Reservix-Gruppe"
+     "notiz": "Reservix-Gruppe",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite zeigte Empfehlungen (Take That, Bryan Adams u. a.), keinen der festen Künstler."
     },
     {
      "name": "myticket.de",
      "url": "https://www.myticket.de/",
-     "notiz": "DEAG"
+     "notiz": "DEAG",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite zeigte Empfehlungen (Till Lindemann, Don Omar u. a.), keinen der festen Künstler."
     },
     {
      "name": "See Tickets",
@@ -59,7 +65,9 @@
    "eintraege": [
     {
      "name": "München Ticket",
-     "url": "https://www.muenchenticket.de/"
+     "url": "https://www.muenchenticket.de/",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite zeigte nur Navigation und Kategorien, keinen der festen Künstler."
     },
     {
      "name": "KölnTicket",
@@ -73,22 +81,28 @@
     },
     {
      "name": "Ticket Regional",
-     "url": "https://www.ticket-regional.de/"
+     "url": "https://www.ticket-regional.de/",
+     "versucht": "2026-12-27"
     },
     {
      "name": "Easy Ticket Service",
      "url": "https://www.easyticket.de/",
-     "notiz": "Stuttgart"
+     "notiz": "Stuttgart",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite zeigte Highlights (Marilyn Manson, NE-YO u. a.), keinen der festen Künstler."
     },
     {
      "name": "Koka36",
      "url": "https://www.koka36.de/",
-     "notiz": "Berlin"
+     "notiz": "Berlin",
+     "versucht": "2026-12-27"
     },
     {
      "name": "Hekticket",
      "url": "https://www.hekticket.de/",
-     "notiz": "Berlin"
+     "notiz": "Berlin",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite zeigte Theater, Comedy und Konzerte in Berlin, keinen der festen Künstler."
     }
    ]
   },
@@ -1492,22 +1506,29 @@
     {
      "name": "Ticketmaster Spanien",
      "url": "https://www.ticketmaster.es/",
-     "notiz": "Erstverkauf, Spanien"
+     "notiz": "Erstverkauf, Spanien",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite zeigte nur Highlights (Vive Latino, Bruno Mars, Marc Anthony u. a.), keinen Termin der festen Künstler."
     },
     {
      "name": "Ticketmaster Frankreich",
      "url": "https://www.ticketmaster.fr/",
-     "notiz": "Erstverkauf, Frankreich"
+     "notiz": "Erstverkauf, Frankreich",
+     "versucht": "2026-12-27"
     },
     {
      "name": "Ticketmaster Niederlande",
      "url": "https://www.ticketmaster.nl/",
-     "notiz": "Erstverkauf, Niederlande"
+     "notiz": "Erstverkauf, Niederlande",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite zeigte Highlights wie Pinkpop und Lowlands, keinen Termin der festen Künstler."
     },
     {
      "name": "Ticketmaster Belgien",
      "url": "https://www.ticketmaster.be/",
-     "notiz": "Erstverkauf, Belgien"
+     "notiz": "Erstverkauf, Belgien",
+     "geprueft": "2026-12-27",
+     "ergebnis": "Die Startseite zeigte Highlights wie Rock Werchter, keinen Termin der festen Künstler."
     }
    ]
   },
