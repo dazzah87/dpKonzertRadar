@@ -471,12 +471,17 @@
             .map(v => ({ e, v }))
         ).sort((a, b) => a.v.start.localeCompare(b.v.start));
 
-      // Kopfzeile und Ticket-Karte aus den Daten: nächster Termin in Berlin, sonst Deutschland, sonst Europa
+      // Kopfzeile und Ticket-Karte aus den Daten: das nächste bestätigte Konzert mit Datum, egal in welcher Stadt.
+      // Gibt es keins: Berlin, sonst Deutschland, sonst Europa
       function head() {
         const ok = E.filter(e => !['abg', 'ger'].includes(e.status) && own(SL, e.status)).sort(byDate);
         const berlin = ok.filter(e => e.entfernung === 'in Berlin'),
           de = ok.filter(e => e.land === 'Deutschland');
-        const pick = berlin[0] || de[0] || ok[0];
+        const fest = ok.find(e => iso(e.datum_iso) && SL[e.status][4] === 'fest'),
+          // Ausverkauft, aber am selben Ort läuft für einen anderen Abend der Verkauf: diesen zeigen
+          frei =
+            fest?.status === 'ausv' && ok.find(e => e.status === 'vvk' && hallKey(e) && hallKey(e) === hallKey(fest));
+        const pick = frei || fest || berlin[0] || de[0] || ok[0];
         const deN = de.length,
           deFest = de.filter(e => SL[e.status][4] === 'fest').length;
         const soon = upcoming();
@@ -518,7 +523,7 @@
         // Ohne Datum ist es noch kein „nächstes Konzert“
         $('tk-l').textContent = !d
           ? `In ${pick.entfernung === 'in Berlin' ? 'Berlin' : pick.land === 'Deutschland' ? 'Deutschland' : 'Europa'} ${s === 'unb' ? 'gelistet, nicht bestätigt' : 'angekündigt'}`
-          : pick.entfernung === 'in Berlin'
+          : fest || pick.entfernung === 'in Berlin'
             ? 'Dein nächstes Konzert'
             : pick.land === 'Deutschland'
               ? 'Nächstes Konzert in Deutschland'
@@ -536,7 +541,7 @@
         $('tk-t').textContent =
           s === 'ausv'
             ? 'Ausverkauft'
-            : run && pick.tickets?.length
+            : s === 'vvk' || (run && pick.tickets?.length)
               ? 'Vorverkauf läuft'
               : next
                 ? `${next.art || 'Vorverkauf'} ab ${tfmt(next.start)}`
