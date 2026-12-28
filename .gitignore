@@ -11,6 +11,3 @@ __pycache__/
 
 *.egg-info/
 build/
-
-# Arbeitsordner des Taste Skill (Vorschauen, Entwürfe)
-.taste-skill/

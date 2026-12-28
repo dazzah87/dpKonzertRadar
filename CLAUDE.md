@@ -175,14 +175,14 @@ Neue Datenfelder: zuerst hier beschreiben, dann in `app.js` auswerten, in `tools
 
 Eigenes Teilprojekt neben der Webseite. **Vor jeder Arbeit daran `cli/CLAUDE.md` lesen**, dort stehen die Regeln (gesperrte Quellen, wofür es Push-Nachrichten gibt, Versionen, Tests). Die tägliche Prüfung ändert dort nichts. Neuer Status oder neues Land in den Daten: auch in `cli/` nachtragen. Hallen unter „Nur zum Teil gelesen“ in `konzertradar quellen` zeigen nur die nächsten Wochen: Spätere Konzerte dort findet nur die tägliche Prüfung mit der Websuche.
 
-## Design-Skills (`.claude/skills/`)
+## Design-Skill (`.claude/skills/`)
 
-Fremde Skills für die Arbeit an der Seite, kein Teil der Seite: `pages.yml` veröffentlicht den Ordner nicht, und nichts daraus wird in `index.html` oder `app.js` eingebunden.
+Fremder Skill für die Arbeit an der Seite, kein Teil der Seite: `pages.yml` veröffentlicht den Ordner nicht, und nichts daraus wird in `index.html` oder `app.js` eingebunden.
 
-- `design-taste-frontend` (Gestaltung) und `taste-copywriting` (Texte): Taste Skill 2.6.0 von https://github.com/Leonxlnx/taste-skill, Commit `bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb`, MIT (`LICENSE` liegt je Skill dabei, Schriften unter SIL OFL). Es ist das kompakte Paket aus `node tools/pack.mjs` ohne den Stop-Hook und die Vorlagen des vollen Pakets.
-- **Die Regeln dieser Datei gehen vor**, wo der Skill etwas anderes sagt: Er plant z. B. mindestens acht Abschnitte, eigene Schriften und Menü-Skripte (`menu.js`). Aufbau, Schriften, CSP und Layout der Seite bleiben, wie sie hier stehen. Vorschläge des Skills nur umsetzen, wenn der Besitzer eine Änderung am Aussehen möchte.
-- Seine Skripte brauchen Node 22 und schreiben nach `.taste-skill/` (steht in `.gitignore`). Seite ansehen: lokalen Server starten, dann `node .claude/skills/design-taste-frontend/scripts/look.mjs http://127.0.0.1:8765/ --kind site`; Chromium über `CHROME_PATH` angeben, falls er es nicht findet. In der Cloud (als root) bricht der Browser sonst ab; dort zeigt `CHROME_PATH` auf ein kleines Skript außerhalb des Repos: `#!/bin/sh` und `exec /opt/pw-browsers/chromium --no-sandbox "$@"`. So nur die eigene Seite ansehen.
-- Aktualisieren nur von Hand: neuen Stand lesen, kompaktes Paket bauen, beide Ordner ersetzen, Commit hier eintragen. Kein `npx skills add` und kein `install.sh`, sie holen das volle Paket mit Hook.
+- `frontend-design` (Gestaltung, mit einem Abschnitt zu Texten): von Anthropic, unverändert aus dem Plugin `frontend-design` 1.1.1, Apache-2.0 (`LICENSE.txt` liegt dabei). Nur eine Textdatei, keine Skripte. SHA-256 der `SKILL.md` beginnt mit `d91970639e9f`. Er ersetzt seit dem 28.12.2026 den Taste Skill (`design-taste-frontend` und `taste-copywriting`); den nicht mehr verwenden, auch wenn er in einer Sitzung noch als Plugin geladen ist.
+- **Die Regeln dieser Datei gehen vor**, wo der Skill etwas anderes sagt: Er rät z. B. zu neuen Schriften und Farben je Entwurf und zu Zeilen unter 80 Zeichen. Aufbau, Schriften, CSP und Layout der Seite bleiben, wie sie hier stehen. Vorschläge des Skills nur umsetzen, wenn der Besitzer eine Änderung am Aussehen möchte.
+- Seite ansehen: lokalen Server starten und mit Playwright Bildschirmfotos machen, am Desktop und auf 360 px Breite.
+- Aktualisieren nur von Hand: neuen Stand lesen, beide Dateien ersetzen, Version und Prüfsumme hier anpassen.
 
 ## Antwortstil Caveman (`.claude/skills/`)
 
