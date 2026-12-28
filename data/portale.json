@@ -388,14 +388,17 @@
      "url": "https://www.cooplive.com/events",
      "notiz": "A. R. Rahman 2025, Arijit Singh 2024",
      "stadt": "Manchester",
-     "land": "Großbritannien"
+     "land": "Großbritannien",
+     "versucht": "2026-12-28"
     },
     {
      "name": "Utilita Arena Birmingham",
      "url": "https://www.utilitaarenabham.co.uk/events",
      "notiz": "A. R. Rahman 2025",
      "stadt": "Birmingham",
-     "land": "Großbritannien"
+     "land": "Großbritannien",
+     "geprueft": "2026-12-28",
+     "ergebnis": "Die Liste (Deep Purple, Sartaaj Live u. a.) nannte keinen der festen Künstler."
     },
     {
      "name": "Hallenstadion Zürich",
@@ -403,42 +406,52 @@
      "daten": "https://hallenstadion.ch/wp-admin/admin-ajax.php?action=events_filter&paged=1",
      "notiz": "Veranstaltungskalender",
      "stadt": "Zürich",
-     "land": "Schweiz"
+     "land": "Schweiz",
+     "geprueft": "2026-12-28",
+     "ergebnis": "Die Liste Januar bis Februar 2027 nannte keinen der festen Künstler."
     },
     {
      "name": "Accor Arena Paris",
      "url": "https://www.accorarena.com/fr/programmation",
      "notiz": "eigene Ticketkasse (billetterie.accorarena.com)",
      "stadt": "Paris",
-     "land": "Frankreich"
+     "land": "Frankreich",
+     "geprueft": "2026-12-28",
+     "ergebnis": "Das Programm bis Januar 2027 (Orelsan, Florent Pagny u. a.) nannte keinen der festen Künstler."
     },
     {
      "name": "Ziggo Dome Amsterdam",
      "url": "https://www.ziggodome.nl/",
      "notiz": "Halle von Live Nation, Veranstaltungskalender",
      "stadt": "Amsterdam",
-     "land": "Niederlande"
+     "land": "Niederlande",
+     "versucht": "2026-12-28"
     },
     {
      "name": "Rotterdam Ahoy",
      "url": "https://www.ahoy.nl/en/events",
      "notiz": "Veranstaltungskalender, dort trat Arijit Singh schon auf",
      "stadt": "Rotterdam",
-     "land": "Niederlande"
+     "land": "Niederlande",
+     "geprueft": "2026-12-28",
+     "ergebnis": "Der Kalender bis März 2028 (Shaan, Shreya Ghoshal, Sabaton u. a.) nannte keinen der festen Künstler."
     },
     {
      "name": "AFAS Dome Antwerpen",
      "url": "https://www.afas-dome.be/",
      "notiz": "früher Sportpaleis, Veranstaltungskalender",
      "stadt": "Antwerpen",
-     "land": "Belgien"
+     "land": "Belgien",
+     "versucht": "2026-12-28"
     },
     {
      "name": "Movistar Arena Madrid",
      "url": "https://www.movistararena.es/programacion/",
      "notiz": "Konzertkalender mit Ticketlinks",
      "stadt": "Madrid",
-     "land": "Spanien"
+     "land": "Spanien",
+     "geprueft": "2026-12-28",
+     "ergebnis": "Das Programm nannte Maluma, Loco x Volver, 12. bis 14.07.2027, 20:30, wie schon eingetragen."
     }
    ]
   },
@@ -1415,7 +1428,9 @@
    "eintraege": [
     {
      "name": "Krasser Stoff",
-     "url": "https://www.krasserstoff.com/"
+     "url": "https://www.krasserstoff.com/",
+     "geprueft": "2026-12-28",
+     "ergebnis": "Die Startseite (Casper, Deichkind, K.I.Z u. a.) nannte keinen der festen Künstler."
     },
     {
      "name": "Love Your Artist",

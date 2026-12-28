@@ -856,9 +856,9 @@
     {
      "name": "OVO Arena Wembley, Spielplan",
      "url": "https://www.ovoarena.co.uk/events",
-     "ergebnis": "Im Spielplan der früheren Wembley Arena (Tickets über AXS) stand kein Termin von Pritam.",
+     "ergebnis": "Im Spielplan der OVO Arena Wembley stand kein Termin von Pritam.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "Ticketmaster, Künstlerseite",
@@ -919,7 +919,8 @@
      "url": "https://www.songkick.com/search?query=himesh+reshammiya",
      "ergebnis": "Die Künstlerseite bei Songkick zeigt 0 kommende Termine.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-20",
+     "versucht": "2026-12-28"
     },
     {
      "name": "Hypebot (Bandsintown-Daten)",
@@ -991,16 +992,17 @@
     {
      "name": "Songkick",
      "url": "https://www.songkick.com/artists/359298-ar-rahman",
-     "ergebnis": "9 kommende Termine (USA Jan–Mai 2027, Hyderabad, Kuala Lumpur), keiner in Europa.",
+     "ergebnis": "Songkick listete acht kommende Konzerte von A. R. Rahman, alle in den USA, keines in Europa.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "Bandsintown",
      "url": "https://www.bandsintown.com/a/26820-a.-r.-rahman",
      "ergebnis": "7 kommende Termine, keiner in Europa.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-20",
+     "versucht": "2026-12-28"
     },
     {
      "name": "The O2 London, Konzert 2023",
@@ -1027,9 +1029,9 @@
     {
      "name": "OVO Arena Wembley, Spielplan",
      "url": "https://www.ovoarena.co.uk/events",
-     "ergebnis": "Kein Termin von A. R. Rahman im Spielplan.",
+     "ergebnis": "Im Spielplan der OVO Arena Wembley stand kein Termin von A. R. Rahman.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "AXS, Künstlerseite",
@@ -1095,23 +1097,24 @@
     {
      "name": "Songkick",
      "url": "https://www.songkick.com/artists/3277856-kendrick-lamar",
-     "ergebnis": "Keine kommenden Termine; die letzten Shows waren im Dezember 2025 in Australien.",
+     "ergebnis": "Songkick zeigte für Kendrick Lamar „No upcoming concerts“.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "Live Nation, Frankfurt 2025",
      "url": "https://www.livenation.de/en/grand-national-tour-kendrick-lamar-and-sza-frankfurt-edp1567149",
-     "ergebnis": "Grand National Tour 2025 in Frankfurt, Verkauf über Live Nation/Ticketmaster; vorbei.",
+     "ergebnis": "Die Seite zeigte nur das vergangene Konzert am 04.07.2025 in Frankfurt, keinen neuen Termin.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "Live Nation, Köln 2025",
      "url": "https://www.livenation.de/en/grand-national-tour-kendrick-lamar-and-sza-k%C3%B6ln-edp1567144",
      "ergebnis": "Grand National Tour 2025 in Köln; vorbei.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-20",
+     "versucht": "2026-12-28"
     },
     {
      "name": "JOE, UK-Presale 2025",
@@ -1204,16 +1207,17 @@
     {
      "name": "Songkick",
      "url": "https://www.songkick.com/artists/873166-chefket",
-     "ergebnis": "Keine kommenden Termine.",
+     "ergebnis": "Songkick zeigte für Chefket „No upcoming concerts“, zuletzt Köln, Gebäude 9, am 17.05.2026.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "Eventim, Künstlerseite",
      "url": "https://www.eventim.de/artist/chefket/",
      "ergebnis": "Aktuell keine Termine im Vorverkauf; Ticketalarm möglich.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-20",
+     "versucht": "2026-12-28"
     },
     {
      "name": "Festivalhopper",
