@@ -158,6 +158,11 @@ select{font:600 16px Archivo,sans-serif;min-height:44px;padding:0 36px 0 14px;bo
 .links a:hover{border-color:var(--ink)}
 .links a.tk{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .links em{font-size:14px;color:var(--mut)}
+/* Quellen sind Belege, keine Aktionen: Textlinks statt Knöpfe, Tippfläche bleibt */
+.links.src{gap:0 16px;margin-top:6px}
+.links.src>span{margin-right:-10px}
+.links.src a{border:0;border-radius:4px;padding:0;background:none;text-decoration:underline;text-decoration-color:var(--mut);text-underline-offset:3px}
+.links.src a:hover{text-decoration-color:currentColor}
 .badge{font-weight:700;font-size:13px;padding:5px 10px;border-radius:99px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .b-ang{background:var(--red);color:#fff}
 .b-unb{background:transparent;color:var(--ink);border:2px solid var(--ink);padding:3px 8px}
@@ -251,12 +256,14 @@ footer p{margin:0}footer a{color:inherit}
  .menu{display:contents}.nav .brand{margin-right:auto}.menu a{padding:0 12px;font-size:14px}
  .nav .wrap::after{content:"";order:1;flex-basis:100%;height:2px}.menu a:not([data-to=neu]){order:2;flex:0 1 auto}
 }
+@media(max-width:480px){/* Lange Namen (Guitarricadelafuente) stoßen sonst an den Pfeil */.sd h3{font-size:clamp(17px,5.6vw,24px)}.sc .ph{width:48px;height:48px}
+ .sg .grp,.sg input,.sg select{width:100%}}
 @media(max-width:380px){.fmeta .lg{margin-left:0}}
 @media(max-width:374px){.menu a{padding:0 9px}}
 @media(max-width:340px){.menu a{padding:0 7px}}
 @media(max-width:820px){.ticket{transform:none}.ev{grid-template-columns:minmax(0,1fr)}.ev .cc{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 14px}.ev .cc .badge{margin-left:auto}}
 @media(max-width:900px){.fbar{display:block}.arow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * max(20px,env(safe-area-inset-left,0px)));padding:0 max(20px,env(safe-area-inset-left,0px))}.arow::-webkit-scrollbar{display:none}.fsel{margin:8px 0 0;padding:0;border:0}.fsel select{flex:1 1 0;min-width:0}}
-@media(max-width:480px){/* „Datum offen“ steht schon in der Zeile darunter; so bleibt die Stufe neben der Stadt */.cal.open span,.cal.open small{display:none}.cal.open{gap:0}.ev .cc{gap:8px 10px}.none li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px}.none li span:last-child{grid-column:2}.log li{grid-template-columns:minmax(0,1fr);gap:2px}.ticket dl{font-size:14px}}
+@media(max-width:480px){/* „Datum offen“ steht schon in der Zeile darunter; so bleibt die Stufe neben der Stadt */.cal.open span,.cal.open small{display:none}.cal.open{gap:0}.ev .cc{gap:8px 10px}.ev .cc .badge{margin-left:0}.none li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px}.none li span:last-child{grid-column:2}.log li{grid-template-columns:minmax(0,1fr);gap:2px}.ticket dl{font-size:14px}}
 @media(prefers-reduced-motion:no-preference){.ab,.chip,.links a,.pill,.info .acts a{transition:background .15s,border-color .15s,color .15s}}
 
 /* Filterwechsel: Termine gleiten an ihren neuen Platz (nur wo unterstützt) */
@@ -290,7 +297,7 @@ footer p{margin:0}footer a{color:inherit}
 /* Datum als Kalenderblatt */
 .cal{display:inline-grid;grid-template-columns:auto auto;align-items:center;gap:0 8px;border:2px solid var(--ink);border-radius:10px;padding:4px 10px;line-height:1.1}
 .cal b{font:400 30px/1 Anton,Impact,sans-serif;grid-row:span 2}
-.cal span{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.cal span{font-size:14px;font-weight:700}
 .cal small{font-size:12px;color:var(--mut)}
 .cal.open{border-style:dashed;border-color:var(--mut)}
 .cal.open b{font-size:20px}
@@ -328,6 +335,8 @@ footer p{margin:0}footer a{color:inherit}
 .od>summary .c{font-size:24px}
 .od>summary .ln{margin:0}
 .od>summary .badge{justify-self:start}
+/* In der langen Liste ohne Datum getönt statt voll rot: Kräftige Farbe bleibt bestätigten Terminen */
+.od .b-ang{background:light-dark(#fbe3e8,#3d1420);color:var(--redtx)}
 .od>summary .chev{justify-self:end;color:var(--mut);transition:transform .2s}
 .od[open]>summary .chev{transform:rotate(180deg)}
 .od-b{padding:0 0 18px calc(15rem + 24px)}
@@ -361,9 +370,9 @@ details.pk>summary{list-style:none;min-height:50px}
 .nolink{font-style:normal;font-weight:700}
 .nolink small{font-weight:400;color:var(--mut)}
 .links em.weak{font-style:normal;font-size:13px;border:1px dashed var(--mut);border-radius:99px;padding:2px 10px}
-.steps{margin:12px 0 0;padding:0;list-style:none;counter-reset:s;font-size:15px}
-.steps li{counter-increment:s;position:relative;padding:8px 0 8px 34px;border-top:1px solid var(--line)}
-.steps li::before{content:counter(s);position:absolute;left:0;top:8px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;display:grid;place-items:center}
+.steps{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+.steps li{position:relative;padding:10px 0 10px 18px;border-top:1px solid var(--line)}
+.steps li::before{content:"";position:absolute;left:0;top:18px;width:7px;height:7px;border-radius:50%;background:var(--red)}
 .steps a{font-weight:700}
 .more{margin-top:8px;font-size:14px}
 .more summary{cursor:pointer;color:var(--mut);font-weight:600;min-height:44px;display:flex;align-items:center}
@@ -425,13 +434,13 @@ details.pk>summary{list-style:none;min-height:50px}
 
  <section data-view="neu" id="neu" hidden>
  <h2 class="qh" id="neu-h">Was ist neu?</h2>
- <p class="qi">Die Seite wird jeden Morgen neu geprüft. Änderungen seit deinem letzten Besuch (beim ersten Besuch: seit gestern) sind mit <span class="nb">Neu</span> markiert, hier steht das Protokoll. <a class="feed" href="feed.xml">Als RSS-Feed abonnieren</a></p>
+ <p class="qi">Die Seite wird morgens und abends geprüft. Änderungen seit deinem letzten Besuch (beim ersten Besuch: seit gestern) sind mit <span class="nb">Neu</span> markiert, hier steht das Protokoll. <a class="feed" href="feed.xml">Als RSS-Feed abonnieren</a></p>
  <div id="neu-log"></div>
  </section>
 
  <section data-view="tipps" id="tipps" hidden>
  <h2 class="qh" id="tipps-h">So kommst du früher an Tickets</h2>
- <p class="qi">Was du je Künstler vorab tun kannst. Jeder Schritt ist belegt, die Erklärung steht unter „Hintergrund und Quellen“.</p>
+ <p class="qi">Was du je Künstler vorab tun kannst. Jeder Tipp ist belegt, die Erklärung steht unter „Hintergrund und Quellen“.</p>
  <div class="srcs" id="tipps-list"></div>
  </section>
 
@@ -458,7 +467,7 @@ details.pk>summary{list-style:none;min-height:50px}
  </div>
  </section>
 
- <footer><p id="datenschutz"><b>Datenschutz:</b> Diese Seite nutzt keine Cookies, kein Tracking und keine Statistik und lädt nichts von fremden Servern; Schriften und Daten liegen auf derselben Seite. Im Browser gespeichert werden nur deine gewählten Filter und das Datum deines letzten Besuchs (für die Markierung „Neu“), und zwar nur auf deinem Gerät. Gehostet wird die Seite bei GitHub Pages; GitHub verarbeitet dabei technisch nötige Daten wie deine IP-Adresse, siehe <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von GitHub</a>. Links zu Ticketportalen, Quellen und „Auf GitHub vorschlagen“ führen auf fremde Seiten mit eigenen Datenschutzregeln.</p><p style="margin-top:10px">Recherchiert per Websuche, zuletzt am <span data-stand>19.12.2026</span>. Zum Zeitpunkt der ersten Prüfung gab es für keinen der Künstler einen Termin in Europa mit offiziell bestätigtem Datum, Halle und Vorverkaufsstart. Vor dem Ticketkauf immer die offizielle Seite oder Eventim und Ticketmaster prüfen.</p><p id="ver" style="margin-top:10px"></p></footer>
+ <footer><p id="datenschutz"><b>Datenschutz:</b> Diese Seite nutzt keine Cookies, kein Tracking und keine Statistik und lädt nichts von fremden Servern; Schriften und Daten liegen auf derselben Seite. Im Browser gespeichert werden nur deine gewählten Filter und das Datum deines letzten Besuchs (für die Markierung „Neu“), und zwar nur auf deinem Gerät. Gehostet wird die Seite bei GitHub Pages; GitHub verarbeitet dabei technisch nötige Daten wie deine IP-Adresse, siehe <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von GitHub</a>. Links zu Ticketportalen, Quellen und „Auf GitHub vorschlagen“ führen auf fremde Seiten mit eigenen Datenschutzregeln.</p><p style="margin-top:10px">Zuletzt geprüft am <span data-stand>19.12.2026</span>. Termine können sich ändern: Vor dem Ticketkauf immer auf der offiziellen Seite oder beim Erstverkäufer nachsehen.</p><p id="ver" style="margin-top:10px"></p></footer>
 </main>
 
 <script src="app.js"></script>

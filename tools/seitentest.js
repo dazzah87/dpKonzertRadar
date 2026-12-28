@@ -59,6 +59,10 @@
         }
     };
     pruefeListe(sichtbar, 'Alle');
+    // Mehrere Abende in einer Zeile: Läuft für einen der Verkauf, muss die Stufe das sagen
+    for (const z of alle('#list article.ev'))
+      if (alle('.dates i', z).some(i => i.textContent === 'Vorverkauf läuft'))
+        ok(z.querySelector('.badge').textContent.startsWith('Vorverkauf läuft'), `Stufe falsch: ${z.innerText}`);
     const pruefeVorbei = (soll, wann) => {
       const alt = document.querySelector('#list .past')?.textContent || '';
       for (const t of soll) ok(alt.includes(t.stadt), `${wann}: fehlt unter „Vorbei“ (${wo(t)})`);
