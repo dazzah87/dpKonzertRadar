@@ -381,7 +381,9 @@
      "daten": "https://www.ovoarena.co.uk/events/events_ajax/0?category=0&venue=0&team=0&per_page=200&came_from_page=event-list-page",
      "notiz": "früher Wembley Arena, Tickets über AXS (Pritam 2014)",
      "stadt": "London",
-     "land": "Großbritannien"
+     "land": "Großbritannien",
+     "geprueft": "2026-12-28",
+     "ergebnis": "Programm bis März 2027 ohne einen der festen Künstler."
     },
     {
      "name": "Co-op Live Manchester",
@@ -1434,11 +1436,15 @@
     },
     {
      "name": "Love Your Artist",
-     "url": "https://www.loveyourartist.com/"
+     "url": "https://www.loveyourartist.com/",
+     "geprueft": "2026-12-28",
+     "ergebnis": "Auf der Startseite stand keiner der festen Künstler."
     },
     {
      "name": "tickettoaster",
-     "url": "https://www.tickettoaster.de/"
+     "url": "https://www.tickettoaster.de/",
+     "geprueft": "2026-12-28",
+     "ergebnis": "Firmenseite ohne Konzertliste, kein Termin der festen Künstler."
     }
    ]
   },
@@ -1454,7 +1460,9 @@
     },
     {
      "name": "Wien Ticket",
-     "url": "https://www.wien-ticket.at/"
+     "url": "https://www.wien-ticket.at/",
+     "geprueft": "2026-12-28",
+     "ergebnis": "Programm für Wien ohne einen der festen Künstler."
     },
     {
      "name": "Ticketcorner",
@@ -1465,7 +1473,9 @@
     {
      "name": "Ticketino",
      "url": "https://www.ticketino.com/",
-     "notiz": "Schweiz"
+     "notiz": "Schweiz",
+     "geprueft": "2026-12-28",
+     "ergebnis": "Schweizer Programm ohne einen der festen Künstler."
     },
     {
      "name": "See Tickets Schweiz",
@@ -1528,17 +1538,22 @@
     {
      "name": "Gigantic",
      "url": "https://www.gigantic.com/",
-     "notiz": "UK"
+     "notiz": "UK",
+     "geprueft": "2026-12-28",
+     "ergebnis": "Britische Angebote ohne einen der festen Künstler."
     },
     {
      "name": "Skiddle",
      "url": "https://www.skiddle.com/",
-     "notiz": "UK"
+     "notiz": "UK",
+     "geprueft": "2026-12-28",
+     "ergebnis": "Startseite ohne Konzertliste, kein Termin der festen Künstler."
     },
     {
      "name": "Fnac Spectacles",
      "url": "https://www.fnacspectacles.com/",
-     "notiz": "Frankreich"
+     "notiz": "Frankreich",
+     "versucht": "2026-12-28"
     },
     {
      "name": "TicketOne",

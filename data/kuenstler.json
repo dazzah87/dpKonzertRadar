@@ -14,31 +14,31 @@
     {
      "name": "Offizielle Tourseite",
      "url": "https://maluma.online/tour/",
-     "ergebnis": "Madrid am 12., 13. und 14. Juli 2027 in der Movistar Arena mit Ticketlink. Ohne Datum: Berlin, Köln, Zürich, Wien, Paris, Mailand, Antwerpen, Barcelona, Valencia, Lissabon, Braga, Krakau und Budapest.",
+     "ergebnis": "Europa: nur Madrid, Movistar Arena, 12.–14.07.2027 mit Ticketlink; Barcelona, Köln, Antwerpen, Paris, Valencia, Mailand, Zürich, Berlin, Wien, Krakau, Budapest und Pristina weiter ohne Datum.",
      "treffer": true,
      "tourliste": true,
-     "geprueft": "2026-12-24"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "Movistar Arena Madrid",
      "url": "https://www.movistararena.es/en/programacion/evento/maluma-loco-x-volver",
-     "ergebnis": "12. und 13. Juli 2027 ausverkauft, 14. Juli 2027 noch im Verkauf, Beginn jeweils 20:30 Uhr.",
+     "ergebnis": "12. und 13.07.2027 ausverkauft, 14.07.2027 Tickets über baila.fm, jeweils 20:30 Uhr; nichts Neues.",
      "treffer": true,
-     "geprueft": "2026-12-24"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "ticketnews, 06.11.2026",
      "url": "https://www.ticketnews.com/2026/11/maluma-announces-60-date-world-tour-for-2027/",
-     "ergebnis": "Artikel vom 09.11.2026: in Europa nur Madrid, Paris, Berlin und Mailand als geplante Städte, ohne Datum und Halle.",
+     "ergebnis": "Nennt Madrid, Paris, Berlin und Mailand als Europastationen ohne Datum und Halle; nichts Neues.",
      "treffer": true,
-     "geprueft": "2026-12-25"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "Consequence",
      "url": "https://consequence.net/2026/11/maluma-2027-world-tour/",
-     "ergebnis": "Artikel vom 06.11.2026: Madrid, Paris, Berlin und Mailand genannt, Daten und Hallen folgen später.",
+     "ergebnis": "Europastädte wie Madrid, Paris, Berlin und Mailand ohne genaue Termine oder Hallen; nichts Neues.",
      "treffer": true,
-     "geprueft": "2026-12-25"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "Consequence Concerts",
@@ -50,9 +50,9 @@
     {
      "name": "The Music Universe",
      "url": "https://themusicuniverse.com/maluma-announces-loco-x-volver-world-tour-2027/",
-     "ergebnis": "Artikel vom 06.11.2026: Madrid, Paris, Berlin und Rabat genannt, ohne Daten für Europa.",
+     "ergebnis": "Nennt Madrid, Paris und Berlin ohne Datum, Halle oder Verkaufsstart; nichts Neues.",
      "treffer": true,
-     "geprueft": "2026-12-25"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "whoistouring",
@@ -78,9 +78,9 @@
     {
      "name": "La Ganzúa",
      "url": "https://www.laganzua.net/noticias/32923-maluma-anuncia-conciertos-en-madrid-valencia-y-barcelona-en-2027",
-     "ergebnis": "Karten für Madrid (12. bis 14. Juli 2027) seit 19. November 2026 im Verkauf; Barcelona und Valencia noch ohne Datum.",
+     "ergebnis": "Madrid, Movistar Arena, 12.07.2027, Verkauf ab 19.11.2026 12:00 Uhr; Valencia und Barcelona „Juli 2027“ ohne Datum; nichts Neues.",
      "treffer": true,
-     "geprueft": "2026-12-24"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "entradas.com (Eventim Spanien)",
@@ -120,9 +120,9 @@
     {
      "name": "catchmovement",
      "url": "https://catchmovement.com/artists/maluma/2027",
-     "ergebnis": "Listet Madrid, Movistar Arena, 12.–14.07.2027, 20:30; sonst nur Bogotá und Buenos Aires.",
+     "ergebnis": "Listet die drei Madrid-Abende im Juli 2027 mit Wiederverkaufspreisen; keine weiteren Europa-Termine.",
      "treffer": true,
-     "geprueft": "2026-12-25"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "HelloTickets (Wiederverkauf)",
@@ -842,21 +842,21 @@
     {
      "name": "eventfaqs, 14.10.2025",
      "url": "https://in.eventfaqs.com/2025/10/14/cinema-on-stage-brings-pritams-music-to-north-america-in-live-tour-pritam-a-musical/",
-     "ergebnis": "Tour „Pritam – A Musical“ von Cinema On Stage, nur Nordamerika, Oktober 2025.",
+     "ergebnis": "Artikel von 2025 zur Nordamerika-Tour, vorbei; keine Europa-Termine.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "musicaloud, UK 2014",
      "url": "https://musicaloud.com/2014/04/03/pritam-live-in-concert-first-time-in-the-uk",
-     "ergebnis": "Letztes Europa-Konzert: Wembley Arena London 2014, Veranstalter Zee Network Europe.",
+     "ergebnis": "Artikel von 2014 zum Konzert in der Wembley Arena, vorbei; nichts Neues.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "OVO Arena Wembley, Spielplan",
      "url": "https://www.ovoarena.co.uk/events",
-     "ergebnis": "Im Spielplan der OVO Arena Wembley stand kein Termin von Pritam.",
+     "ergebnis": "Programm bis März 2027 ohne Pritam.",
      "treffer": false,
      "geprueft": "2026-12-28"
     },
@@ -992,7 +992,7 @@
     {
      "name": "Songkick",
      "url": "https://www.songkick.com/artists/359298-ar-rahman",
-     "ergebnis": "Songkick listete acht kommende Konzerte von A. R. Rahman, alle in den USA, keines in Europa.",
+     "ergebnis": "Neun kommende Termine, alle in den USA; keiner in Europa.",
      "treffer": false,
      "geprueft": "2026-12-28"
     },
@@ -1007,9 +1007,9 @@
     {
      "name": "The O2 London, Konzert 2023",
      "url": "https://www.theo2.co.uk/events/detail/ar-rahman-1",
-     "ergebnis": "Konzert am 30.9.2023, Tickets über AXS mit Presale; vorbei.",
+     "ergebnis": "Nur das vergangene Konzert vom 30.09.2023; kein neuer Rahman-Termin unter „Upcoming Events“.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-28"
     },
     {
      "name": "Telegraph India, Europa-Tour 2023",
@@ -1029,16 +1029,16 @@
     {
      "name": "OVO Arena Wembley, Spielplan",
      "url": "https://www.ovoarena.co.uk/events",
-     "ergebnis": "Im Spielplan der OVO Arena Wembley stand kein Termin von A. R. Rahman.",
+     "ergebnis": "Programm bis März 2027 ohne A. R. Rahman.",
      "treffer": false,
      "geprueft": "2026-12-28"
     },
     {
      "name": "AXS, Künstlerseite",
      "url": "https://www.axs.com/artists/1100696/a-r-rahman-tickets",
-     "ergebnis": "Termine von Januar bis Mai 2027 nur in den USA, keiner in Europa.",
+     "ergebnis": "Neun Termine, alle in den USA; keiner in Europa.",
      "treffer": false,
-     "geprueft": "2026-12-26"
+     "geprueft": "2026-12-28"
     }
    ],
    "vorverkauf": {
