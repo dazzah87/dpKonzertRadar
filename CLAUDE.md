@@ -175,6 +175,15 @@ Neue Datenfelder: zuerst hier beschreiben, dann in `app.js` auswerten, in `tools
 
 Eigenes Teilprojekt neben der Webseite. **Vor jeder Arbeit daran `cli/CLAUDE.md` lesen**, dort stehen die Regeln (gesperrte Quellen, wofür es Push-Nachrichten gibt, Versionen, Tests). Die tägliche Prüfung ändert dort nichts. Neuer Status oder neues Land in den Daten: auch in `cli/` nachtragen. Hallen unter „Nur zum Teil gelesen“ in `konzertradar quellen` zeigen nur die nächsten Wochen: Spätere Konzerte dort findet nur die tägliche Prüfung mit der Websuche.
 
+## Skill-Vorrang
+- Prozess (Reihenfolge, Planung, Verifikation): Superpowers.
+- Backend-Inhalte (Schema, Queries, Migrationen, Auth, Fehlerpfade): Backend Design,
+  aufgerufen innerhalb des Superpowers-Ablaufs, nicht davor.
+- Tests: TDD für neue Logik und Bugfixes; was getestet wird, entscheidet
+  testing-with-discernment.
+- Debugging: systematic-debugging; debugging-discipline nur bei Prod-/Staging-Vorfällen.
+- Frontend: Taste für Gestaltung, Modern Web Guidance für Technik.
+
 ## Design-Skills (`.claude/skills/`)
 
 Fremde Skills für die Arbeit an der Seite, kein Teil der Seite: `pages.yml` veröffentlicht den Ordner nicht, und nichts daraus wird in `index.html` oder `app.js` eingebunden.
