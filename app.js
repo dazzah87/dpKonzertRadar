@@ -175,7 +175,13 @@
       const y = jahr(g[0].datum);
       return `<span class="cal open"><b>${esc(y || '?')}</b><span>Datum</span><small>offen</small></span>`;
     }
-    return `<span class="cal"><b>${t.getDate()}</b><span>${MON[t.getMonth()]}${g.length > 1 ? ' +' + (g.length - 1) : ''}</span><small>${WD[t.getDay()]} · ${t.getFullYear()}</small></span>`;
+    // Abende direkt hintereinander im selben Monat als Spanne (12–14), sonst erster Abend und „+2“
+    const z = dobj(iso(g[g.length - 1].datum_iso)),
+      span =
+        g.length > 1 &&
+        z?.getMonth() === t.getMonth() &&
+        g.every((e, i) => e.status !== 'abg' && e.datum_iso === addDays(d, i));
+    return `<span class="cal"><b>${t.getDate()}${span ? '–' + z.getDate() : ''}</b><span>${MON[t.getMonth()]}${g.length > 1 && !span ? ' +' + (g.length - 1) : ''}</span><small>${span ? '' : WD[t.getDay()] + ' '}${t.getFullYear()}</small></span>`;
   }
   // Ohne Datum, Tickets und Verkaufsstart gibt es noch nichts zu tun: nur eine Zeile, Details zum Aufklappen
   const isOpen = g => g.every(e => !iso(e.datum_iso) && !(e.tickets || []).length && !sales(e).length);
@@ -476,7 +482,8 @@
         const soon = upcoming();
         if (!pick) {
           $('h1').textContent = 'Gerade ist keiner deiner Künstler in Europa angekündigt.';
-          $('lead').textContent = 'Sobald es Neuigkeiten gibt, stehen sie hier. Die Seite wird jeden Morgen geprüft.';
+          $('lead').textContent =
+            'Sobald es Neuigkeiten gibt, stehen sie hier. Die Seite wird morgens und abends geprüft.';
           $('tk').hidden = true;
           $('intro').classList.remove('sr');
           return;
@@ -573,7 +580,7 @@
         if (!p) return '';
         const W = p.wege || [];
         // Oben nur die Schritte (`aktion`, sonst der volle Text), Erklärung und Quellen eingeklappt darunter
-        return `<ol class="steps">${W.map(w => `<li>${https(w.url) ? lk(w.url, w.aktion || w.text) : esc(w.aktion || w.text)}</li>`).join('')}</ol><details class="more"><summary>Hintergrund und Quellen</summary><p class="ps">${esc(p.kurz)}</p><ul class="pw">${W.map(w => `<li>${esc(w.text)}${w.beleg || w.quelle ? ` <span>${w.beleg ? lk(w.beleg, 'Quelle: ' + (w.quelle || 'Beleg')) : 'Quelle: ' + esc(w.quelle)}</span>` : ''}</li>`).join('')}</ul></details>`;
+        return `<ul class="steps">${W.map(w => `<li>${https(w.url) ? lk(w.url, w.aktion || w.text) : esc(w.aktion || w.text)}</li>`).join('')}</ul><details class="more"><summary>Hintergrund und Quellen</summary><p class="ps">${esc(p.kurz)}</p><ul class="pw">${W.map(w => `<li>${esc(w.text)}${w.beleg || w.quelle ? ` <span>${w.beleg ? lk(w.beleg, 'Quelle: ' + (w.quelle || 'Beleg')) : 'Quelle: ' + esc(w.quelle)}</span>` : ''}</li>`).join('')}</ul></details>`;
       }
 
       function srcs() {
@@ -586,18 +593,21 @@
         const credit = f =>
           `<p class="cr">Foto: ${https(f.quelle) ? lk(f.quelle, f.urheber || 'Wikimedia Commons') : esc(f.urheber || '')}, ${https(f.lizenz_url) ? lk(f.lizenz_url, f.lizenz || 'Lizenz') : esc(f.lizenz || '')}${f.bearbeitet ? ', ' + esc(f.bearbeitet) : ''}</p>`;
         // Karte: sichtbar nur Foto, Name und Kurztext; alles andere klappt man über den Kopf auf
-        const card = (k, x, body, id) => {
+        const card = (k, x, body, id, sub) => {
           const f = foto(x);
-          return `<section class="sc${f ? ' has-ph' : ''}"${id ? ` id="${id}"` : ''}><details class="sd"><summary class="sc-h">${f ? `<img class="ph" src="${esc(f.datei)}" alt="" width="64" height="64" loading="lazy" decoding="async" style="--c:${col(x.farbe)}">` : ''}<div><h3>${f ? '' : `<span class="dot" style="background:${col(x.farbe)}"></span>`}${esc(x.name)}</h3><div class="meta">${esc(x.status)}</div></div>${CHEV}</summary><div class="sb">${body}</div></details>${f ? credit(f) : ''}</section>`;
+          return `<section class="sc${f ? ' has-ph' : ''}"${id ? ` id="${id}"` : ''}><details class="sd"><summary class="sc-h">${f ? `<img class="ph" src="${esc(f.datei)}" alt="" width="64" height="64" loading="lazy" decoding="async" style="--c:${col(x.farbe)}">` : ''}<div><h3>${f ? '' : `<span class="dot" style="background:${col(x.farbe)}"></span>`}${esc(x.name)}</h3><div class="meta">${esc(sub || x.status)}</div></div>${CHEV}</summary><div class="sb">${body}</div></details>${f ? credit(f) : ''}</section>`;
         };
         $('tipps-list').innerHTML = ks
           .map(k => {
-            const x = A[k];
+            const x = A[k],
+              n = (x.vorverkauf?.wege || []).length;
             return card(
               k,
               x,
               presale(k, x) ||
-                '<p class="ps" style="margin-top:12px">Für diesen Künstler ist noch kein Presale-Weg belegt.</p>'
+                '<p class="ps" style="margin-top:12px">Für diesen Künstler ist noch kein Presale-Weg belegt.</p>',
+              '',
+              n ? (n === 1 ? '1 Tipp' : n + ' Tipps') : 'Noch keine Tipps'
             );
           })
           .join('');
@@ -734,7 +744,15 @@
         const e = g[0],
           x = A[e.kuenstler],
           sts = [...new Set(g.map(v => v.status))],
-          b = sts.length === 1 ? sl(e) : g.some(v => SL[v.status]?.[4] === 'fest') ? SL.best : sl(e);
+          // Mehrere Abende: Läuft für einen noch der Verkauf, ist das die wichtigste Auskunft
+          b =
+            sts.length === 1
+              ? sl(e)
+              : sts.includes('vvk')
+                ? SL.vvk
+                : g.some(v => SL[v.status]?.[4] === 'fest')
+                  ? SL.best
+                  : sl(e);
         const nw = g.some(evNew),
           allOff = g.every(v => v.status === 'abg');
         const d = iso(e.datum_iso),
@@ -776,7 +794,7 @@
     ${notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
     ${ss.length ? `<div class="sale">${ss.map(v => `<span class="${saleState(v)}">${saleTxt(v)}</span>`).join('')}</div>` : ''}
     ${tks.length || canIcs ? `<div class="links"><span>Tickets</span>${prim.map(t => (vague ? lk(t.url, `Bei ${t.name} ansehen`, 'tk un') : lk(t.url, t.name, 'tk'))).join('')}${rs.map(t => lk(t.url, t.name, 'tk rs')).join('')}${canIcs ? `<button class="ics" data-ics="${ALL.indexOf(e)}"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>In den Kalender</button>` : ''}</div>` : ''}
-    <div class="links"><span>Quellen</span>${bel.map(k => qlk(src[k])).join('')}${weak ? '<em class="weak">nur schwache Quelle</em>' : ''}</div>`;
+    <div class="links src"><span>Quellen</span>${bel.map(k => qlk(src[k])).join('')}${weak ? '<em class="weak">nur schwache Quelle</em>' : ''}</div>`;
         if (isOpen(g)) {
           const y = jahr(e.datum);
           return `<details class="${cls} od" ${vt}><summary><span class="c">${esc(e.stadt)}</span><span class="ln">${esc(e.land)}${y ? ', ' + y : ''}${nw ? ' <span class="nb">Neu</span>' : ''}</span>${badge}${CHEV}</summary><div class="od-b">${body}</div></details>`;
