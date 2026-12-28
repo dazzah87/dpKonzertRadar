@@ -151,7 +151,8 @@ def pruefe(html, kuenstler, portale):
             fehler.append(f"{was}: {ist} statt {soll}")
     if not re.search(r'<div id="list">\s*<', html):
         fehler.append("Terminliste ist leer")
-    for satz in ("Die Daten konnten nicht geladen werden", "Nicht alles konnte geladen werden"):
+    for satz in ("Die Daten konnten nicht geladen werden", "Nicht alles konnte geladen werden",
+                 "Termine werden geladen"):
         if satz in html:
             fehler.append(f"Seite meldet: {satz}")
     return fehler

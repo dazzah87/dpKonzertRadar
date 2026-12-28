@@ -27,6 +27,8 @@
   // Pfeil an allem, was sich aufklappen lässt
   const CHEV =
     '<svg class="ic chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
+  const KAL =
+    '<svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>';
   // Quelle oder Beleg: mit "link": false nur als Text (z. B. wenn die Adresse inzwischen woandershin weiterleitet)
   const qlk = q =>
     q.link === false
@@ -344,6 +346,20 @@
     })
     .catch(() => {});
 
+  // Bis die Daten da sind, hält die Seite den Platz frei (index.html: .laedt, aria-busy)
+  const fertig = () => {
+    $('kopf').classList.remove('laedt');
+    $('main').removeAttribute('aria-busy');
+    $('land').disabled = $('status').disabled = false;
+  };
+  const kopfFehler = t => {
+    $('h1').textContent = t;
+    $('lead').textContent = 'Das liegt meist an der Verbindung und heißt nicht, dass nichts ansteht.';
+    $('tk').hidden = true;
+    $('intro').classList.remove('sr');
+  };
+  $('main').addEventListener('click', e => e.target.closest('[data-reload]') && location.reload());
+
   // Jede Datei für sich laden: fällt eine aus, zeigt die Seite trotzdem, was da ist
   Promise.allSettled([
     getJ('data/kuenstler.json'),
@@ -362,8 +378,10 @@
       if (bad.length) {
         console.error('Konzert-Radar: nicht geladen:', bad.join(', '));
         $('warn').innerHTML =
-          `<div class="empty" style="margin:0 0 20px"><b>Nicht alles konnte geladen werden: ${esc(bad.join(', '))}.</b><p>Der Rest wird angezeigt. Bitte die Seite später neu laden.</p></div>`;
+          `<div class="empty" style="margin:0 0 20px"><b>Nicht alles konnte geladen werden: ${esc(bad.join(', '))}.</b><p>Der Rest wird angezeigt. Bitte die Seite neu laden, sonst später noch einmal vorbeischauen.</p><button type="button" data-reload>Neu laden</button></div>`;
       }
+      // Ohne Termine wären Zähler und Leermeldungen falsch: dann nur sagen, dass sie fehlen
+      const ohneT = R[1].status === 'rejected';
       const A = K.kuenstler || {},
         src = T.belege || {},
         log = L.aenderungen || [],
@@ -417,6 +435,7 @@
       const evNew = e => isNew(e.seit) || isNew(e.geaendert);
 
       document.querySelectorAll('[data-stand]').forEach(e => (e.textContent = dfmt(stand)));
+      $('geprueft').hidden = !stand;
       let st = { a: '', land: '', s: '' };
       try {
         const v = JSON.parse(localStorage.getItem('kr-f') || '{}');
@@ -473,6 +492,7 @@
 
       // Kopfzeile und Ticket-Karte aus den Daten: das nächste bestätigte Konzert mit Datum, egal in welcher Stadt.
       // Gibt es keins: Berlin, sonst Deutschland, sonst Europa
+      let zumTermin = null;
       function head() {
         const ok = E.filter(e => !['abg', 'ger'].includes(e.status) && own(SL, e.status)).sort(byDate);
         const berlin = ok.filter(e => e.entfernung === 'in Berlin'),
@@ -485,6 +505,7 @@
         const deN = de.length,
           deFest = de.filter(e => SL[e.status][4] === 'fest').length;
         const soon = upcoming();
+        if (ohneT) return kopfFehler('Die Termine konnten nicht geladen werden.');
         if (!pick) {
           $('h1').textContent = 'Gerade ist keiner deiner Künstler in Europa angekündigt.';
           $('lead').textContent =
@@ -548,6 +569,9 @@
                 : pick.tickets?.length
                   ? 'Tickets verfügbar'
                   : 'Vorverkauf noch nicht gestartet';
+        // Weg zum Termin in der Liste, dort stehen die Tickets
+        zumTermin = pick.tickets?.length && ['vvk', 'best', 'versch'].includes(s) ? pick : null;
+        $('tk-go').hidden = !zumTermin;
         $('tk-s').textContent = dd ? `${dd.getDate()}.${dd.getMonth() + 1}.` : SL[s][0];
         $('tk-ss').textContent = dd ? String(dd.getFullYear()) : s === 'ang' ? '' : SL[s][2];
       }
@@ -738,10 +762,11 @@
           groups.map(g => `<option value="${g}">${esc(FG[g][0])}</option>`).join('');
         $('status').value = st.s;
         $('land').value = st.land;
-        const x = st.a && A[st.a];
-        $('info').innerHTML = x
-          ? `<div class="info"><span class="dot" style="background:${col(x.farbe)}"></span><b>${esc(x.name)}: ${esc(x.status)}</b><p>${esc(x.text)}</p><nav class="acts" aria-label="Mehr zu ${esc(x.name)}"><a href="#portale"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4zM14 6v12"/></svg>Ticketportale</a><a href="#tipps"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.9V16h5v-.2c0-.8.4-1.5 1-1.9A6 6 0 0 0 12 3z"/></svg>Presale-Tipps</a><a href="#q-${key(st.a)}"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg>${(x.quellen || []).length} geprüfte Quellen</a></nav></div>`
-          : '';
+      }
+      // Mehr zum gewählten Künstler: steht unter seinem Namen bzw. im Kasten „keine Termine“
+      function mehr() {
+        const x = A[st.a];
+        return `<p>${esc(x.text)}</p><nav class="acts" aria-label="Mehr zu ${esc(x.name)}"><a href="#portale"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4zM14 6v12"/></svg>Ticketportale</a><a href="#tipps"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.9V16h5v-.2c0-.8.4-1.5 1-1.9A6 6 0 0 0 12 3z"/></svg>Presale-Tipps</a><a href="#q-${key(st.a)}"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg>${(x.quellen || []).length} geprüfte Quellen</a></nav>`;
       }
       const cntAll = () => E.filter(e => e.status !== 'abg').length;
 
@@ -789,22 +814,35 @@
                 : jahr(e.datum) + ', Datum offen';
         const info = e.datum_info && !/^Datum offen$/.test(e.datum_info) ? ' (' + e.datum_info + ')' : '';
         const canIcs = g.some(v => v.status !== 'abg' && (iso(v.datum_iso) || sales(v).length));
+        const stattN = g.filter(v => v.status !== 'abg').length;
         const cls = `ev${e.entfernung === 'in Berlin' ? ' near' : ''}${nw ? ' isnew' : ''}${allOff ? ' off' : ''}`,
           vt = `style="view-transition-name:ev-${ALL.indexOf(e)}"`,
           badge = `<span class="badge ${b[1]}" title="${esc(b[2])}">${esc(b[0])}<span class="sr">: ${esc(b[2])}</span></span>`;
         const body = `    ${e.festival || nw ? `<h3>${e.festival ? esc(e.festival) : ''}${nw ? ' <span class="nb">Neu</span>' : ''}</h3>` : ''}
     <div class="meta"><span class="when">${esc(when + (g.length > 1 ? '' : info))}</span>${noVenue ? ', Halle offen' : ', ' + esc(e.halle)}${!tks.length && !ss.length && !allOff ? ', kein Vorverkauf' : ''}${e.entfernung && e.entfernung !== 'in Berlin' ? `, <span class="km">${esc(e.entfernung)}</span>` : ''}</div>
-    ${g.length > 1 ? `<div class="dates">${g.map(v => `<span class="${v.status === 'abg' ? 'x' : ''}">${esc(dlong(v.datum_iso))}${v.status !== e.status || sts.length > 1 ? ` <i>${esc(sl(v)[0])}</i>` : ''}</span>`).join('')}</div>` : ''}
+    ${
+      g.length > 1
+        ? `<div class="dates">${g
+            .map(v => {
+              const t = `${esc(dlong(v.datum_iso))}${sts.length > 1 ? ` <i>${esc(sl(v)[0])}</i>` : ''}`;
+              // Mehrere Abende: jeder lässt sich einzeln in den Kalender übernehmen
+              return stattN > 1 && v.status !== 'abg'
+                ? `<button type="button" class="ics" data-ics="${ALL.indexOf(v)}" data-einzeln title="Nur diesen Abend in den Kalender">${KAL}<span class="sr">Nur diesen Abend in den Kalender: </span>${t}</button>`
+                : `<span class="${v.status === 'abg' ? 'x' : ''}">${t}</span>`;
+            })
+            .join('')}</div>`
+        : ''
+    }
     ${e.status === 'versch' && e.verschoben_von ? `<p class="note"><b>Ursprünglich:</b> ${dfmt(e.verschoben_von)}</p>` : ''}
     ${notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
     ${ss.length ? `<div class="sale">${ss.map(v => `<span class="${saleState(v)}">${saleTxt(v)}</span>`).join('')}</div>` : ''}
-    ${tks.length || canIcs ? `<div class="links"><span>Tickets</span>${prim.map(t => (vague ? lk(t.url, `Bei ${t.name} ansehen`, 'tk un') : lk(t.url, t.name, 'tk'))).join('')}${rs.map(t => lk(t.url, t.name, 'tk rs')).join('')}${canIcs ? `<button class="ics" data-ics="${ALL.indexOf(e)}"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/></svg>In den Kalender</button>` : ''}</div>` : ''}
+    ${tks.length || canIcs ? `<div class="links"><span>Tickets</span>${prim.map(t => (vague ? lk(t.url, `Bei ${t.name} ansehen`, 'tk un') : lk(t.url, t.name, 'tk'))).join('')}${rs.map(t => lk(t.url, t.name, 'tk rs')).join('')}${canIcs ? `<button class="ics" data-ics="${ALL.indexOf(e)}">${KAL}${stattN > 1 ? (stattN === 2 ? 'Beide' : `Alle ${stattN}`) + ' Abende in' : 'In'} den Kalender</button>` : ''}</div>` : ''}
     <div class="links src"><span>Quellen</span>${bel.map(k => qlk(src[k])).join('')}${weak ? '<em class="weak">nur schwache Quelle</em>' : ''}</div>`;
         if (isOpen(g)) {
           const y = jahr(e.datum);
-          return `<details class="${cls} od" ${vt}><summary><span class="c">${esc(e.stadt)}</span><span class="ln">${esc(e.land)}${y ? ', ' + y : ''}${nw ? ' <span class="nb">Neu</span>' : ''}</span>${badge}${CHEV}</summary><div class="od-b">${body}</div></details>`;
+          return `<details class="${cls} od" ${vt}><summary><span class="ol"><span class="c">${esc(e.stadt)}</span><span class="ln">${esc(e.land)}${y ? ', ' + y : ''}${nw ? ' <span class="nb">Neu</span>' : ''}</span></span>${badge}${CHEV}</summary><div class="od-b">${body}</div></details>`;
         }
-        return `<article class="${cls}" ${vt}>
+        return `<article class="${cls}" ${vt} data-ev="${g.map(v => ALL.indexOf(v)).join(' ')}" tabindex="-1">
    <div class="cc">${calBox(g)}<div><div class="c">${esc(e.stadt)}</div><div class="ln">${esc(e.land)}</div></div>${badge}</div>
    <div>
 ${body}
@@ -820,6 +858,10 @@ ${body}
       function draw() {
         const f = document.activeElement,
           fa = f && f.matches('.ab') ? ['artists', 'a', f.dataset.a] : null;
+        if (ohneT) {
+          $('list').innerHTML = '';
+          return;
+        }
         controls();
         soonbox();
         if (fa)
@@ -834,7 +876,7 @@ ${body}
         if (!r.length) {
           const x = st.a && A[st.a];
           $('list').innerHTML =
-            `<div class="empty"><b>${x && !cnt(st.a) ? esc(x.name) + ' hat gerade keine Termine in Europa.' : 'Keine Termine für diese Auswahl.'}</b><p>${x && !cnt(st.a) ? 'Sobald etwas angekündigt wird, erscheint es hier. Unter Tipps und Quellen steht, wo du selbst nachsehen kannst.' : 'Probier ein anderes Land oder einen anderen Status.'}</p><button data-reset>Alle Termine zeigen</button></div>` +
+            `<div class="empty"><b>${x && !cnt(st.a) ? esc(x.name) + ' hat gerade keine Termine in Europa.' : 'Keine Termine für diese Auswahl.'}</b>${x && !cnt(st.a) ? mehr() : '<p>Probier ein anderes Land oder einen anderen Status.</p>'}<button data-reset>Alle Termine zeigen</button></div>` +
             pastList();
         } else {
           // Nach Künstler gruppiert: Künstler mit dem frühesten Termin zuerst, innerhalb nach Datum
@@ -854,7 +896,7 @@ ${body}
                   g = r.filter(e => e.kuenstler === k),
                   G = groupRows(g),
                   open = G.filter(isOpen);
-                return `<section><div class="land" style="--ac:${col(x.farbe)}"><h2><span class="dot" style="background:${col(x.farbe)}"></span>${esc(x.name)}</h2><span>${countTxt(g.filter(e => e.status !== 'abg'))}, ${esc(x.status)}</span></div>${G.filter(
+                return `<section><div class="land" style="--ac:${col(x.farbe)}"><h2><span class="dot" style="background:${col(x.farbe)}"></span>${esc(x.name)}</h2><span>${countTxt(g.filter(e => e.status !== 'abg'))}, ${esc(x.status)}</span></div>${st.a ? `<details class="info more"${matchMedia('(min-width: 701px)').matches ? ' open' : ''}><summary>Mehr zu ${esc(x.name)}</summary>${mehr()}</details>` : ''}${G.filter(
                   v => !isOpen(v)
                 )
                   .map(row)
@@ -909,7 +951,7 @@ ${body}
         view = v;
         document.querySelectorAll('[data-view]').forEach(s => (s.hidden = s.dataset.view !== v));
         $('hero').hidden = v !== 'termine';
-        $('artists-bar').hidden = $('filters').hidden = $('fmeta').hidden = v !== 'termine';
+        $('artists-bar').hidden = $('filters').hidden = $('fmeta').hidden = ohneT || v !== 'termine';
         if (v !== 'termine') (($('hint').hidden = true), $('lg').setAttribute('aria-expanded', 'false'));
         document
           .querySelectorAll('#menu a')
@@ -922,7 +964,15 @@ ${body}
           const d = t.matches('details') ? t : t.querySelector('details.sd');
           if (d) d.open = true;
           t.scrollIntoView();
-        } else if (nav && changed) scrollTo(0, 0);
+        } else if (nav ? changed : id && performance.getEntriesByType('navigation')[0]?.type === 'navigate')
+          // Beim Öffnen mit #termine springt der Browser sonst hinter Menü und Ticket
+          scrollTo(0, 0);
+        // Am Handy ist die Künstlerleiste wischbar: den gewählten Künstler in die Mitte holen
+        if (changed && v === 'termine' && st.a) {
+          const bar = $('artists'),
+            b = bar.querySelector('[aria-pressed="true"]')?.getBoundingClientRect();
+          if (b) bar.scrollLeft += b.left - (bar.clientWidth - b.width) / 2;
+        }
         if (nav && changed && !t) focusView();
       }
       // Filterwechsel mit View Transition, sonst sofort neu zeichnen
@@ -942,6 +992,25 @@ ${body}
         if (!b) return;
         st.a = b.dataset.a;
         go();
+      });
+      // Logo und Menüpunkt der offenen Unterseite: ganz nach oben statt hinter Ticket und Filter
+      document.querySelector('.nav').addEventListener('click', e => {
+        const a = e.target.closest('a[href^="#"]');
+        if (!a || a.hash !== '#' + view || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        if (location.hash && location.hash !== a.hash) history.replaceState(null, '', a.hash);
+        scrollTo(0, 0);
+      });
+      $('tk-go').addEventListener('click', async () => {
+        const i = ALL.indexOf(zumTermin),
+          zeile = () => $('list').querySelector(`[data-ev~="${i}"]`);
+        // Blendet ein Filter den Termin gerade aus, zuerst alle zeigen
+        if (!zeile()) {
+          st = { a: '', land: '', s: '' };
+          await go();
+        }
+        zeile()?.focus({ preventScroll: true });
+        zeile()?.scrollIntoView();
       });
       $('status').addEventListener('change', e => {
         st.s = e.target.value;
@@ -963,7 +1032,7 @@ ${body}
         if (c) {
           const ev = ALL[+c.dataset.ics],
             k = hallKey(ev);
-          ics(k ? E.filter(v => hallKey(v) === k && v.status !== 'abg') : [ev]);
+          ics(k && !('einzeln' in c.dataset) ? E.filter(v => hallKey(v) === k && v.status !== 'abg') : [ev]);
         }
       });
       addEventListener('claude:export', e =>
@@ -1002,11 +1071,15 @@ ${body}
       srcs();
       draw();
       route(false);
+      fertig();
       addEventListener('hashchange', () => route(true));
     })
     .catch(err => {
       console.error('Konzert-Radar:', err);
+      kopfFehler('Die Daten konnten nicht geladen werden.');
+      $('artists-bar').hidden = document.querySelector('.stand').hidden = true;
+      fertig();
       $('list').innerHTML =
-        '<div class="empty"><b>Die Daten konnten nicht geladen werden.</b><p>Bitte die Seite neu laden. Lokal muss sie über einen kleinen Webserver laufen, zum Beispiel mit „python3 -m http.server“ im Ordner.</p></div>';
+        '<div class="empty"><b>Die Daten konnten nicht geladen werden.</b><p>Bitte die Seite neu laden. Lokal muss sie über einen kleinen Webserver laufen, zum Beispiel mit „python3 -m http.server“ im Ordner.</p><button type="button" data-reload>Neu laden</button></div>';
     });
 }
