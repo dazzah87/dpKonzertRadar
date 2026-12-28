@@ -182,7 +182,8 @@ Eigenes Teilprojekt neben der Webseite. **Vor jeder Arbeit daran `cli/CLAUDE.md`
 - Tests: TDD für neue Logik und Bugfixes; was getestet wird, entscheidet
   testing-with-discernment.
 - Debugging: systematic-debugging; debugging-discipline nur bei Prod-/Staging-Vorfällen.
-- Frontend: Taste für Gestaltung, Modern Web Guidance für Technik.
+- Frontend: Taste für Gestaltung, Modern Web Guidance für Technik; größere Änderungen
+  am Aussehen danach mit frontend-design prüfen.
 
 ## Design-Skills (`.claude/skills/`)
 
