@@ -59,6 +59,18 @@
         }
     };
     pruefeListe(sichtbar, 'Alle');
+    // Ticket-Karte: das nächste bestätigte Konzert mit Datum, egal in welcher Stadt
+    const naechstes = sichtbar
+      .filter(t => t.datum_iso && ['vvk', 'best', 'ausv', 'versch'].includes(t.status))
+      .sort((a, b) => a.datum_iso.localeCompare(b.datum_iso))[0];
+    if (naechstes) {
+      const gleichauf = sichtbar.filter(t => t.datum_iso === naechstes.datum_iso);
+      ok(
+        gleichauf.some(t => $('tk-w').textContent.startsWith(t.stadt)) && /\d{4}/.test($('tk-d').textContent),
+        `Ticket-Karte zeigt „${$('tk-w').textContent}“ statt ${wo(naechstes)}`
+      );
+      ok($('tk-l').textContent === 'Dein nächstes Konzert', `Ticket-Karte heißt „${$('tk-l').textContent}“`);
+    }
     // Mehrere Abende in einer Zeile: Läuft für einen der Verkauf, muss die Stufe das sagen
     for (const z of alle('#list article.ev'))
       if (alle('.dates i', z).some(i => i.textContent === 'Vorverkauf läuft'))
