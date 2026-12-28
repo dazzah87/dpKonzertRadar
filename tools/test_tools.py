@@ -812,6 +812,14 @@ class Plan(unittest.TestCase):
         self.assertNotIn("geprueft", A["rahman"]["quellen"][0])
         self.assertEqual(self.KATS[0]["eintraege"][0]["geprueft"], "2026-12-24")
 
+    def test_abhaken_portal_mit_gleicher_adresse(self):
+        url = self.KATS[0]["eintraege"][0]["url"]
+        A = {"pritam": {"quellen": [{"name": "P", "url": url}]}, "rahman": {"quellen": [{"name": "R", "url": url}]}}
+        self.assertEqual(abhaken.abhaken([f"{url} | Kein Termin. | -"], A, self.KATS, "2026-12-24"), (1, 0, [], []))
+        self.assertEqual(self.KATS[0]["eintraege"][0]["ergebnis"], "Kein Termin.")
+        self.assertNotIn("geprueft", A["pritam"]["quellen"][0])
+        self.assertNotIn("geprueft", A["rahman"]["quellen"][0])
+
     def test_abhaken_schreibt_bei_fehlern_nichts(self):
         A = {"pritam": {"quellen": [self.quelle("Ovo")]}, "rahman": {"quellen": [self.quelle("Ovo")]}}
         zeilen = ["https://t.de/ | Kein Termin.", "https://ovo.de/ | Kein Termin.", "https://ovo.de/", "https://ovo.de/ | x | y"]

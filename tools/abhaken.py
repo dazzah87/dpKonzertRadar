@@ -6,10 +6,12 @@ Aufruf im Repo-Ordner, eine Seite je Zeile:
   https://halle.de/programm | Im Programm stand kein Termin der Künstler.
   https://weg.de/ | ! Server lehnt ab (403)
   https://ovo.uk/events | Kein Termin von Pritam im Spielplan. | pritam
+  https://ovo.uk/events | Kein Termin der Künstler im Spielplan. | -
   ENDE
 - Gelesene Seite: setzt `geprueft` auf heute und `ergebnis` auf den Text.
 - `!` vor dem Text: Seite war nicht lesbar. Setzt nur `versucht` auf heute, `geprueft` und `ergebnis` bleiben.
 - Dritter Teil: Schlüssel des Künstlers, nötig, wenn mehrere Künstler dieselbe Adresse als Quelle haben.
+  `-` meint den Eintrag in portale.json mit dieser Adresse (z. B. eine Halle, die auch Quelle von Künstlern ist).
 Fehlt bei einer Zeile etwas, wird nichts geschrieben. Adressen, die nicht in den Daten stehen (z. B. die Suche bei
 Eventim), nennt das Skript nur. Termine und `treffer` ändert es nicht. Nur Standardbibliothek.
 """
@@ -31,15 +33,15 @@ def abhaken(zeilen, A, P, heute):
     alle, auftraege, unbekannt, fehler = eintraege(A, P), [], [], []
     for z in filter(None, map(str.strip, zeilen)):
         url, text, wer = (*(t.strip() for t in z.split(" | ")), "", "")[:3]
-        treffer = [(k, e) for k, e in alle if e.get("url") == url and (not wer or k == wer)]
+        treffer = [(k, e) for k, e in alle if e.get("url") == url and (not wer or k == wer.strip("-"))]
         if not text.lstrip("! "):
             fehler.append(f"Text fehlt: {z}")
-        elif wer and wer not in A:
+        elif wer and wer != "-" and wer not in A:
             fehler.append(f"Künstler „{wer}“ gibt es nicht: {z}")
         elif not treffer:
             unbekannt.append(url)
         elif len({k for k, _ in treffer if k}) > 1 and not text.startswith("!"):
-            fehler.append(f"Mehrere Künstler haben diese Adresse, Schlüssel ergänzen ({', '.join(k for k, _ in treffer)}): {z}")
+            fehler.append(f"Mehrere Künstler haben diese Adresse, Schlüssel ergänzen ({', '.join(k or '-' for k, _ in treffer)}): {z}")
         else:
             auftraege.append((text, [e for _, e in treffer]))
     if fehler:
