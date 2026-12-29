@@ -92,9 +92,9 @@
     {
      "name": "Songkick",
      "url": "https://www.songkick.com/artists/5824184-maluma/calendar",
-     "ergebnis": "Songkick listete 17 kommende Konzerte von Maluma, in Europa nur Madrid, Movistar Arena, am 12., 13. und 14.07.2027.",
+     "ergebnis": "In Europa nur Madrid, Movistar Arena, 12., 13. und 14.07.2027; kein Termin in Deutschland, Großbritannien oder der Schweiz.",
      "treffer": true,
-     "geprueft": "2026-12-27"
+     "geprueft": "2026-12-29"
     },
     {
      "name": "Songkick Berlin, Latin",
@@ -127,16 +127,16 @@
     {
      "name": "HelloTickets (Wiederverkauf)",
      "url": "https://www.hellotickets.com/maluma-tickets/p-442",
-     "ergebnis": "HelloTickets listete Maluma in Madrid, Movistar Arena, am 12., 13. und 14.07.2027 (20:30), sonst nur Termine in Lateinamerika.",
+     "ergebnis": "Wiederverkauf für Madrid, Movistar Arena, 12.–14.07.2027 je 20:30 Uhr; keine weiteren Europa-Termine.",
      "treffer": true,
-     "geprueft": "2026-12-27"
+     "geprueft": "2026-12-29"
     },
     {
      "name": "eventworld (Wiederverkauf)",
      "url": "https://www.eventworld.com/maluma-tickets/performer/11009",
-     "ergebnis": "eventworld listete 14 Konzerte von Maluma, in Europa nur Madrid, Movistar Arena, am 12., 13. und 14.07.2027.",
+     "ergebnis": "Wiederverkauf nur für Madrid, Movistar Arena, 12.–14.07.2027 je 20:30 Uhr; keine weiteren Europa-Termine.",
      "treffer": true,
-     "geprueft": "2026-12-27"
+     "geprueft": "2026-12-29"
     },
     {
      "name": "Uber Arena Berlin",
@@ -1022,9 +1022,9 @@
     {
      "name": "South Asian Herald, UK 2025",
      "url": "https://southasianherald.com/a-r-rahmans-the-wonderment-tour-extended-to-the-united-kingdom/",
-     "ergebnis": "UK Oktober 2025: The O2, Co-op Live Manchester, Utilita Arena Birmingham; vorbei.",
+     "ergebnis": "Artikel vom September 2025 zu den UK-Arenen 2025, vorbei; nichts Neues.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-29"
     },
     {
      "name": "OVO Arena Wembley, Spielplan",
@@ -1097,9 +1097,9 @@
     {
      "name": "Songkick",
      "url": "https://www.songkick.com/artists/3277856-kendrick-lamar",
-     "ergebnis": "Songkick zeigte für Kendrick Lamar „No upcoming concerts“.",
+     "ergebnis": "Keine kommenden Konzerte, „Off tour“.",
      "treffer": false,
-     "geprueft": "2026-12-28"
+     "geprueft": "2026-12-29"
     },
     {
      "name": "Live Nation, Frankfurt 2025",
@@ -1119,16 +1119,16 @@
     {
      "name": "JOE, UK-Presale 2025",
      "url": "https://www.joe.co.uk/music/kendrick-lamar-presale-tickets-o2-priority-live-nation-475455",
-     "ergebnis": "UK-Presale 2025 über O2 Priority und Live Nation; vorbei.",
+     "ergebnis": "Artikel vom Februar 2025 zur Stadiontour 2025, vorbei; keine Termine 2026 oder 2027.",
      "treffer": false,
-     "geprueft": "2026-12-20"
+     "geprueft": "2026-12-29"
     },
     {
      "name": "AXS, Künstlerseite",
      "url": "https://www.axs.com/artists/112850/kendrick-lamar-tickets",
-     "ergebnis": "„Sorry, there are currently no events for Kendrick Lamar.“",
+     "ergebnis": "„Sorry, there are no Kendrick Lamar dates“.",
      "treffer": false,
-     "geprueft": "2026-12-26"
+     "geprueft": "2026-12-29"
     },
     {
      "name": "Festivalhopper",
