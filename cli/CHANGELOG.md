@@ -2,6 +2,11 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst. In Discord steht von jedem Punkt nur der erste Satz, dazu ein Link hierher. Das Wichtigste gehört also in den ersten Satz und nach oben.
 
+## 1.13.0
+
+- München Ticket wird jetzt gelesen, mit allen Veranstaltungen. Bisher sah das Programm dort nur die Startseite ohne Termine.
+- Bei großen Portalen reicht ein Verzeichnis aller Adressen (`sitemap.xml`). Geöffnet werden dann nur die Seiten, in deren Adresse einer der Künstler steht.
+
 ## 1.12.0
 
 - Datumsangaben wie „23rd January 2027“ werden erkannt. Im Eventim Apollo London fehlte dadurch mehr als die Hälfte der Konzerte.

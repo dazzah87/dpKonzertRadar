@@ -65,7 +65,8 @@
    "eintraege": [
     {
      "name": "München Ticket",
-     "url": "https://www.muenchenticket.de/",
+     "url": "https://www.muenchenticket.de/tickets/konzerte/",
+     "daten": "https://www.muenchenticket.de/sitemap.xml",
      "geprueft": "2026-12-27",
      "ergebnis": "Die Startseite zeigte nur Navigation und Kategorien, keinen der festen Künstler."
     },
