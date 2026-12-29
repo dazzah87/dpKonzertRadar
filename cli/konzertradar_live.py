@@ -1128,6 +1128,7 @@ def _lies_alles(r):
 
 def http(url, kopf=None):
     """Ein GET ohne Weiterleitung: (Code, Kopfzeilen, Inhalt)."""
+    url = quote(url, safe="!#$%&'()*+,/:;=?@[]~")  # Umlaute und Leerzeichen kodieren, sonst scheitert der Abruf
     kopf = {"User-Agent": AGENT, "Accept-Encoding": "gzip, br" if brotli else "gzip", **(kopf or {})}
     anfrage = urllib.request.Request(url, headers=kopf)
     try:
@@ -1200,13 +1201,21 @@ class Regeln:
         return max(((len(r), ja) for r, ja in self.regeln if _passt(r, pfad)), default=(0, True))[1]
 
 
+def _weiterleitung(url, kopf):
+    """Ziel einer Weiterleitung. Python liest Kopfzeilen als Latin-1, viele Server schicken aber UTF-8."""
+    ziel = kopf["Location"]
+    with contextlib.suppress(UnicodeError):
+        ziel = ziel.encode("latin-1").decode("utf-8")
+    return urljoin(url, ziel)
+
+
 def _lies_robots(server):
     ziel = f"https://{server}/robots.txt"
     for _ in range(4):
         code, kopf, inhalt = http(ziel)
         if code not in (301, 302, 303, 307, 308) or not kopf.get("Location"):
             break
-        ziel = urljoin(ziel, kopf["Location"])
+        ziel = _weiterleitung(ziel, kopf)
         if not ziel.startswith("https://") or sperrgrund(ziel):
             raise NichtErlaubt("robots.txt leitet auf eine fremde Seite")
     if code == 200:
@@ -1249,7 +1258,7 @@ def abrufen(url, cache, kopf, nur=None):
         warten = robots(url, cache)
         code, k, inhalt = http(url, kopf)
         if code in (301, 302, 303, 307, 308) and k.get("Location"):
-            url = urljoin(url, k["Location"])
+            url = _weiterleitung(url, k)
             continue
         return code, k, inhalt, warten, url
     raise NichtErlaubt("zu viele Weiterleitungen")
@@ -1403,7 +1412,9 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep, ende=float("
     Abruf mehr; was fehlt, holt der nächste Lauf nach."""
     raus, cache, warten = {}, {}, 0
     wer = sorted("|".join((k, *schreibweisen(name))) for k, name in namen.items())  # neuer Name: alles neu lesen
-    pause = max((a for a in (alt.get(q["url"]) or {} for q in quellen) if a.get("pause_bis", "") > jetzt.isoformat()),
+    # Auch die Pause einer Adresse, die inzwischen ersetzt ist
+    server = "https://" + urlsplit(quellen[0]["url"]).netloc + "/"
+    pause = max((a for url, a in alt.items() if url.startswith(server) and a.get("pause_bis", "") > jetzt.isoformat()),
                 key=lambda a: a["pause_bis"], default=None)
     for q in quellen:
         a = alt.get(q["url"]) or {}

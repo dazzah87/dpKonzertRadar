@@ -8,6 +8,10 @@ python3 -c 'import brotli' 2>/dev/null || apt-get install -y python3-brotli ||
   echo "python3-brotli fehlt: Hallen wie die Uber Arena lassen sich so nicht lesen." >&2
 hier=$(cd "$(dirname "$0")" && pwd)
 
+# Erst testen, ob die neue Fassung hier startet. Sonst bliebe ein kaputtes Programm liegen, das auch keine Störung meldet
+python3 -B "$hier/../konzertradar.py" --version >/dev/null ||
+  { echo "Die neue Version startet auf diesem Server nicht. Es bleibt alles, wie es war." >&2; exit 1; }
+
 version() { python3 /opt/konzertradar/konzertradar.py --version | cut -d' ' -f2; }
 vorher=
 [ ! -e /opt/konzertradar/konzertradar.py ] || vorher=$(version)

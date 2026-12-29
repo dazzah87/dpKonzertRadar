@@ -2,6 +2,13 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst. In Discord steht von jedem Punkt nur der erste Satz, dazu ein Link hierher. Das Wichtigste gehört also in den ersten Satz und nach oben.
 
+## 1.15.0
+
+- Hallen und Portale, die noch nie lesbar waren, werden nach zwei Tagen einmal gemeldet. Bisher standen sie nur in „konzertradar quellen“, zum Beispiel nach einem Tippfehler in der Adresse.
+- Seiten mit Umlauten in der Adresse werden gelesen, auch nach einer Weiterleitung.
+- Hat ein Server abgelehnt, gilt die Pause auch dann weiter, wenn die Adresse der Quelle inzwischen geändert wurde.
+- Beim Einspielen wird zuerst getestet, ob die neue Version auf dem Server startet. Wenn nicht, bleibt die alte.
+
 ## 1.14.0
 
 - Bei langen Touren nennt Discord jetzt jeden Termin, wenn nötig in mehreren Nachrichten. Bisher fehlten ab etwa neun Terminen die übrigen ohne Hinweis und kamen auch später nicht.

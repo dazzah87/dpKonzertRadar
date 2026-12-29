@@ -29,7 +29,7 @@ from urllib.parse import urlencode
 
 import konzertradar_live as live
 
-__version__ = "1.14.0"
+__version__ = "1.15.0"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 VERSIONEN = "https://raw.githubusercontent.com/dazzah87/dpKonzertRadar/main/cli/CHANGELOG.md"
@@ -765,7 +765,8 @@ def pruefe_ausfaelle(R, status):
 
     Bei Hallen und Portalen zählt die Zahl der Termine. Bei Künstlerquellen und Festivals ist „nichts gefunden“ normal,
     dort und bei Ticketmaster zählt nur, ob die Abfrage klappt. Künstlerquellen gelten erst als
-    ausgefallen, wenn sie schon einmal gingen."""
+    ausgefallen, wenn sie schon einmal gingen. Ein Portal, das noch nie lesbar war („nie“), meldet sich einmal, etwa
+    wegen eines Tippfehlers in der Adresse. Nach AUSFALL_ENDE wird jeder andere Ausfall ebenso still weitergeführt."""
     jetzt, alt, neu = live.utc_jetzt(), status.get("quellen") or {}, {}
 
     def fehlt(b, a, grund):
@@ -788,9 +789,12 @@ def pruefe_ausfaelle(R, status):
                 neu[url] = fehlt(b, a, b["grund"])
         else:
             n = b["termine"] if geht else 0
-            if a and "normal" not in a:  # war bisher ein Festival oder eine Künstlerquelle
+            if a and "normal" not in a and (geht or not a.get("nie")):  # war bisher ein Festival oder eine Künstlerquelle
                 a = None
-            if n >= (a["normal"] / 5 if a else 3) and n:
+            if not geht and (not a or a.get("nie") or not frisch(a)):
+                a = {"nie": True, "gemeldet": True} if a and not a.get("nie") else a or {"nie": True}
+                neu[url] = fehlt(b, a, f"bisher nicht lesbar: {b['grund']}")
+            elif n >= (a["normal"] / 5 if a else 3) and n:
                 # Höchster Wert je Tag. Länger zurück darf er nicht reichen: Am Ende einer Saison werden es überall weniger
                 tage = {t: x for t, x in ((a or {}).get("verlauf") or {}).items() if t > (jetzt - RUECKBLICK).isoformat()[:10]}
                 heute = jetzt.isoformat()[:10]
@@ -819,7 +823,9 @@ def melde_ausfaelle(cfg, status):
         links = melde_link(f"Ausfall: {L[0][1]['name']}" + (f" und {len(L) - 1} weitere" if L[1:] else ""), "allgemein",
                            L[0][0], [textwrap.shorten(f"{a['name']}: {a['grund']}", 200, placeholder=" …")
                                      + (f" ({url})" if i else "") for i, (url, a) in enumerate(L)]) if L else []
-        sende(cfg, "Eine Quelle liefert nichts mehr" if len(neu) == 1 else f"{len(neu)} Quellen liefern nichts mehr",
+        eine, viele = ("ist nicht lesbar", "sind nicht lesbar") if all(a.get("nie") for a in neu) else (
+            "liefert nichts mehr", "liefern nichts mehr")
+        sende(cfg, f"Eine Quelle {eine}" if len(neu) == 1 else f"{len(neu)} Quellen {viele}",
               liste([f"{a['name']}: {a['grund']}" for a in neu])
               + "\nNeue Konzerte von dort kann ich gerade übersehen.", links=links)
         for a in neu:
@@ -903,7 +909,7 @@ def melde_woche(R, cfg, status, funde, feiern):
         faellig -= timedelta(days=7)
     if datetime.fromisoformat(w["seit"]) >= faellig:
         return
-    probleme = ausfaelle(status)
+    probleme = [a for a in ausfaelle(status) if not a.get("nie")]  # nie Lesbares steht nur in „konzertradar quellen“
     gut = sum(1 for a in status["quellen"].values() if "normal" in a and "seit" not in a)
     z = [f"Seit {dfmt(datetime.fromisoformat(w['seit']))}: {anzahl(w['gut'], 'Prüfung', 'Prüfungen')} geklappt, "
          f"{w['schlecht']} fehlgeschlagen. {anzahl(gut, 'Halle oder Portal', 'Hallen und Portale')} mit Terminen."]
