@@ -14,6 +14,7 @@ import getpass
 import json
 import os
 import re
+import signal
 import sys
 import tempfile
 import textwrap
@@ -28,7 +29,7 @@ from urllib.parse import urlencode
 
 import konzertradar_live as live
 
-__version__ = "1.13.0"
+__version__ = "1.14.0"
 
 SEITE = "https://dazzah87.github.io/dpKonzertRadar/"
 VERSIONEN = "https://raw.githubusercontent.com/dazzah87/dpKonzertRadar/main/cli/CHANGELOG.md"
@@ -37,6 +38,7 @@ TICKETMASTER = "https://developer.ticketmaster.com/"
 MELDUNG = "https://github.com/dazzah87/dpKonzertRadar/issues/new"  # öffnet nur ein ausgefülltes Formular
 MELDE_PLATZ = 900  # Zeichen für den Melde-Link; eine Nachricht in Discord darf insgesamt 2000 haben
 TIMEOUT = 15
+GEDULD = (10, 60)  # Sekunden vor dem zweiten und dritten Versuch, die Daten der Webseite zu laden (nur im Dienst)
 
 # Status -> (Name, Stufe, Farbe). Muss zu SL in app.js und STATUS in tools/check.py passen.
 STATUS = {
@@ -172,7 +174,14 @@ class Radar:
         return [(zeitpunkt(v.get("start")), v) for v in e.get("verkauf") or [] if zeitpunkt(v.get("start"))]
 
 
-def _lies(quelle, name):
+def _lies(quelle, name, geduld=()):
+    """Eine Datei der Webseite. `geduld`: Pausen vor weiteren Versuchen, wenn sie gerade nicht lesbar ist."""
+    for warten in geduld if https(quelle) else ():
+        try:
+            return _lies(quelle, name)
+        except Fehler as e:
+            print(f"Neuer Versuch in {warten} Sekunden: {e}", file=sys.stderr)
+        time.sleep(warten)
     ort = f"{quelle.rstrip('/')}/{name}" if https(quelle) else os.path.join(quelle, name)
     try:
         if https(quelle):
@@ -189,10 +198,10 @@ def _lies(quelle, name):
     return sauber(daten)
 
 
-def lade(args):
+def lade(args, geduld=()):
     quelle = args.daten or SEITE + "data"
-    R = Radar(*(_lies(quelle, n) for n in ("kuenstler.json", "termine.json", "aenderungen.json")), jetzt_berlin())
-    R.quelle = quelle
+    R = Radar(*(_lies(quelle, n, geduld) for n in ("kuenstler.json", "termine.json", "aenderungen.json")), jetzt_berlin())
+    R.quelle, R.geduld = quelle, geduld
     R.funde, R.hinweise, R.bericht = [], [], None
     return R
 
@@ -301,9 +310,14 @@ def pruefe_live(R, cfg, status):
             print(f"\rPrüfe Quellen: {fertig} von {alle}", end="" if fertig < alle else "\n", file=sys.stderr,
                   flush=True)
 
-    quellen = live.quellenliste(R, _lies(R.quelle, "portale.json"))
+    quellen = live.quellenliste(R, _lies(R.quelle, "portale.json", R.geduld))
     jetzt = live.utc_jetzt()
-    status["abruf"] = live.pruefe(quellen, {k: R.schreibweisen(k) for k in R.kuenstler}, status.get("abruf") or {}, jetzt, melde)
+    alt, fertige = status.get("abruf") or {}, {}
+    try:
+        status["abruf"] = live.pruefe(quellen, {k: R.schreibweisen(k) for k in R.kuenstler}, alt, jetzt, melde, fertige)
+    except BaseException:  # abgebrochen: Was fertig ist, muss der nächste Lauf nicht noch einmal abrufen
+        status["abruf"] = {**alt, **fertige}
+        raise
     bericht = []
     for q in quellen:
         a = status["abruf"].get(q["url"]) or {}
@@ -508,7 +522,10 @@ def kuenstler_schluessel(R, args):
 
 def cmd_termine(R, args):
     L = filtern(R, args)
-    if not (args.vorbei or args.gespeichert):
+    if os.environ.get("KONZERTRADAR_OHNE_ABRUF") and not (args.vorbei or args.gespeichert):
+        # Setzt der Startbefehl auf dem Server für alle außer root: Nur root kennt die Sperrpausen des Dienstes
+        print("Ohne Live-Prüfung, nur der Stand der Webseite. Live auf diesem Server: sudo konzertradar", file=sys.stderr)
+    elif not (args.vorbei or args.gespeichert):
         with sperre():
             status = lies_status()
             pruefe_live(R, lies_config(), status)
@@ -693,6 +710,23 @@ def melde_fund(name, funde):
     return melde_link(f"Fund: {name}, {funde[0].stadt or 'Ort unbekannt'}", name, haupt, zeilen)
 
 
+def fund_nachrichten(name, funde, live_funde):
+    """[(Funde, Titel, Text, Links)]: so viele Nachrichten, dass jeder Termin ganz in einer davon steht."""
+    def baue(L):
+        # Was schon auf der Webseite steht, braucht keine Meldung dorthin
+        M = [f for f in L if f in live_funde]
+        return (L, *fund_nachricht(name, L), melde_fund(name, M) if M else [])
+    raus = []
+    for f in funde:
+        if raus and len(raus[-1][0]) < 12:
+            L, titel, text, links = baue([*raus[-1][0], f])
+            if live.nachricht(titel, text, L[0].url, links)[1]:
+                raus[-1] = L, titel, text, links
+                continue
+        raus.append(baue([f]))
+    return raus
+
+
 def altes_konzert(f, gesehen):
     """Jahr nur geschätzt und derselbe Tag im Vorjahr schon bekannt: Die Seite zeigt noch das alte Konzert."""
     return f.geschaetzt and f"{f.kuenstler}|{int(f.datum[:4]) - 1}{f.datum[4:]}" in gesehen
@@ -722,6 +756,7 @@ def melde_kaputten_status(cfg, fehler):
 # Stille Ausfälle: Eine Seite antwortet, liefert aber nichts mehr, zum Beispiel nach einem Umbau
 
 AUSFALL_AB = timedelta(days=2)
+RUECKBLICK = timedelta(days=3)  # „üblich“ ist der höchste Wert dieser Tage, sonst fiele ein Ausfall in Schritten nicht auf
 AUSFALL_ENDE = timedelta(days=30)  # dann gilt der neue Zustand als normal
 
 
@@ -756,7 +791,11 @@ def pruefe_ausfaelle(R, status):
             if a and "normal" not in a:  # war bisher ein Festival oder eine Künstlerquelle
                 a = None
             if n >= (a["normal"] / 5 if a else 3) and n:
-                neu[url] = {"name": b["name"], "normal": n}
+                # Höchster Wert je Tag. Länger zurück darf er nicht reichen: Am Ende einer Saison werden es überall weniger
+                tage = {t: x for t, x in ((a or {}).get("verlauf") or {}).items() if t > (jetzt - RUECKBLICK).isoformat()[:10]}
+                heute = jetzt.isoformat()[:10]
+                tage[heute] = max(n, tage.get(heute, 0))
+                neu[url] = {"name": b["name"], "normal": max(tage.values()), "verlauf": tage}
             elif a and frisch(a):
                 neu[url] = fehlt(b, a, b["grund"] or (
                     f"nur noch {n} statt {a['normal']} Termine erkannt" if n else
@@ -1030,6 +1069,22 @@ def cmd_update(args):
     raise Fehler("das geht nur auf einem Server, der mit seedbox/install.sh eingerichtet ist: sudo konzertradar update")
 
 
+class Abbruch(BaseException):
+    """systemd beendet den Dienst, zum Beispiel weil seine Zeit um ist."""
+
+
+@contextlib.contextmanager
+def abbruch_melden():
+    """Aus SIGTERM wird Abbruch, sonst endete das Programm auf der Stelle und verlöre den ganzen Lauf."""
+    def melde(*_):
+        raise Abbruch
+    vorher = signal.signal(signal.SIGTERM, melde)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGTERM, vorher)
+
+
 def cmd_wache(args):
     """Ein Lauf für den Zeitgeber: prüfen, neue Tourdaten melden, merken."""
     cfg = lies_config_push()
@@ -1042,18 +1097,21 @@ def cmd_wache(args):
         with contextlib.suppress(OSError):
             os.remove(status_pfad() + ".gemeldet")
         try:
-            R = lade(args)
-            pruefe_live(R, cfg, status)
+            with abbruch_melden():
+                R = lade(args, GEDULD)
+                pruefe_live(R, cfg, status)
             offen = [b["name"] for b in R.bericht if b["grund"] == live.ZEIT_UM]
             if offen:
                 print(f"Zeit um, nicht geprüft: {', '.join(offen)}", file=sys.stderr)
             if not any(b["zustand"] == "geprüft" for b in R.bericht):
                 raise Fehler("keine einzige Quelle erreichbar")
-        except Exception:  # auch Programmfehler zählen im Wochenbericht; die Störung meldet cmd_stoerung
+        except (Exception, Abbruch) as e:  # auch Programmfehler zählen im Wochenbericht; Störungen meldet cmd_stoerung
             if "woche" in status:
                 status["woche"]["schlecht"] += 1
             with contextlib.suppress(Fehler):  # der eigentliche Fehler ist wichtiger
                 schreibe_status(status)
+            if isinstance(e, Abbruch):  # jetzt wirklich enden, ohne auf hängende Server zu warten
+                os.kill(os.getpid(), signal.SIGTERM)
             raise
         status.setdefault("woche", neue_woche(R.jetzt))["gut"] += 1
         pruefe_ausfaelle(R, status)
@@ -1083,21 +1141,19 @@ def cmd_wache(args):
             melde_absagen(R, cfg, status)  # merkt sich nur den Stand
             schreibe_status(status)
         else:
-            # Je Künstler eine Nachricht. Erst nach dem Senden merken, sonst ginge sie bei einem Fehler verloren.
+            # Je Künstler eine Nachricht, bei langen Touren mehrere. Erst nach dem Senden merken, sonst ginge sie bei einem Fehler verloren.
             # Scheitert eine, kommen die übrigen trotzdem dran; der nächste Lauf holt sie nach
             fehler = None
             for k in dict.fromkeys(f.kuenstler for f in neu):
                 L = [f for f in neu if f.kuenstler == k]
-                # Was schon auf der Webseite steht, braucht keine Meldung dorthin
-                M = [f for f in L if f in live_funde]
-                links = melde_fund(R.name(k), M) if M else []
-                try:
-                    sende(cfg, *fund_nachricht(R.name(k), L), L[0].url, links)
-                except Fehler as e:
-                    fehler = e
-                    continue
-                status["woche"]["neu"] += [f"{R.name(k)}, {fund_zeile(f)}" for f in L]
-                merke(L)
+                for teil, titel, text, links in fund_nachrichten(R.name(k), L, live_funde):
+                    try:
+                        sende(cfg, titel, text, teil[0].url, links)
+                    except Fehler as e:
+                        fehler = e
+                        continue
+                    status["woche"]["neu"] += [f"{R.name(k)}, {fund_zeile(f)}" for f in teil]
+                    merke(teil)
             for melde in (lambda: melde_absagen(R, cfg, status), lambda: melde_ausfaelle(cfg, status), lambda: melde_version(cfg, status),
                           lambda: melde_woche(R, cfg, status, funde, feiern)):
                 try:

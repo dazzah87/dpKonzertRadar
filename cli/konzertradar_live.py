@@ -10,6 +10,7 @@ import bisect
 import contextlib
 import functools
 import hashlib
+import io
 import json
 import re
 import sys
@@ -23,6 +24,7 @@ from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
 from html import unescape
 from html.parser import HTMLParser
+from http import client as http_client
 from http.client import HTTPException, IncompleteRead
 from pathlib import Path
 from urllib.parse import quote, unquote, urldefrag, urlencode, urljoin, urlsplit
@@ -35,7 +37,7 @@ except ImportError:
 
 AGENT = "konzertradar-cli"
 TIMEOUT = 20  # Sekunden ohne ein einziges Datenpaket
-GESAMT = 60  # Sekunden für den Inhalt einer Seite, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
+GESAMT = 60  # Sekunden für eine Antwort samt Kopfzeilen, sonst hielte ein tröpfelnder Server den ganzen Lauf auf
 MAX_BYTES = 5_000_000
 MIN_ALTER = timedelta(hours=1)
 # Prüfsumme dieser Datei: Nach jeder Änderung an der Auswertung zählt kein gespeichertes Ergebnis mehr, von selbst
@@ -1055,7 +1057,42 @@ class _KeineWeiterleitung(urllib.request.HTTPRedirectHandler):
         return None
 
 
-_oeffner = urllib.request.build_opener(_KeineWeiterleitung)
+class _Befristet(io.RawIOBase):
+    """Liest vom Server, aber insgesamt nicht länger als GESAMT Sekunden, auch wenn immer wieder ein Byte kommt."""
+
+    def __init__(self, strom):
+        self._strom, self._ende = strom, time.monotonic() + GESAMT
+
+    def readable(self):
+        return True
+
+    def readinto(self, puffer):
+        if time.monotonic() > self._ende:
+            raise OSError(f"Seite nach {GESAMT} Sekunden noch nicht fertig geladen")
+        return self._strom.readinto(puffer)
+
+    def close(self):
+        self._strom.close()
+        super().close()
+
+
+class _Antwort(http_client.HTTPResponse):
+    def __init__(self, sock, *a, **k):
+        super().__init__(sock, *a, **k)
+        self.fp.close()
+        self.fp = io.BufferedReader(_Befristet(sock.makefile("rb", buffering=0)))
+
+
+class _Verbindung(http_client.HTTPSConnection):
+    response_class = _Antwort
+
+
+class _Https(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_Verbindung, req)
+
+
+_oeffner = urllib.request.build_opener(_KeineWeiterleitung, _Https)
 
 
 def entpacken(inhalt, art):
@@ -1080,12 +1117,10 @@ def entpacken(inhalt, art):
 
 
 def _lies_alles(r):
-    """Inhalt bis MAX_BYTES, aber nicht länger als GESAMT Sekunden."""
-    ende, raus = time.monotonic() + GESAMT, bytearray()
+    """Inhalt bis MAX_BYTES. Die Zeit begrenzt _Befristet."""
+    raus = bytearray()
     while len(raus) < MAX_BYTES and (stueck := r.read1(min(65536, MAX_BYTES - len(raus)))):
         raus += stueck
-        if time.monotonic() > ende:
-            raise OSError(f"Seite nach {GESAMT} Sekunden noch nicht fertig geladen")
     if len(raus) < MAX_BYTES and r.length:  # read1 meldet einen Abbruch nicht selbst
         raise IncompleteRead(bytes(raus), r.length)
     return bytes(raus)
@@ -1433,10 +1468,12 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep, ende=float("
     return raus
 
 
-def pruefe(quellen, namen, alt, jetzt, melde=lambda fertig, alle: None):
+def pruefe(quellen, namen, alt, jetzt, melde=lambda fertig, alle: None, raus=None):
     """Alle erlaubten Quellen abrufen, verschiedene Server gleichzeitig. Gibt den neuen Zwischenspeicher zurück.
 
-    Was am längsten nicht geprüft wurde, kommt zuerst dran, damit bei Zeitmangel nicht immer dieselben fehlen."""
+    Was am längsten nicht geprüft wurde, kommt zuerst dran, damit bei Zeitmangel nicht immer dieselben fehlen.
+    `raus` füllt sich mit jedem fertigen Server. So bleibt bei einem Abbruch, was schon da ist."""
+    raus = {} if raus is None else raus
     ende, server = time.monotonic() + FRIST, {}
 
     def zuletzt(q):
@@ -1455,11 +1492,13 @@ def pruefe(quellen, namen, alt, jetzt, melde=lambda fertig, alle: None):
             print(f"{urlsplit(qs[0]['url']).hostname} brauchte {dauer:.0f} Sekunden", file=sys.stderr)
         return teil
 
-    raus = {}
-    with ThreadPoolExecutor(GLEICHZEITIG) as pool:
+    pool = ThreadPoolExecutor(GLEICHZEITIG)
+    try:
         for fertig in as_completed([pool.submit(einer, qs) for qs in reihe]):
             raus.update(fertig.result())
             melde(len(raus), sum(map(len, server.values())))
+    finally:  # beim Abbruch nicht auf einen hängenden Server warten
+        pool.shutdown(wait=False, cancel_futures=True)
     return raus
 
 
@@ -1523,8 +1562,12 @@ def _ticketmaster_funde(antwort, k, name, jetzt):
 WEBHOOK = re.compile(r"https://(?:\w+\.)?discord(?:app)?\.com/api/webhooks/\d+/[\w-]+\Z")
 
 
-def push(webhook, titel, text, url="", links=()):
-    """Nachricht an einen Discord-Webhook schicken. Wirft OSError, wenn sie nicht angekommen ist.
+PLATZ = 2000  # Zeichen je Nachricht in Discord
+GEKUERZT = "\n… \\(gekürzt\\)"
+
+
+def nachricht(titel, text, url="", links=()):
+    """(Inhalt für Discord, ob alles hineinpasst). Zu langer Text endet nach einer ganzen Zeile mit „gekürzt“.
 
     `url` steht allein am Ende, `links` sind Paare (Text, Adresse), je eine Zeile davor. Bleibt neben ihnen zu wenig
     Platz für den Text, fallen sie weg: Die Termine sind wichtiger."""
@@ -1535,10 +1578,19 @@ def push(webhook, titel, text, url="", links=()):
     zeilen = "".join(f"\n[{roh(name)}](<{ziel}>)" if len(ziel) > 200 else f"\n{roh(name)}: <{ziel}>"
                      for name, ziel in links)
     inhalt = f"**{roh(titel)}**\n{roh(text)}"
-    if len(zeilen + ende) + min(len(inhalt), 800) <= 2000:  # Discord erlaubt 2000 Zeichen
+    if len(zeilen + ende) + min(len(inhalt), 800) <= PLATZ:
         ende = zeilen + ende
-    inhalt = inhalt[:2000 - len(ende)] + ende
-    d = {"content": inhalt, "allowed_mentions": {"parse": []}}
+    if len(inhalt + ende) <= PLATZ:
+        return inhalt + ende, True
+    kopf, inhalt = len(roh(titel)) + 5, inhalt[:PLATZ - len(GEKUERZT + ende)]
+    zeile = inhalt.rfind("\n")
+    inhalt = inhalt[:zeile] if zeile > kopf else inhalt.rstrip("\\")
+    return inhalt + GEKUERZT + ende, False
+
+
+def push(webhook, titel, text, url="", links=()):
+    """Nachricht an einen Discord-Webhook schicken. Wirft OSError, wenn sie nicht angekommen ist."""
+    d = {"content": nachricht(titel, text, url, links)[0], "allowed_mentions": {"parse": []}}
     anfrage = urllib.request.Request(webhook, json.dumps(d).encode(),
                                      {"Content-Type": "application/json", "User-Agent": AGENT}, method="POST")
     try:
