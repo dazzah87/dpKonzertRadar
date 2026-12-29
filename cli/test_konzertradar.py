@@ -1169,6 +1169,30 @@ class Lesen(unittest.TestCase):
                 with self.assertRaisesRegex(OSError, "noch nicht fertig"):
                     self.abruf(*stuecke)
 
+    def test_umlaute_in_adressen(self):
+        anfragen = []
+
+        def oeffnen(anfrage, timeout):
+            anfragen.append(anfrage.full_url)
+            raise OSError("reicht")
+        with mock.patch.object(live, "_oeffner") as o:
+            o.open.side_effect = oeffnen
+            for url in ("https://halle.de/köln?ort=zürich", "https://halle.de/k%C3%B6ln?a=1&b=2"):
+                self.assertRaises(OSError, live.http, url)
+        self.assertEqual(anfragen, ["https://halle.de/k%C3%B6ln?ort=z%C3%BCrich", "https://halle.de/k%C3%B6ln?a=1&b=2"])
+
+    def test_weiterleitung_mit_umlaut(self):
+        """Python liest Kopfzeilen als Latin-1, Server schicken UTF-8 oder wirklich Latin-1."""
+        for roh in ("/köln".encode(), "/köln".encode("latin-1")):
+            ziele = []
+
+            def http(url, kopf=None):
+                ziele.append(url)
+                return (302, {"Location": roh.decode("latin-1")}, b"") if url.endswith("/alt") else (200, {}, b"")
+            with mock.patch.object(live, "http", side_effect=http):
+                live.abrufen("https://halle.de/alt", {"halle.de": live.Regeln()}, {})
+            self.assertEqual(ziele[-1], "https://halle.de/köln")
+
     def test_abgebrochen_und_zu_gross(self):
         with self.assertRaises(IncompleteRead):
             live._lies_alles(self.Antwort([b"ab"], fehlt=5))
@@ -1391,6 +1415,18 @@ class Wache(MitPush):
         self.assertEqual(status["woche"]["schlecht"], 1)
         self.assertEqual(status["abruf"][HALLE["url"]], {"zeit": "fertig"})
         self.assertTrue(status["abruf"][zweite["url"]]["ok"])  # der alte Stand bleibt
+
+    def test_sperrpause_gilt_auch_nach_neuer_adresse(self):
+        gut = {**HALLE, "name": "Y", "url": "https://y.de/"}
+        neu = {**HALLE, "url": "https://halle.de/neu"}
+        self.seiten = {HALLE["url"]: (403, {}, ""), gut["url"]: "leer", neu["url"]: "leer"}
+        self.portale = [{"kategorie": "H", "art": "halle", "eintraege": [HALLE, gut]}]
+        self.lauf([], "wache")
+        self.portale = [{"kategorie": "H", "art": "halle", "eintraege": [neu, gut]}]
+        for tag, abgerufen in ((2, False), (3, False), (9, True)):
+            self.tag(tag)
+            self.lauf([], "wache")
+            self.assertEqual(neu["url"] in self.abrufe, abgerufen, tag)
 
     def test_geruecht_meldet_nicht(self):
         self.lauf([], "wache")
@@ -1838,6 +1874,36 @@ class Dauerbetrieb(MitPush):
             self.lauf([], "wache")
         self.assertEqual(self.titel(), ["Eine Quelle liefert nichts mehr"])
         self.assertIn("nur noch 1 statt 30", self.gesendet[1][2])
+
+    def test_nie_lesbares_portal_meldet_sich_einmal(self):
+        gut = {**HALLE, "name": "Y", "url": "https://y.de/"}
+        self.portale = [{"kategorie": "Hallen", "art": "halle", "eintraege": [HALLE, gut]}]
+        self.seiten = {gut["url"]: "leer"}  # HALLE antwortet von Anfang an mit 404
+        for zeit, meldungen in (("2027-05-01", 0), ("2027-05-02", 0), ("2027-05-03", 1), ("2027-05-04", 1),
+                                ("2027-06-20", 1), ("2027-06-25", 1)):
+            self.woche(zeit + "T09:00", [], stand=zeit)
+            self.assertEqual(sum("nicht lesbar" in t for t in self.titel()), meldungen, zeit)
+        self.assertIn("Halle X: bisher nicht lesbar: Seite antwortet mit HTTP 404",
+                      next(g[2] for g in self.gesendet if "nicht lesbar" in g[1]))
+        self.assertIn("Wochenbericht: alles läuft", self.titel())
+        self.assertFalse([t for t in self.titel() if "gestört" in t])
+
+    def test_langer_ausfall_kommt_nicht_noch_einmal(self):
+        gut = {**HALLE, "name": "Y", "url": "https://y.de/"}
+        self.portale = [{"kategorie": "Hallen", "art": "halle", "eintraege": [HALLE, gut]}]
+        self.programm(20)
+        self.seiten[gut["url"]] = "leer"
+        self.woche("2027-05-01T09:00", [])
+        del self.seiten[HALLE["url"]]
+        for zeit in ("2027-05-02", "2027-05-05", "2027-06-10", "2027-06-11", "2027-06-15"):
+            self.woche(zeit + "T09:00", [], stand=zeit)
+        self.assertEqual(sum("Quelle" in t and "Wochen" not in t for t in self.titel()), 1, self.titel())
+        self.programm(20)  # geht wieder und fällt danach neu aus
+        self.woche("2027-06-16T09:00", [], stand="2027-06-16")
+        self.programm(0)
+        for zeit in ("2027-06-17", "2027-06-20"):
+            self.woche(zeit + "T09:00", [], stand=zeit)
+        self.assertEqual(sum("nichts mehr" in t for t in self.titel()), 2, self.titel())
 
     def test_abgelehnte_quelle_warnt(self):
         gut = {**HALLE, "name": "Y", "url": "https://y.de/"}
