@@ -24,10 +24,10 @@ Danach läuft die Prüfung viermal am Tag, auch nach einem Neustart. Ein zweiter
 
 | Nachricht | Wann |
 | --- | --- |
-| Neues Tourdatum | sobald eine Prüfung eines findet. Partys und Tributes mit der Musik eines Künstlers kommen nicht, sie stehen in der Ausgabe von `konzertradar` |
+| Neues Tourdatum | sobald eine Prüfung eines findet, bei langen Touren auf mehrere Nachrichten verteilt. Partys und Tributes mit der Musik eines Künstlers kommen nicht, sie stehen in der Ausgabe von `konzertradar` |
 | Abgesagt | sobald die Webseite eine Absage einträgt, einmal je Termin |
 | Verkaufsstart | am Vortag ab 12 Uhr und noch einmal 20 Minuten vorher, mit Ticketlink und Tipp. Wird ein Start erst am selben Tag bekannt, kommt die erste Nachricht sofort (nachts erst ab 8 Uhr) |
-| Quelle liefert nichts mehr | wenn eine Halle oder ein Portal zwei Tage lang keine oder viel weniger Termine zeigt als vorher, wenn eine Festivalseite, eine Künstlerquelle, die schon einmal ging, oder die Ticketmaster-Schnittstelle zwei Tage lang nicht lesbar ist oder wenn die Webseite selbst nicht mehr geprüft wird; einmal je Ausfall |
+| Quelle liefert nichts mehr | wenn eine Halle oder ein Portal zwei Tage lang keine oder viel weniger Termine zeigt als in den drei Tagen davor, wenn eine Festivalseite, eine Künstlerquelle, die schon einmal ging, oder die Ticketmaster-Schnittstelle zwei Tage lang nicht lesbar ist oder wenn die Webseite selbst nicht mehr geprüft wird; einmal je Ausfall |
 | Neue Version | einmal je Version, mit den wichtigsten Änderungen und einem Link zu allen. Eingespielt wird sie nur mit `sudo konzertradar update` |
 | Wochenbericht | sonntags am Nachmittag, auch mit neu gefundenen Partys und Tributes. Bleibt er aus, läuft das Programm nicht mehr |
 | Gestört | wenn vier Prüfungen in Folge fehlschlagen (etwa ein Tag), wenn der Vorverkaufs-Alarm sechsmal in Folge fehlschlägt (etwa eine halbe Stunde) oder sofort, wenn die Statusdatei kaputt ist (nach vier Prüfungen folgt dann auch die allgemeine Meldung); sonst einmal je Ausfall. Nach einem Neustart des Servers zählt es neu |
@@ -43,8 +43,9 @@ Unter neuen Tourdaten, die noch nicht auf der Webseite stehen, und unter ausgefa
 | Was ist passiert? | `journalctl -u konzertradar`, beim Vorverkaufs-Alarm `journalctl -u konzertradar-erinnern` |
 | Wann läuft es wieder? | `systemctl list-timers "konzertradar*"` |
 | Sofort prüfen | `sudo systemctl start konzertradar` |
+| Termine mit Live-Prüfung ansehen (ohne `sudo` nur der Stand der Webseite, weil nur der Dienst die Sperrpausen der Quellen kennt) | `sudo konzertradar` |
 | Push testen, zwei Beispiele | `sudo konzertradar push-test` |
-| Welche Quelle ging, welche nicht? | `sudo STATE_DIRECTORY=/var/lib/konzertradar konzertradar quellen` |
+| Welche Quelle ging, welche nicht? | `sudo konzertradar quellen` |
 | Aktualisieren (zeigt alte und neue Version, die Prüfung danach läuft im Hintergrund) | `sudo konzertradar update` |
 | Entfernen | `sudo systemctl disable --now konzertradar.timer konzertradar-erinnern.timer`, dann `/opt/konzertradar`, `/etc/konzertradar`, `/var/lib/private/konzertradar*`, `/usr/local/bin/konzertradar` und `/etc/systemd/system/konzertradar*` löschen |
 
@@ -74,7 +75,7 @@ Ein neues Tourdatum kommt auf drei Wegen herein:
 
 Songkick, Bandsintown, AXS, Ticketmaster, Live Nation und setlist.fm verbieten automatische Abfragen in ihren Nutzungsbedingungen (gelesen am 22.12.2026). Eventim und einige andere fragt das Programm vorsorglich nicht ab, weil die Erlaubnis nicht geklärt ist. Bei diesen Seiten hilft nur Weg 2.
 
-Außerdem beachtet das Programm die robots.txt jeder Seite, gibt sich nicht als Browser aus, ruft jede Adresse höchstens einmal pro Stunde ab (auch nach einem Fehler) und macht bei allen Adressen eines Servers Pause, wenn er ablehnt. Verteilt eine Halle ihr Programm auf mehrere Seiten, liest es bis zu 20 davon, immer nur beim selben Server. Ein Lauf ruft nach 20 Minuten nichts Neues mehr ab; was fehlt, steht im Protokoll und kommt beim nächsten Mal zuerst dran.
+Außerdem beachtet das Programm die robots.txt jeder Seite, gibt sich nicht als Browser aus, ruft jede Adresse höchstens einmal pro Stunde ab (auch nach einem Fehler) und macht bei allen Adressen eines Servers Pause, wenn er ablehnt. Verteilt eine Halle ihr Programm auf mehrere Seiten, liest es bis zu 40 davon, immer nur beim selben Server. Ein Lauf ruft nach 20 Minuten nichts Neues mehr ab; was fehlt, steht im Protokoll und kommt beim nächsten Mal zuerst dran.
 
 Seiten, die ihren Inhalt erst im Browser nachladen, kann es nicht auswerten. Manche Hallen zeigen ohne Browser nur die nächsten Wochen, zum Beispiel die Accor Arena in Paris. `konzertradar quellen` führt eine Halle deshalb unter „Nur zum Teil gelesen“, wenn ihr letzter erkannter Termin weniger als 60 Tage entfernt ist oder eine weitere Seite nicht gelesen werden konnte. Spätere Konzerte dort findet nur Weg 2.
 

@@ -20,9 +20,13 @@ install -m 644 "$hier"/konzertradar*.service "$hier"/konzertradar*.timer /etc/sy
 cat > /usr/local/bin/konzertradar <<'ENDE'
 #!/bin/sh
 [ "${1:-}" != update ] || exec /opt/konzertradar/update.sh
-# root nutzt die Einstellungen des Dienstes, alle anderen ihre eigenen
+# root nutzt Einstellungen und Gedächtnis des Dienstes, samt seinen Sperrpausen. Alle anderen können es nicht lesen und
+# rufen deshalb keine Quellen ab
 if [ "$(id -u)" = 0 ]; then
   export KONZERTRADAR_CONFIG="${KONZERTRADAR_CONFIG:-/etc/konzertradar/config.ini}"
+  [ ! -d /var/lib/konzertradar ] || export STATE_DIRECTORY="${STATE_DIRECTORY:-/var/lib/konzertradar}"
+else
+  export KONZERTRADAR_OHNE_ABRUF=1
 fi
 exec python3 /opt/konzertradar/konzertradar.py "$@"
 ENDE

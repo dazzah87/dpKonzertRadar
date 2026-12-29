@@ -2,6 +2,14 @@
 
 Das Programm liest diese Datei auf GitHub und meldet neue Versionen in Discord. Jede Version braucht eine Überschrift wie `## 1.3.0` und darunter kurze Punkte in einfachen Worten, die neueste zuerst. In Discord steht von jedem Punkt nur der erste Satz, dazu ein Link hierher. Das Wichtigste gehört also in den ersten Satz und nach oben.
 
+## 1.14.0
+
+- Bei langen Touren nennt Discord jetzt jeden Termin, wenn nötig in mehreren Nachrichten. Bisher fehlten ab etwa neun Terminen die übrigen ohne Hinweis und kamen auch später nicht.
+- Eine Quelle, die über wenige Tage in Schritten ausfällt, wird gemeldet. Verglichen wird mit dem höchsten Wert der letzten drei Tage statt nur mit der Prüfung davor.
+- Ein sehr langsamer Server kann keine ganze Prüfung mehr kosten. Jede Antwort hat höchstens etwa eine Minute, und bei einem Abbruch bleibt erhalten, was schon geprüft ist; der Wochenbericht zählt ihn als Fehlschlag.
+- Ist die Webseite kurz nicht erreichbar, versucht es die Prüfung nach zehn Sekunden und nach einer Minute noch einmal. Bisher fiel sie bis zum nächsten Lauf aus.
+- Auf dem Server prüft „sudo konzertradar“ mit dem Gedächtnis des Dienstes und hält dessen Sperrpausen ein. Ohne „sudo“ zeigt es dort nur noch den Stand der Webseite.
+
 ## 1.13.0
 
 - München Ticket wird jetzt gelesen, mit allen Veranstaltungen. Bisher sah das Programm dort nur die Startseite ohne Termine.

@@ -6,9 +6,12 @@ import io
 import json
 import os
 import re
+import signal
+import socket
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
@@ -56,7 +59,7 @@ class Basis(unittest.TestCase):
         self.ordner = tempfile.TemporaryDirectory()
         self.addCleanup(self.ordner.cleanup)
         # Kein Test darf ins Netz oder an echte Einstellungen
-        self.seiten, self.gesendet, self.abrufe = {}, [], []
+        self.seiten, self.gesendet, self.abrufe, self.push_echt = {}, [], [], live.push
         for p in (mock.patch.object(live, "http", side_effect=self.http),
                   mock.patch.object(live, "push", side_effect=lambda *a: self.gesendet.append(a)),
                   mock.patch.object(live.time, "sleep"),
@@ -111,6 +114,14 @@ class Termine(Basis):
         _, raus, err = self.lauf([termin(belege=["fehlt"])])
         self.assertNotIn("Berlin", raus)
         self.assertIn("ohne Beleg", err)
+
+    def test_auf_dem_server_ohne_sudo_keine_eigenen_abrufe(self):
+        """Das Gedächtnis des Dienstes mit seinen Sperrpausen kann nur root lesen."""
+        with mock.patch.dict(os.environ, {"KONZERTRADAR_OHNE_ABRUF": "1"}):
+            code, raus, err = self.lauf([termin()])
+        self.assertEqual((code, self.abrufe), (0, []))
+        self.assertIn("Berlin", raus)
+        self.assertIn("sudo konzertradar", err)
 
     def test_vergangene_nur_mit_vorbei(self):
         L = [termin(stadt="Köln", datum_iso="2027-04-29", datum_bis="2027-04-30"),
@@ -1130,11 +1141,33 @@ class Lesen(unittest.TestCase):
         def read1(self, n):
             return self.stuecke.pop(0)[:n] if self.stuecke else b""
 
+    def abruf(self, *stuecke):
+        """live.http gegen einen echten Socket, dessen Gegenseite die Stücke einzeln schickt."""
+        hier, dort = socket.socketpair()
+        self.addCleanup(hier.close)
+
+        def server():
+            with contextlib.suppress(OSError), dort:
+                for x in stuecke:
+                    dort.sendall(x)
+                    time.sleep(0.02)
+
+        def connect(verbindung):
+            verbindung.sock = hier
+        faden = threading.Thread(target=server)
+        with mock.patch.object(live.http_client.HTTPSConnection, "connect", connect):
+            faden.start()
+            self.addCleanup(faden.join)
+            return live.http("https://halle.de/")
+
     def test_troepfelnder_server(self):
-        self.assertEqual(live._lies_alles(self.Antwort([b"ab", b"c"])), b"abc")
-        with mock.patch.object(live.time, "monotonic", side_effect=range(0, 1000, 25)):
-            with self.assertRaisesRegex(OSError, "noch nicht fertig"):
-                live._lies_alles(self.Antwort([b"x"] * 30))
+        kopf = b"HTTP/1.1 200 OK\r\n"
+        self.assertEqual(self.abruf(kopf, b"Content-Length: 3\r\n\r\n", b"ab", b"c")[2], b"abc")
+        with mock.patch.object(live, "GESAMT", 0.2):
+            for stuecke in ([kopf] + [b"X-%d: a\r\n" % i for i in range(60)],
+                            [kopf, b"Content-Length: 99\r\n\r\n"] + [b"x"] * 60):
+                with self.assertRaisesRegex(OSError, "noch nicht fertig"):
+                    self.abruf(*stuecke)
 
     def test_abgebrochen_und_zu_gross(self):
         with self.assertRaises(IncompleteRead):
@@ -1284,6 +1317,80 @@ class Wache(MitPush):
             self.tag(n)
             self.lauf([], "wache")
             self.assertEqual(sum("liefert nichts" in g[1] for g in self.gesendet), meldungen, n)
+
+    def test_lange_tour_nennt_jeden_termin(self):
+        """Passt eine Tour nicht in eine Nachricht, kommen mehrere. Gemerkt wird nur, was wirklich drinstand."""
+        self.lauf([], "wache")
+        self.tag(2)
+        self.seiten[HALLE["url"]] = "".join(f"<li>Maluma {t:02}.10.</li>" for t in range(1, 21))
+        inhalte = []
+        with mock.patch.object(live, "push", self.push_echt), mock.patch.object(live, "_oeffner") as o:
+            o.open.side_effect = lambda r, timeout: inhalte.append(json.loads(r.data)["content"]) or mock.MagicMock()
+            self.assertEqual(self.lauf([], "wache")[0], 0)
+        text = "\n".join(inhalte)
+        for t in range(1, 21):
+            self.assertRegex(text, rf"(?m)^\w\w {t}\.10\.2027: Berlin.*bitte prüfen\\\)$")
+        self.assertGreater(len(inhalte), 1)
+        for x in inhalte:
+            self.assertLessEqual(len(x), 2000)
+            self.assertIn("An die Webseite melden", x)
+            self.assertIn("Quelle: Halle X", x)
+
+    def test_lange_tour_nach_push_fehler_ohne_doppelte(self):
+        self.lauf([], "wache")
+        self.tag(2)
+        self.seiten[HALLE["url"]] = "".join(f"<li>Maluma {t:02}.10.</li>" for t in range(1, 21))
+        zugestellt = []
+
+        def push(*a):
+            if len(zugestellt) == 1:
+                raise OSError("weg")
+            zugestellt.append(a)
+        with mock.patch.object(live, "push", side_effect=push):
+            self.assertEqual(self.lauf([], "wache")[0], 1)
+        self.gesendet.clear()
+        self.assertEqual(self.lauf([], "wache")[0], 0)
+        tage = re.findall(r"\d+\.10\.2027", "".join(g[2] for g in zugestellt + self.gesendet))
+        self.assertEqual(sorted(tage), sorted(f"{t}.10.2027" for t in range(1, 21)))
+
+    def test_aussetzer_der_webseite_kostet_keinen_lauf(self):
+        antworten = [URLError("weg"), io.BytesIO(b"<html>"), io.BytesIO(b"{}")]
+        with mock.patch.object(kr.urllib.request, "urlopen", side_effect=antworten), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(kr._lies("https://halle.de", "x.json", kr.GEDULD), {})
+        with mock.patch.object(kr, "lade", side_effect=kr.Fehler("weg")) as lade:
+            self.aufruf("wache")
+        self.assertEqual(lade.call_args[0][1:], (kr.GEDULD,))
+
+    @unittest.skipIf(os.name == "nt", "kein SIGTERM unter Windows")
+    def test_abbruch_durch_systemd_zaehlt_und_behaelt_fertiges(self):
+        """Nach 30 Minuten beendet systemd den Dienst mit SIGTERM, auch wenn noch ein Server hängt."""
+        zweite = {**HALLE, "name": "Y", "url": "https://y.de/"}
+        self.portale = [{"kategorie": "H", "art": "halle", "eintraege": [HALLE, zweite]}]
+        self.seiten[zweite["url"]] = "leer"
+        self.lauf([], "wache")
+        self.jetzt = datetime(2027, 5, 2)
+        kind = os.fork()
+        if not kind:
+            warten = threading.Event()
+
+            def server(qs, *a, **k):
+                if qs[0]["name"] == "Y":
+                    warten.wait(30)
+                return {qs[0]["url"]: {"zeit": "fertig"}}
+
+            def melde(*a):
+                os.kill(os.getpid(), signal.SIGTERM)
+            echt = live.pruefe
+            with mock.patch.object(live, "_pruefe_server", side_effect=server), \
+                    mock.patch.object(live, "pruefe", lambda q, n, a, j, m, *r: echt(q, n, a, j, melde, *r)):
+                self.lauf([], "wache")
+            os._exit(0)
+        self.assertEqual(os.WTERMSIG(os.waitpid(kind, 0)[1]), signal.SIGTERM)
+        status = kr.lies_status()
+        self.assertEqual(status["woche"]["schlecht"], 1)
+        self.assertEqual(status["abruf"][HALLE["url"]], {"zeit": "fertig"})
+        self.assertTrue(status["abruf"][zweite["url"]]["ok"])  # der alte Stand bleibt
 
     def test_geruecht_meldet_nicht(self):
         self.lauf([], "wache")
@@ -1721,6 +1828,17 @@ class Dauerbetrieb(MitPush):
             self.lauf([], "wache")
         self.assertEqual(self.titel(), [])
 
+    def test_ausfall_in_mehreren_schritten(self):
+        self.programm(30)
+        self.lauf([], "wache")
+        for n, zeit in ((10, "2027-05-01T18:00"), (3, "2027-05-02T00:00"), (1, "2027-05-02T06:00"),
+                        (1, "2027-05-04T12:00")):
+            self.programm(n)
+            self.jetzt = datetime.fromisoformat(zeit)
+            self.lauf([], "wache")
+        self.assertEqual(self.titel(), ["Eine Quelle liefert nichts mehr"])
+        self.assertIn("nur noch 1 statt 30", self.gesendet[1][2])
+
     def test_abgelehnte_quelle_warnt(self):
         gut = {**HALLE, "name": "Y", "url": "https://y.de/"}
         self.portale = [{"kategorie": "Hallen", "art": "halle", "eintraege": [HALLE, gut]}]
@@ -1945,6 +2063,14 @@ class Discord(unittest.TestCase):
         self.assertTrue(d["content"].endswith("<https://a.de/>"))
         self.assertEqual(d["allowed_mentions"], {"parse": []})
         self.assertNotIn("[x](", d["content"])
+
+    def test_zu_lang_wird_sichtbar_gekuerzt(self):
+        with mock.patch.object(live, "_oeffner") as o:
+            live.push("https://discord.com/api/webhooks/1/a", "T", "\n".join(f"Zeile {i} (x)" for i in range(400)),
+                      "https://a.de/")
+        d = json.loads(o.open.call_args[0][0].data)["content"]
+        self.assertLessEqual(len(d), 2000)
+        self.assertRegex(d, r"\nZeile \d+ \\\(x\\\)\n… \\\(gekürzt\\\)\n<https://a\.de/>\Z")
 
     def test_adressen_in_fremden_texten_nicht_anklickbar(self):
         # Discord macht jedes „https://…“ im Text zum Link, auch ohne Klammern
