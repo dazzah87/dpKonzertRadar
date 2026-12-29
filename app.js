@@ -14,7 +14,7 @@
   };
   const SX = ['Status unklar', 'b-x', 'Status in den Daten nicht erkannt', 'var(--line)', 'ger'];
   const FG = {
-    fest: ['Bestätigt', 'bestätigt, im Vorverkauf, ausverkauft oder verschoben', 'var(--ok)'],
+    fest: ['Bestätigt', 'Datum und Halle stehen offiziell fest, auch bei „Ausverkauft“ und „Verschoben“', 'var(--ok)'],
     ang: ['Stadt angekündigt', SL.ang[2], 'var(--red)'],
     unb: ['Unbestätigt', SL.unb[2], 'var(--sun)'],
     ger: ['Gerücht', SL.ger[2], 'var(--line)'],
@@ -23,7 +23,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const https = u => /^https:\/\//.test(u || '');
   const lk = (u, t, c) =>
-    `<a href="${esc(https(u) ? u : '#')}" target="_blank" rel="noopener noreferrer"${c ? ` class="${c}"` : ''}>${esc(t)}</a>`;
+    `<a href="${esc(https(u) ? u : '#')}" target="_blank" rel="noopener noreferrer"${c ? ` class="${c}"` : ''}>${esc(t)}<span class="sr"> (neuer Tab)</span></a>`;
   // Pfeil an allem, was sich aufklappen lässt
   const CHEV =
     '<svg class="ic chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
@@ -342,7 +342,7 @@
         c = /^[0-9a-f]{7,40}$/.test(v?.commit || '') ? v.commit : '';
       if (!n) return;
       $('ver').innerHTML =
-        `Version ${esc(n)} · ${c ? `<a href="${REPO_URL}/commit/${c}" target="_blank" rel="noopener noreferrer" title="Commit ${c}">${c.slice(0, 7)}</a>` : 'dev'}`;
+        `Version ${esc(n)} · ${c ? `<a href="${REPO_URL}/commit/${c}" target="_blank" rel="noopener noreferrer" title="Commit ${c}">${c.slice(0, 7)}<span class="sr"> (neuer Tab)</span></a>` : 'dev'}`;
     })
     .catch(() => {});
 
@@ -555,7 +555,7 @@
           (pick.land && pick.land !== 'Deutschland' ? ', ' + pick.land : '') +
           (pick.tour ? ' · ' + pick.tour : '');
         $('tk-d').textContent = d
-          ? dlong(d) + (pick.zeit ? ', ' + pick.zeit + ' Uhr' : '')
+          ? dlong(d) + (pick.zeit ? ', ' + pick.zeit + '\u00a0Uhr' : '')
           : (yr ? yr + ', ' : '') + 'Datum offen';
         $('tk-o').textContent =
           /noch nicht bekannt/.test(pick.halle || '') || !pick.halle ? 'Halle noch nicht bekannt' : pick.halle;
@@ -576,9 +576,11 @@
         $('tk-ss').textContent = dd ? String(dd.getFullYear()) : s === 'ang' ? '' : SL[s][2];
       }
 
+      const passt = e =>
+        (!st.a || e.kuenstler === st.a) && (!st.land || e.land === st.land) && (!st.s || sl(e)[4] === st.s);
       function soonbox() {
         const lim = addDays(today, 30),
-          L = upcoming().filter(o => o.v.start.slice(0, 10) <= lim && (!st.a || o.e.kuenstler === st.a));
+          L = upcoming().filter(o => o.v.start.slice(0, 10) <= lim && passt(o.e));
         const G = new Map();
         for (const o of L) {
           const k = o.e.kuenstler + '|' + (o.v.art || '') + '|' + o.v.start + '|' + (o.v.weg || '');
@@ -770,6 +772,18 @@
       }
       const cntAll = () => E.filter(e => e.status !== 'abg').length;
 
+      // Was aufgeklappt ist, bleibt es beim Filtern: Die Liste wird dabei jedes Mal neu gebaut
+      const offen = new Set();
+      const auf = k => ` data-k="${k}"${offen.has(k) ? ' open' : ''}`;
+      $('list').addEventListener(
+        'toggle',
+        e => {
+          const k = e.target.dataset.k;
+          if (k) offen[e.target.open ? 'add' : 'delete'](k);
+        },
+        true
+      );
+
       function row(g) {
         const e = g[0],
           x = A[e.kuenstler],
@@ -790,7 +804,11 @@
         const tks = [...new Map(g.flatMap(v => v.tickets || []).map(t => [t.url, t])).values()];
         const prim = tks.filter(t => !isRs(t)),
           rs = tks.filter(isRs);
-        const bel = [...new Set(g.flatMap(v => v.belege || []))].filter(k => own(src, k));
+        // Schwache Quellen zuletzt; ab fünf stehen nur die ersten drei offen da
+        const bel = [...new Set(g.flatMap(v => v.belege || []))]
+          .filter(k => own(src, k))
+          .sort((a, b) => (src[a].schwach === true) - (src[b].schwach === true));
+        const zeig = bel.length > 4 ? 3 : bel.length;
         // Nur Aggregatoren als Beleg ("schwach": true in belege): sichtbar kennzeichnen
         const weak = bel.length > 0 && bel.every(k => src[k].schwach === true);
         // Unbestätigt oder Gerücht: der Ticketlink wird nicht als Kaufempfehlung hervorgehoben
@@ -836,11 +854,21 @@
     ${e.status === 'versch' && e.verschoben_von ? `<p class="note"><b>Ursprünglich:</b> ${dfmt(e.verschoben_von)}</p>` : ''}
     ${notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
     ${ss.length ? `<div class="sale">${ss.map(v => `<span class="${saleState(v)}">${saleTxt(v)}</span>`).join('')}</div>` : ''}
-    ${tks.length || canIcs ? `<div class="links"><span>Tickets</span>${prim.map(t => (vague ? lk(t.url, `Bei ${t.name} ansehen`, 'tk un') : lk(t.url, t.name, 'tk'))).join('')}${rs.map(t => lk(t.url, t.name, 'tk rs')).join('')}${canIcs ? `<button class="ics" data-ics="${ALL.indexOf(e)}">${KAL}${stattN > 1 ? (stattN === 2 ? 'Beide' : `Alle ${stattN}`) + ' Abende in' : 'In'} den Kalender</button>` : ''}</div>` : ''}
-    <div class="links src"><span>Quellen</span>${bel.map(k => qlk(src[k])).join('')}${weak ? '<em class="weak">nur schwache Quelle</em>' : ''}</div>`;
+    ${tks.length || canIcs ? `<div class="links"><span>Tickets</span><div class="lx">${prim.map(t => (vague ? lk(t.url, `Bei ${t.name} ansehen`, 'tk un') : lk(t.url, t.name, 'tk'))).join('')}${rs.map(t => lk(t.url, t.name.replace(/\s*\(Wiederverkauf\)/i, ''), 'tk rs').replace('<span class="sr">', '<span class="sr">, Wiederverkauf')).join('')}${canIcs ? `<button class="ics" data-ics="${ALL.indexOf(e)}">${KAL}${stattN > 1 ? (stattN === 2 ? 'Beide' : `Alle ${stattN}`) + ' Abende in' : 'In'} den Kalender</button>` : ''}</div></div>` : ''}
+    <div class="links src"><span>Quellen</span><div class="lx">${bel
+      .slice(0, zeig)
+      .map(k => qlk(src[k]))
+      .join('')}${weak ? '<em class="weak">nur schwache Quelle</em>' : ''}${
+      bel.length > zeig
+        ? `<details class="mq"${auf('mq-' + ALL.indexOf(e))}><summary>${bel.length - zeig} weitere</summary><div class="lx">${bel
+            .slice(zeig)
+            .map(k => qlk(src[k]))
+            .join('')}</div></details>`
+        : ''
+    }</div></div>`;
         if (isOpen(g)) {
           const y = jahr(e.datum);
-          return `<details class="${cls} od" ${vt}><summary><span class="ol"><span class="c">${esc(e.stadt)}</span><span class="ln">${esc(e.land)}${y ? ', ' + y : ''}${nw ? ' <span class="nb">Neu</span>' : ''}</span></span>${badge}${CHEV}</summary><div class="od-b">${body}</div></details>`;
+          return `<details class="${cls} od" ${vt}${auf('od-' + ALL.indexOf(e))}><summary><span class="ol"><span class="c">${esc(e.stadt)}</span><span class="ln">${esc(e.land)}${y ? ', ' + y : ''}${nw ? ' <span class="nb">Neu</span>' : ''}</span></span>${badge}${CHEV}</summary><div class="od-b">${body}</div></details>`;
         }
         return `<article class="${cls}" ${vt} data-ev="${g.map(v => ALL.indexOf(v)).join(' ')}" tabindex="-1">
    <div class="cc">${calBox(g)}<div><div class="c">${esc(e.stadt)}</div><div class="ln">${esc(e.land)}</div></div>${badge}</div>
@@ -852,7 +880,7 @@ ${body}
       function pastList() {
         const P = PAST.filter(e => !st.a || e.kuenstler === st.a).sort((a, b) => byDate(b, a));
         return P.length
-          ? `<details class="past"><summary>Vorbei (${P.length})</summary><ul>${P.map(e => `<li>${dfmt(last(e) || e.geaendert || '')} · ${esc(A[e.kuenstler].name)}, ${esc(e.stadt)}${e.status === 'abg' ? ' (abgesagt)' : ''}</li>`).join('')}</ul></details>`
+          ? `<details class="past"${auf('vorbei')}><summary>Vorbei (${P.length})</summary><ul>${P.map(e => `<li>${dfmt(last(e) || e.geaendert || '')} · ${esc(A[e.kuenstler].name)}, ${esc(e.stadt)}${e.status === 'abg' ? ' (abgesagt)' : ''}</li>`).join('')}</ul></details>`
           : '';
       }
       function draw() {
@@ -868,15 +896,13 @@ ${body}
           $(fa[0])
             .querySelector(`[data-${fa[1]}="${CSS.escape(fa[2])}"]`)
             ?.focus();
-        const r = E.filter(
-          e => (!st.a || e.kuenstler === st.a) && (!st.land || e.land === st.land) && (!st.s || sl(e)[4] === st.s)
-        ).sort(byDate);
+        const r = E.filter(passt).sort(byDate);
         $('n').textContent = countTxt(r.filter(e => e.status !== 'abg'));
         $('reset').hidden = !(st.a || st.land || st.s);
         if (!r.length) {
           const x = st.a && A[st.a];
           $('list').innerHTML =
-            `<div class="empty"><b>${x && !cnt(st.a) ? esc(x.name) + ' hat gerade keine Termine in Europa.' : 'Keine Termine für diese Auswahl.'}</b>${x && !cnt(st.a) ? mehr() : '<p>Probier ein anderes Land oder einen anderen Status.</p>'}<button data-reset>Alle Termine zeigen</button></div>` +
+            `<div class="empty"><b>${x && !cnt(st.a) ? esc(x.name) + ' hat gerade keine Termine in Europa.' : 'Keine Termine für diese Auswahl.'}</b>${x && !cnt(st.a) ? mehr() : `<p>Probier ein anderes Land${st.a ? ', eine andere Stufe oder alle Künstler' : ' oder eine andere Stufe'}.</p>`}<button data-reset>Alle Termine zeigen</button></div>` +
             pastList();
         } else {
           // Nach Künstler gruppiert: Künstler mit dem frühesten Termin zuerst, innerhalb nach Datum
@@ -906,13 +932,12 @@ ${body}
               })
               .join('') +
             (none.length
-              ? `<div class="none"><b>Keine Termine in Europa gefunden</b><ul>${none.map(k => `<li><span class="dot" style="background:${col(A[k].farbe)}"></span><b>${esc(A[k].name)}</b></li>`).join('')}</ul></div>`
+              ? `<div class="none"><h2>Keine Termine in Europa gefunden</h2><ul>${none.map(k => `<li><span class="dot" style="background:${col(A[k].farbe)}"></span><button type="button" data-a="${esc(k)}">${esc(A[k].name)}</button></li>`).join('')}</ul></div>`
               : '') +
             pastList();
         }
-        $('hint').innerHTML = st.s
-          ? `<b>${esc(FG[st.s][0])}:</b> ${esc(FG[st.s][1])}.`
-          : ['fest', 'ang', 'unb', 'ger'].map(g => `<b>${esc(FG[g][0])}</b> heißt ${esc(FG[g][1])}.`).join(' ');
+        $('hint').innerHTML =
+          `<dl>${(st.s ? [st.s] : ['fest', 'ang', 'unb', 'ger']).map(g => `<dt>${esc(FG[g][0])}</dt><dd>${esc(FG[g][1])}</dd>`).join('')}</dl>`;
         try {
           localStorage.setItem('kr-f', JSON.stringify(st));
         } catch (e) {}
@@ -933,6 +958,18 @@ ${body}
         const h = document.querySelector(`[data-view="${view}"] .qh`) || $(view) || $('termine');
         h.tabIndex = -1;
         h.focus({ preventScroll: true });
+      }
+      // Am Handy ist die Künstlerleiste wischbar: den gewählten Künstler in die Mitte holen
+      function inDieMitte() {
+        const bar = $('artists'),
+          b = bar.querySelector('[aria-pressed="true"]')?.getBoundingClientRect();
+        if (b) bar.scrollLeft += b.left - (bar.clientWidth - b.width) / 2;
+      }
+      // Anfang der Terminliste zeigen und dort weiterlesen lassen
+      function zurListe() {
+        $('list').tabIndex = -1;
+        $('list').focus({ preventScroll: true });
+        $('list').scrollIntoView();
       }
       function route(nav) {
         let id = '';
@@ -967,12 +1004,7 @@ ${body}
         } else if (nav ? changed : id && performance.getEntriesByType('navigation')[0]?.type === 'navigate')
           // Beim Öffnen mit #termine springt der Browser sonst hinter Menü und Ticket
           scrollTo(0, 0);
-        // Am Handy ist die Künstlerleiste wischbar: den gewählten Künstler in die Mitte holen
-        if (changed && v === 'termine' && st.a) {
-          const bar = $('artists'),
-            b = bar.querySelector('[aria-pressed="true"]')?.getBoundingClientRect();
-          if (b) bar.scrollLeft += b.left - (bar.clientWidth - b.width) / 2;
-        }
+        if (changed && v === 'termine' && st.a) inDieMitte();
         if (nav && changed && !t) focusView();
       }
       // Filterwechsel mit View Transition, sonst sofort neu zeichnen
@@ -1001,6 +1033,11 @@ ${body}
         if (location.hash && location.hash !== a.hash) history.replaceState(null, '', a.hash);
         scrollTo(0, 0);
       });
+      $('skip').addEventListener('click', e => {
+        e.preventDefault();
+        if (view === 'termine') zurListe();
+        else (focusView(), document.activeElement.scrollIntoView());
+      });
       $('tk-go').addEventListener('click', async () => {
         const i = ALL.indexOf(zumTermin),
           zeile = () => $('list').querySelector(`[data-ev~="${i}"]`);
@@ -1028,6 +1065,11 @@ ${body}
       });
       $('list').addEventListener('click', e => {
         if (e.target.closest('[data-reset]')) reset();
+        const n = e.target.closest('.none [data-a]');
+        if (n) {
+          st.a = n.dataset.a;
+          go().then(() => (inDieMitte(), zurListe()));
+        }
         const c = e.target.closest('[data-ics]');
         if (c) {
           const ev = ALL[+c.dataset.ics],
@@ -1075,11 +1117,11 @@ ${body}
       addEventListener('hashchange', () => route(true));
     })
     .catch(err => {
-      console.error('Konzert-Radar:', err);
+      console.error('Konzert-Radar:', err, 'Lokal braucht die Seite einen Webserver: python3 -m http.server');
       kopfFehler('Die Daten konnten nicht geladen werden.');
       $('artists-bar').hidden = document.querySelector('.stand').hidden = true;
       fertig();
       $('list').innerHTML =
-        '<div class="empty"><b>Die Daten konnten nicht geladen werden.</b><p>Bitte die Seite neu laden. Lokal muss sie über einen kleinen Webserver laufen, zum Beispiel mit „python3 -m http.server“ im Ordner.</p><button type="button" data-reload>Neu laden</button></div>';
+        '<div class="empty"><b>Die Daten konnten nicht geladen werden.</b><p>Bitte die Seite neu laden, sonst später noch einmal vorbeischauen.</p><button type="button" data-reload>Neu laden</button></div>';
     });
 }

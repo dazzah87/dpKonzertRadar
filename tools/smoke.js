@@ -173,6 +173,42 @@ const ok = (cond, text) => {
     await page.close();
   }
 
+  // Kleinigkeiten der Bedienung: Sprunglink, Namen ohne Termine, aufgeklappte Zeilen, ruhige Filterzeile
+  {
+    const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+    await page.goto(BASE);
+    await page.waitForSelector('#list .od');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    ok(await page.evaluate(() => document.activeElement.id === 'list'), 'Sprunglink führt nicht zur Terminliste');
+
+    const hoehe = () => page.$eval('#artists-bar', e => e.offsetHeight);
+    const vorher = await hoehe();
+    await page.locator('#list .od > summary').first().click();
+    await page.selectOption('#land', 'Deutschland');
+    await page.waitForTimeout(500);
+    ok((await page.locator('#list .od[open]').count()) === 1, 'Aufgeklappte Zeile schließt sich beim Filtern');
+    ok((await hoehe()) === vorher, `Filterleiste springt beim Filtern (${vorher} auf ${await hoehe()}px)`);
+    await page.click('#reset');
+    await page.waitForTimeout(500);
+
+    const ohne = page.locator('#list .none button').first();
+    if (await ohne.count()) {
+      const name = await ohne.innerText();
+      await ohne.click();
+      await page.waitForTimeout(500);
+      const kasten = page.locator('#list .empty');
+      ok((await kasten.innerText()).includes(name), 'Name ohne Termine: Filter greift nicht');
+      const y = await kasten.evaluate(e => e.getBoundingClientRect().top);
+      ok(y >= 0 && y < 400, `Name ohne Termine: Kasten nicht im Bild (y = ${y})`);
+    } else fail.push('Name ohne Termine ist kein Knopf');
+    ok(
+      await page.$$eval('a[target="_blank"]', l => l.every(a => a.textContent.includes('neuer Tab'))),
+      'Link in neuen Tab sagt es Screenreadern nicht'
+    );
+    await page.close();
+  }
+
   // Abgesagte Konzerte: kein Vorverkaufs-Hinweis und kein Kalendereintrag (eigene Testdaten statt data/termine.json)
   const tag = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   const abend = (stadt, tage, status) => ({
@@ -196,6 +232,11 @@ const ok = (cond, text) => {
   const soon = await page.textContent('#soon');
   ok(soon.includes('Köln'), 'Absage: Vorverkauf des Konzerts, das stattfindet, fehlt');
   ok(!soon.includes('Absagestadt'), 'Absage: „Bald im Vorverkauf“ nennt ein abgesagtes Konzert');
+  await page.selectOption('#status', 'abg');
+  await page.waitForTimeout(500);
+  ok((await page.textContent('#soon')) === '', '„Bald im Vorverkauf“ beachtet den Filter nicht');
+  await page.selectOption('#status', '');
+  await page.waitForTimeout(500);
   ok(!(await page.textContent('#lead')).includes('Absagestadt'), 'Absage: Kopfzeile nennt abgesagten Vorverkauf');
   const abgesagt = page.locator('.ev', { hasText: 'Absagestadt' });
   ok((await abgesagt.locator('.sale').count()) === 0, 'Absage: Zeile nennt noch einen Verkaufsstart');
