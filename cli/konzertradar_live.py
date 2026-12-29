@@ -21,6 +21,7 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
+from html import unescape
 from html.parser import HTMLParser
 from http.client import HTTPException, IncompleteRead
 from pathlib import Path
@@ -1302,6 +1303,47 @@ def _weitere_seiten(q, adresse, html, weiter, namen, n, cache, jetzt, warten, sc
     return raus, warten
 
 
+_VERANSTALTUNG = re.compile(r"/(?:events?|veranstaltung(?:en)?|konzerte?)/(?P<name>[^/?#]+)")
+
+
+def ist_verzeichnis(html):
+    """Eine sitemap.xml: Adressen aller Seiten eines Portals, ohne Termine."""
+    return "<urlset" in html[:2000]
+
+
+def _aus_verzeichnis(q, html, namen, n, cache, jetzt, warten, schlafen, ende):
+    """Portale mit Hunderten Seiten Programm: Steht ein Künstler in der Adresse einer Veranstaltung, nur diese Seite
+    lesen. Gibt dasselbe zurück wie _zusammen und die Wartezeit. Die Zahl zählt hier alle Veranstaltungen im Verzeichnis."""
+    ziele = {}  # Veranstaltung -> kürzeste Adresse; einzelne Tage stehen oft noch einmal darunter
+    for url in map(unescape, re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", html)):
+        if m := _VERANSTALTUNG.search(urlsplit(url).path):
+            ziele[m["name"]] = min(ziele.get(m["name"], url), url, key=len)
+    server = urlsplit(q["url"]).hostname
+    treffer = [url for name, url in ziele.items()
+               if any(nennt(x, norm(re.sub(r"[-_+]", " ", unquote(name)))) for x in namen.values())]
+    teile = [([], [], len(ziele), None)]
+    if len(treffer) > MAX_SEITEN:
+        n["text"] = f"nur {MAX_SEITEN} von {len(treffer)} passenden Veranstaltungen gelesen"
+    for url in treffer[:MAX_SEITEN]:
+        try:
+            if time.monotonic() >= ende:
+                raise OSError("Zeit für diesen Lauf ist um")
+            schlafen(warten)
+            code, k, inhalt, warten, adresse = abrufen(url, cache, {}, server)
+            if code in (404, 410):  # inzwischen gelöscht
+                continue
+            if code != 200:
+                raise NichtErlaubt(f"HTTP {code}", code)
+            funde, hinweise, _, letzter, _ = lies_seite(als_text(k, inhalt), namen, {**q, "url": url}, jetzt.date(), adresse)
+            teile.append((funde, hinweise, 0, letzter))
+        except Exception as e:  # die übrigen Veranstaltungen trotzdem lesen, außer der Server lehnt ab
+            if getattr(e, "code", 0) in PAUSE:
+                raise
+            n["text"] = f"nicht alle passenden Veranstaltungen gelesen ({sauber(e) or type(e).__name__})"
+    funde, hinweise, gesehen, _ = _zusammen(teile)
+    return (funde, hinweise, gesehen, None), warten
+
+
 def anzahl_seiten(n):
     return "die erste Seite" if n == 1 else f"die ersten {n} Seiten"
 
@@ -1359,7 +1401,13 @@ def _pruefe_server(quellen, namen, alt, jetzt, schlafen=time.sleep, ende=float("
                 n = {**a, "zeit": n["zeit"], "ok": True}
             elif code == 200:
                 html = als_text(k, inhalt)
-                funde, hinweise, gesehen, letzter, weiter = lies_seite(html, namen, q, jetzt.date(), adresse)
+                if ist_verzeichnis(html):
+                    (funde, hinweise, gesehen, letzter), warten = _aus_verzeichnis(q, html, namen, n, cache, jetzt, warten,
+                                                                                   schlafen, ende)
+                    weiter = ""
+                    k = {}  # auch bei gleichem Verzeichnis kann sich die Seite einer Veranstaltung ändern
+                else:
+                    funde, hinweise, gesehen, letzter, weiter = lies_seite(html, namen, q, jetzt.date(), adresse)
                 n.update(ok=True, inhalt_ok=True, gelesen=n["zeit"], etag=k.get("ETag") or "",
                          geaendert=k.get("Last-Modified") or "")
                 if q["portal"] and weiter:

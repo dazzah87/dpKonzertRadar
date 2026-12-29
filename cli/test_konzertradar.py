@@ -807,6 +807,37 @@ class Abrufen(Basis):
         self.assertEqual((a["funde"][0]["datum"], a["funde"][0]["url"]), ("2027-07-12", HALLE["url"]))
         self.assertNotIn(HALLE["url"], self.abrufe)
 
+    def verzeichnis(self, *pfade, namen=None):
+        q = {"name": "Portal", "url": "https://halle.de/konzerte/", "daten": "https://halle.de/sitemap.xml", "stadt": "",
+             "land": "", "halle": False, "portal": True, "grund": ""}
+        self.seiten[q["daten"]] = (200, {"ETag": "a"}, '<?xml version="1.0"?><urlset>' + "".join(
+            f"<url><loc>https://halle.de{p}</loc><lastmod>2027-07-01</lastmod></url>" for p in pfade) + "</urlset>")
+        (a,) = live.pruefe([q], namen or {"maluma": "Maluma", "rahman": "A. R. Rahman"}, {}, JETZT).values()
+        return a
+
+    def test_verzeichnis_liest_nur_passende_veranstaltungen(self):
+        self.seiten["https://halle.de/event/maluma-live-1/"] = ld()
+        self.seiten["https://halle.de/event/a-r-rahman-2/7/"] = "<h1>A. R. Rahman</h1><p>9.8.2027</p>"
+        a = self.verzeichnis("/event/maluma-live-1/12/", "/event/maluma-live-1/", "/event/a-r-rahman-2/7/", "/event/abba-3/",
+                             "/kuenstler/maluma/", "/event/malumania-4/", "/event/maluma-geloescht-5/")
+        self.assertEqual([(f["kuenstler"], f["datum"], f["url"]) for f in a["funde"]],
+                         [("maluma", "2027-07-01", "https://halle.de/event/maluma-live-1/"),
+                          ("rahman", "2027-08-09", "https://halle.de/event/a-r-rahman-2/7/")])
+        self.assertEqual((a["ok"], a["termine"], a["text"], a["etag"]), (True, 5, "", ""))
+        self.assertEqual(sorted(x for x in self.abrufe if "/event/" in x or "kuenstler" in x),
+                         ["https://halle.de/event/" + x for x in ("a-r-rahman-2/7/", "maluma-geloescht-5/", "maluma-live-1/")])
+
+    def test_verzeichnis_mit_fehlern(self):
+        self.seiten["https://halle.de/event/maluma-1/"] = (500, {}, "")
+        self.seiten["https://halle.de/event/maluma-2/"] = ld()
+        a = self.verzeichnis("/event/maluma-1/", "/event/maluma-2/")
+        self.assertEqual((a["ok"], len(a["funde"])), (True, 1))
+        self.assertIn("nicht alle passenden Veranstaltungen gelesen (HTTP 500)", a["text"])
+        self.seiten["https://halle.de/event/maluma-1/"] = (403, {}, "")
+        a = self.verzeichnis("/event/maluma-1/", "/event/maluma-2/")
+        self.assertEqual((a["ok"], a["text"]), (False, "HTTP 403, Pause 7 Tage"))
+        self.assertFalse(self.verzeichnis("/event/abba-1/")["funde"])
+
     def mehrseitig(self, zwei):
         weiter = '<link rel="next" href="/programm/2" />'
         self.seiten[HALLE["url"]] = (200, {"ETag": "a"}, weiter + "<p>1.8.2027 Abba</p>")
