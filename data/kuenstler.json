@@ -14,31 +14,31 @@
     {
      "name": "Offizielle Tourseite",
      "url": "https://maluma.online/tour/",
-     "ergebnis": "Europa: nur Madrid, Movistar Arena, 12.–14.07.2027 mit Ticketlink; Barcelona, Köln, Antwerpen, Paris, Valencia, Mailand, Zürich, Berlin, Wien, Krakau, Budapest und Pristina weiter ohne Datum.",
+     "ergebnis": "Die Tourseite nennt für Europa nur Madrid mit 12., 13. und 14.07.2027; Köln, Berlin, Zürich, Paris, Mailand und weitere Städte stehen ohne Datum.",
      "treffer": true,
      "tourliste": true,
-     "geprueft": "2026-12-28"
+     "geprueft": "2026-12-30"
     },
     {
      "name": "Movistar Arena Madrid",
      "url": "https://www.movistararena.es/en/programacion/evento/maluma-loco-x-volver",
-     "ergebnis": "12. und 13.07.2027 ausverkauft, 14.07.2027 Tickets über baila.fm, jeweils 20:30 Uhr; nichts Neues.",
+     "ergebnis": "12. und 13.07.2027 ausverkauft, für den 14.07.2027 (20:30) läuft der Verkauf.",
      "treffer": true,
-     "geprueft": "2026-12-28"
+     "geprueft": "2026-12-30"
     },
     {
      "name": "ticketnews, 06.11.2026",
      "url": "https://www.ticketnews.com/2026/11/maluma-announces-60-date-world-tour-for-2027/",
-     "ergebnis": "Nennt Madrid, Paris, Berlin und Mailand als Europastationen ohne Datum und Halle; nichts Neues.",
+     "ergebnis": "Der Artikel nennt Madrid, Paris, Berlin und Mailand nur als geplante Städte, ohne Datum und Halle.",
      "treffer": true,
-     "geprueft": "2026-12-28"
+     "geprueft": "2026-12-30"
     },
     {
      "name": "Consequence",
      "url": "https://consequence.net/2026/11/maluma-2027-world-tour/",
-     "ergebnis": "Europastädte wie Madrid, Paris, Berlin und Mailand ohne genaue Termine oder Hallen; nichts Neues.",
+     "ergebnis": "Der Artikel nennt Berlin, Madrid, Paris und Mailand als Städte; Daten und Hallen sollen später folgen.",
      "treffer": true,
-     "geprueft": "2026-12-28"
+     "geprueft": "2026-12-30"
     },
     {
      "name": "Consequence Concerts",
@@ -50,9 +50,9 @@
     {
      "name": "The Music Universe",
      "url": "https://themusicuniverse.com/maluma-announces-loco-x-volver-world-tour-2027/",
-     "ergebnis": "Nennt Madrid, Paris und Berlin ohne Datum, Halle oder Verkaufsstart; nichts Neues.",
+     "ergebnis": "Der Artikel nennt Madrid, Paris und Berlin als Stationen, ohne Daten oder Hallen.",
      "treffer": true,
-     "geprueft": "2026-12-28"
+     "geprueft": "2026-12-30"
     },
     {
      "name": "whoistouring",
@@ -80,7 +80,8 @@
      "url": "https://www.laganzua.net/noticias/32923-maluma-anuncia-conciertos-en-madrid-valencia-y-barcelona-en-2027",
      "ergebnis": "Madrid, Movistar Arena, 12.07.2027, Verkauf ab 19.11.2026 12:00 Uhr; Valencia und Barcelona „Juli 2027“ ohne Datum; nichts Neues.",
      "treffer": true,
-     "geprueft": "2026-12-28"
+     "geprueft": "2026-12-28",
+     "versucht": "2026-12-30"
     },
     {
      "name": "entradas.com (Eventim Spanien)",
@@ -92,9 +93,9 @@
     {
      "name": "Songkick",
      "url": "https://www.songkick.com/artists/5824184-maluma/calendar",
-     "ergebnis": "In Europa nur Madrid, Movistar Arena, 12., 13. und 14.07.2027; kein Termin in Deutschland, Großbritannien oder der Schweiz.",
+     "ergebnis": "Bei Songkick stand in Europa nur Madrid, Movistar Arena, 12. bis 14.07.2027.",
      "treffer": true,
-     "geprueft": "2026-12-29"
+     "geprueft": "2026-12-30"
     },
     {
      "name": "Songkick Berlin, Latin",
@@ -108,7 +109,8 @@
      "url": "https://www.bandsintown.com/a/1722556-maluma",
      "ergebnis": "Gespeicherte Fassung vom 11.10.2026 zeigt keine kommenden Shows.",
      "treffer": false,
-     "geprueft": "2026-12-25"
+     "geprueft": "2026-12-25",
+     "versucht": "2026-12-30"
     },
     {
      "name": "Apple Music Konzerte",
@@ -120,9 +122,9 @@
     {
      "name": "catchmovement",
      "url": "https://catchmovement.com/artists/maluma/2027",
-     "ergebnis": "Listet die drei Madrid-Abende im Juli 2027 mit Wiederverkaufspreisen; keine weiteren Europa-Termine.",
+     "ergebnis": "In Europa nur Madrid, Movistar Arena, 12. bis 14.07.2027; kein Termin in Deutschland, Großbritannien oder der Schweiz.",
      "treffer": true,
-     "geprueft": "2026-12-28"
+     "geprueft": "2026-12-30"
     },
     {
      "name": "HelloTickets (Wiederverkauf)",
@@ -204,9 +206,9 @@
     {
      "name": "AXS, Künstlerseite",
      "url": "https://www.axs.com/nz/artists/1011716/maluma-tickets",
-     "ergebnis": "„Sorry, there are currently no events for Maluma.“",
+     "ergebnis": "AXS zeigt für Maluma keine Termine (no events).",
      "treffer": false,
-     "geprueft": "2026-12-25"
+     "geprueft": "2026-12-30"
     }
    ],
    "vorverkauf": {
