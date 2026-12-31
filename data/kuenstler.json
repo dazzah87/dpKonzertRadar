@@ -129,16 +129,16 @@
     {
      "name": "HelloTickets (Wiederverkauf)",
      "url": "https://www.hellotickets.com/maluma-tickets/p-442",
-     "ergebnis": "Wiederverkauf für Madrid, Movistar Arena, 12.–14.07.2027 je 20:30 Uhr; keine weiteren Europa-Termine.",
+     "ergebnis": "In Europa nur Madrid, Movistar Arena, 12. bis 14.07.2027, mit Restkarten im Wiederverkauf.",
      "treffer": true,
-     "geprueft": "2026-12-29"
+     "geprueft": "2026-12-31"
     },
     {
      "name": "eventworld (Wiederverkauf)",
      "url": "https://www.eventworld.com/maluma-tickets/performer/11009",
-     "ergebnis": "Wiederverkauf nur für Madrid, Movistar Arena, 12.–14.07.2027 je 20:30 Uhr; keine weiteren Europa-Termine.",
+     "ergebnis": "In Europa nur Madrid, Movistar Arena, 12. bis 14.07.2027, im Wiederverkauf.",
      "treffer": true,
-     "geprueft": "2026-12-29"
+     "geprueft": "2026-12-31"
     },
     {
      "name": "Uber Arena Berlin",
@@ -429,16 +429,16 @@
     {
      "name": "Songkick",
      "url": "https://www.songkick.com/artists/9432294-danny-ocean/calendar",
-     "ergebnis": "Keine kommenden Konzerte, Danny Ocean „off tour“.",
+     "ergebnis": "Songkick zeigt Danny Ocean ohne kommende Konzerte (Off tour); gelesen wurde ein gespeicherter Stand vom 20.11.2026.",
      "treffer": false,
-     "geprueft": "2026-12-26"
+     "geprueft": "2026-12-31"
     },
     {
      "name": "Bandsintown",
      "url": "https://www.bandsintown.com/a/1340650-danny-ocean",
-     "ergebnis": "Nennt 24 kommende Shows, die Termine standen nicht im lesbaren Text; keine in Deutschland erkennbar.",
+     "ergebnis": "Bandsintown nennt kommende Konzerte, im lesbaren Text aber ohne Datum oder Stadt; kein Termin in Europa erkennbar.",
      "treffer": false,
-     "geprueft": "2026-12-26"
+     "geprueft": "2026-12-31"
     },
     {
      "name": "Hypebot (Bandsintown-Daten)",
