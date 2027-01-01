@@ -772,12 +772,15 @@ class Plan(unittest.TestCase):
         self.assertNotIn("viagogo", plan.plan(date(2026, 12, 24), {}, self.KATS))
 
     def test_ein_lauf_bleibt_klein_und_alles_kommt_dran(self):
-        """Mit den echten Daten zwei Wochen durchspielen: jede Seite kommt dran, kein Lauf wird zu groß."""
+        """Mit den echten Daten drei Wochen durchspielen: jede Seite kommt dran, kein Lauf wird zu groß."""
         A = plan.lade("kuenstler.json")["kuenstler"]
         P = plan.lade("portale.json")["portale"]
-        start, gesehen = date(2027, 1, 1), set()
+        # Am Tag nach der letzten Prüfung beginnen: Mit festem Datum scheitert der Test, sobald danach geprüft wurde.
+        # Drei Wochen, weil ein Portal erst nach zwei wieder fällig ist und dann noch warten kann
+        letzte = max(e.get(f) or "" for _, e in abhaken.eintraege(A, P) for f in ("geprueft", "versucht"))
+        start, gesehen = date.fromisoformat(letzte) + timedelta(days=1), set()
         alle = {u for _, u in plan.faellig(A, P, date(2030, 1, 1))}
-        for n in range(28):
+        for n in range(42):
             tag, abend = start + timedelta(days=n // 2), bool(n % 2)
             text = plan.plan(tag, A, P, abend)
             self.assertLessEqual(text.split("## 2.")[0].count("](https://"), plan.MAX_SEITEN + 6)
