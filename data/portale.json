@@ -132,11 +132,6 @@
      "ergebnis": "Allgemeine Startseite ohne Terminliste, keiner der festen Künstler."
     },
     {
-     "name": "TixforGigs",
-     "url": "https://www.tixforgigs.com/",
-     "versucht": "2026-12-27"
-    },
-    {
      "name": "Ticket i/O",
      "url": "https://www.ticket.io/",
      "geprueft": "2026-12-27",
@@ -147,11 +142,6 @@
      "url": "https://rausgegangen.de/",
      "geprueft": "2026-12-27",
      "ergebnis": "Die Startseite zeigte Tagestipps und Artikel, keinen der festen Künstler."
-    },
-    {
-     "name": "Billetto",
-     "url": "https://billetto.de/",
-     "versucht": "2026-12-27"
     },
     {
      "name": "pretix",
@@ -445,7 +435,8 @@
      "notiz": "früher Sportpaleis, Veranstaltungskalender",
      "stadt": "Antwerpen",
      "land": "Belgien",
-     "versucht": "2026-12-28"
+     "geprueft": "2027-01-01",
+     "ergebnis": "Das Verzeichnis der Website nannte 100 Veranstaltungen (Gracie Abrams, Teddy Swims, Volbeat u. a.), keinen der festen Künstler."
     },
     {
      "name": "Movistar Arena Madrid",
@@ -1440,12 +1431,6 @@
      "url": "https://www.loveyourartist.com/",
      "geprueft": "2026-12-28",
      "ergebnis": "Auf der Startseite stand keiner der festen Künstler."
-    },
-    {
-     "name": "tickettoaster",
-     "url": "https://www.tickettoaster.de/",
-     "geprueft": "2026-12-28",
-     "ergebnis": "Firmenseite ohne Konzertliste, kein Termin der festen Künstler."
     }
    ]
   },
