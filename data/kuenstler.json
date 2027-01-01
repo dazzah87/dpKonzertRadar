@@ -14,31 +14,31 @@
     {
      "name": "Offizielle Tourseite",
      "url": "https://maluma.online/tour/",
-     "ergebnis": "Die Tourseite nennt für Europa nur Madrid mit 12., 13. und 14.07.2027; Köln, Berlin, Zürich, Paris, Mailand und weitere Städte stehen ohne Datum.",
+     "ergebnis": "Die Tourseite (Kopie vom 31.12.2026) nennt Madrid am 12.–14.07.2027 mit Tickets und Berlin, Köln, Zürich, Barcelona, Valencia, Paris und weitere Europa-Städte ohne Datum.",
      "treffer": true,
      "tourliste": true,
-     "geprueft": "2026-12-30"
+     "geprueft": "2027-01-01"
     },
     {
      "name": "Movistar Arena Madrid",
      "url": "https://www.movistararena.es/en/programacion/evento/maluma-loco-x-volver",
-     "ergebnis": "12. und 13.07.2027 ausverkauft, für den 14.07.2027 (20:30) läuft der Verkauf.",
+     "ergebnis": "Die Halle zeigt Maluma am 12., 13. und 14.07.2027 um 20:30 Uhr; 12. und 13. ausverkauft, 14. im Verkauf.",
      "treffer": true,
-     "geprueft": "2026-12-30"
+     "geprueft": "2027-01-01"
     },
     {
      "name": "ticketnews, 06.11.2026",
      "url": "https://www.ticketnews.com/2026/11/maluma-announces-60-date-world-tour-for-2027/",
-     "ergebnis": "Der Artikel nennt Madrid, Paris, Berlin und Mailand nur als geplante Städte, ohne Datum und Halle.",
+     "ergebnis": "Der Artikel vom 09.11.2026 nennt Madrid, Paris, Berlin und Mailand nur als geplant, ohne Daten.",
      "treffer": true,
-     "geprueft": "2026-12-30"
+     "geprueft": "2027-01-01"
     },
     {
      "name": "Consequence",
      "url": "https://consequence.net/2026/11/maluma-2027-world-tour/",
-     "ergebnis": "Der Artikel nennt Berlin, Madrid, Paris und Mailand als Städte; Daten und Hallen sollen später folgen.",
+     "ergebnis": "Der Artikel vom 06.11.2026 nennt Madrid, Paris, Berlin und Mailand ohne Datum und Halle.",
      "treffer": true,
-     "geprueft": "2026-12-30"
+     "geprueft": "2027-01-01"
     },
     {
      "name": "Consequence Concerts",
@@ -50,9 +50,9 @@
     {
      "name": "The Music Universe",
      "url": "https://themusicuniverse.com/maluma-announces-loco-x-volver-world-tour-2027/",
-     "ergebnis": "Der Artikel nennt Madrid, Paris und Berlin als Stationen, ohne Daten oder Hallen.",
+     "ergebnis": "Der Artikel vom 06.11.2026 nennt Madrid, Paris und Berlin als Tourstädte ohne Datum.",
      "treffer": true,
-     "geprueft": "2026-12-30"
+     "geprueft": "2027-01-01"
     },
     {
      "name": "whoistouring",
@@ -81,7 +81,7 @@
      "ergebnis": "Madrid, Movistar Arena, 12.07.2027, Verkauf ab 19.11.2026 12:00 Uhr; Valencia und Barcelona „Juli 2027“ ohne Datum; nichts Neues.",
      "treffer": true,
      "geprueft": "2026-12-28",
-     "versucht": "2026-12-30"
+     "versucht": "2027-01-01"
     },
     {
      "name": "entradas.com (Eventim Spanien)",
@@ -93,9 +93,9 @@
     {
      "name": "Songkick",
      "url": "https://www.songkick.com/artists/5824184-maluma/calendar",
-     "ergebnis": "Bei Songkick stand in Europa nur Madrid, Movistar Arena, 12. bis 14.07.2027.",
+     "ergebnis": "Songkick listet in Europa nur Madrid, Movistar Arena, am 12., 13. und 14.07.2027, sonst Lateinamerika.",
      "treffer": true,
-     "geprueft": "2026-12-30"
+     "geprueft": "2027-01-01"
     },
     {
      "name": "Songkick Berlin, Latin",
@@ -122,9 +122,9 @@
     {
      "name": "catchmovement",
      "url": "https://catchmovement.com/artists/maluma/2027",
-     "ergebnis": "In Europa nur Madrid, Movistar Arena, 12. bis 14.07.2027; kein Termin in Deutschland, Großbritannien oder der Schweiz.",
+     "ergebnis": "In Europa steht nur Madrid, Movistar Arena, 12.–14.07.2027, mit Preisen über HelloTickets.",
      "treffer": true,
-     "geprueft": "2026-12-30"
+     "geprueft": "2027-01-01"
     },
     {
      "name": "HelloTickets (Wiederverkauf)",
@@ -748,9 +748,9 @@
     {
      "name": "Bandsintown",
      "url": "https://www.bandsintown.com/a/2243525-arijit-singh",
-     "ergebnis": "Bandsintown nannte 1 kommendes Konzert von Arijit Singh, Datum und Ort waren nicht zu sehen.",
+     "ergebnis": "Die Seite (gespeicherte Kopie) nennt keinen Termin in Deutschland, der EU, Großbritannien oder der Schweiz.",
      "treffer": false,
-     "geprueft": "2026-12-27"
+     "geprueft": "2027-01-01"
     },
     {
      "name": "UKTW Tourarchiv",
@@ -762,9 +762,9 @@
     {
      "name": "AXS, Künstlerseite",
      "url": "https://www.axs.com/artists/1090943/arijit-singh-tickets",
-     "ergebnis": "AXS zeigte für Arijit Singh „Sorry, there are currently no events“.",
+     "ergebnis": "AXS meldet: keine Veranstaltungen für Arijit Singh.",
      "treffer": false,
-     "geprueft": "2026-12-27"
+     "geprueft": "2027-01-01"
     }
    ],
    "vorverkauf": {
