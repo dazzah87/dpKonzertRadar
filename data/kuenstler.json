@@ -829,9 +829,9 @@
     {
      "name": "Songkick",
      "url": "https://www.songkick.com/artists/226865-pritam",
-     "ergebnis": "Songkick zeigte für Pritam „No upcoming concerts“.",
+     "ergebnis": "Songkick zeigt „Off tour“ und keine kommenden Konzerte von Pritam.",
      "treffer": false,
-     "geprueft": "2026-12-27"
+     "geprueft": "2027-01-01"
     },
     {
      "name": "Bandsintown",
@@ -839,7 +839,7 @@
      "ergebnis": "Keine kommenden Shows; die letzte war am 19.10.2025 im Dolby Theatre (USA).",
      "treffer": false,
      "geprueft": "2026-12-20",
-     "versucht": "2026-12-27"
+     "versucht": "2027-01-01"
     },
     {
      "name": "eventfaqs, 14.10.2025",
